@@ -12,16 +12,19 @@ import x3d2atlas as X
 from atlas_client import AtlasClient
 ap = argparse.ArgumentParser(); ap.add_argument("slug"); ap.add_argument("--match", required=True); ap.add_argument("--frames", required=True)
 ap.add_argument("--views", required=True); ap.add_argument("--prompt-file", required=True); ap.add_argument("--label"); ap.add_argument("--grow", type=int, default=10)
-ap.add_argument("--seed", type=int, default=7)
+ap.add_argument("--seed", type=int, default=7); ap.add_argument("--cap", type=int, default=12456)
 a = ap.parse_args()
 out = HERE / "out" / a.slug
 cams = json.loads((out / "cameras.json").read_text()); names = json.loads((out / "names.json").read_text())
+IDS = "cast"
+if isinstance(names, dict):                       # a Blender scene: names keyed by Cycles pass index (0 = nothing), ids from the Cycles object-index pass
+    names = [names.get(str(j + 1), "") for j in range(max(int(k) for k in names))]; IDS = "ids"
 label = a.label or f"edit:{a.slug}:{a.match.lower()}"; dest = out / label.replace(":", "-"); dest.mkdir(parents=True, exist_ok=True)
-c = AtlasClient(HERE / "out" / "ledger.json", cap=12456, already_spent=2)
+c = AtlasClient(HERE / "out" / "ledger.json", cap=a.cap, already_spent=2)
 idx = [int(i) for i in a.frames.split(",")]; frames = []; stats = []
 for i in idx:
     src = next(p for d in a.views.split(",") for p in [(out / d / f"view-{i:02d}.jpg")] if p.exists())
-    ids = np.load(out / f"cast-{i:02d}.npz")["ids"]
+    ids = np.load(out / f"cast-{i:02d}.npz")["ids"] if IDS == "cast" else np.load(out / f"ids-{i:02d}.npz")["ids"].astype(np.int32) - 1
     m = X.node_mask(ids, names, lambda n: n.startswith(a.match), grow=a.grow)
     mp = dest / f"mask-{i:02d}.png"; Image.fromarray(m, "L").save(mp)
     stats.append({"view": i, "source": str(src.relative_to(out)), "repaint_pct": round(100 * float((m == 0).mean()), 3)})
