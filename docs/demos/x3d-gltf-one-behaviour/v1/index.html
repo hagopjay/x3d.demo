@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One behaviour, two standards · X3D 4.0 ⇄ glTF 2.0 + KHR_interactivity</title>
+<link rel="stylesheet" href="vendor/x_ite/x_ite.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+<script src="vendor/x_ite/x_ite.min.js"></script>
+<script src="vendor/babylon/babylon.js"></script>
+<script src="vendor/babylon/babylonjs.loaders.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow"><b>X3D 4.0</b> · ISO/IEC 19775 &nbsp;⇄&nbsp; <i>glTF 2.0</i> · ISO/IEC 12113 · KHR_interactivity</div>
+  <h1>One behaviour, two standards: <span class="a">X_ITE</span> and <span class="b">Babylon.js</span> in lockstep</h1>
+  <p class="lede">Each scene is an <b>X3D 4.0 file with ROUTEs</b> (TimeSensor, TouchSensor, interpolators, Switch). x3d.export carried its event graph into <b>glTF 2.0 animations and a KHR_interactivity graph</b>. X_ITE plays the X3D on the left; Babylon.js plays the glTF on the right. <b>Click a box in either view</b> and the click goes to both. The referee grades every moving channel live, under the behaviour judge's pre-registered rules, next to the grade that judge recorded.</p>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="stage">
+    <section class="pane x">
+      <header><span class="std">X3D 4.0</span><span class="file" id="xfile"></span><span class="eng" id="xeng">X_ITE</span></header>
+      <div class="view"><x3d-canvas id="xite" splashScreen="false" contextMenu="false" notifications="false" timings="false"></x3d-canvas><div class="flash" id="xflash"></div><div class="warn" id="xwarn"></div></div>
+    </section>
+    <section class="pane g">
+      <header><span class="std">glTF 2.0 + KHR_interactivity</span><span class="file" id="gfile"></span><span class="eng" id="geng">Babylon.js</span></header>
+      <div class="view"><canvas id="bab"></canvas><div class="flash" id="gflash"></div><div class="warn" id="gwarn"></div></div>
+    </section>
+  </div>
+
+  <div class="bar">
+    <span class="hint" id="hint"></span>
+    <label class="toggle" id="compatToggle"><input type="checkbox" id="compat"> Babylon workaround: put the visibility on the meshes (the judge's <code>COMPAT=vis-meshes</code>)</label>
+    <button class="btn" id="reload">Reload both</button>
+  </div>
+
+  <div class="ref">
+    <h2>Live referee · the rules of x3d.export's behaviour judge</h2>
+    <table>
+      <thead><tr><th>Channel</th><th>What moves</th><th>Live p95, last 3 s, at the same clock fraction</th><th>Live</th><th>Recorded by the judge (headless)</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="rec note">AGREE ≤ 2 % of the motion's extent, 2°, 0.02 colour units, or 2 % of samples mismatched; NEAR ≤ 8 %. Loops are compared on phase: an X3D loop with startTime 0 runs on the epoch, a glTF <code>onStart</code> animation from load (a documented difference). Before a click, HOLD: nothing may move. The first 0.5 s after load is left out while Babylon compiles shaders.</div>
+  </div>
+
+  <div class="hood">
+    <div class="box"><h2>The X3D event graph</h2><pre id="x3dsrc"></pre></div>
+    <div class="box"><h2>What it became in glTF</h2><pre id="gltfsrc"></pre></div>
+  </div>
+
+  <div class="facts">
+    <div class="fact"><div class="n">16 / 16</div><div class="l">behaviour cases carried from X3D to glTF with every ROUTE mapped; the behaviour read back from each glTF equals the X3D's (convergence)</div></div>
+    <div class="fact"><div class="n">69 · 6 · 8</div><div class="l">AGREE · NEAR · FAR, Babylon against X_ITE over 83 channels in 38 scenes. The 8 FAR are one Babylon visibility bug; with the workaround, 11 of 11 AGREE</div></div>
+    <div class="fact"><div class="n">83 / 83</div><div class="l">the noise floor: X_ITE against a second X_ITE, all AGREE</div></div>
+    <div class="fact"><div class="n">all caught</div><div class="l">planted faults: retarget 20 / 20, reverse 18 / 18, double speed 28 / 28, never start 28 / 28</div></div>
+  </div>
+
+  <footer>
+    <b>How this was made.</b> The X3D cases and the X3D → glTF + KHR_interactivity mapping are <b>x3d.loom</b>'s <code>x3d.export</code> (kit v3, <code>tools/behaviour_roundtrip.js</code>; geometry by three.js 0.187.0's GLTFExporter), run on the versions the judge used: X_ITE 16.6.0, and Babylon.js 9.32.0 with babylonjs-loaders 9.32.0 (<code>animationStartMode</code> NONE, so only the interactivity graph starts animations). The four facts are the judge's recorded receipts (<code>receipts/behaviour/</code>, 29 Nov 2026, headless Chromium). The live referee is this page, in your browser. Not shown: the 728 ROUTEs outside the exact and pointer tiers (each has a ledger line), Script, followers, and sensors other than TouchSensor. X_ITE © Holger Seelig (GPL-3.0). Babylon.js (Apache-2.0).
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
