@@ -790,3 +790,17 @@ Written for this site on top of v5 (v1 to v5 untouched). v5's content on v4's fl
 | file | sha256 | bytes |
 |---|---|---|
 | assets/playcanvas.jpg | a30c542f6962c2bd6601a1afb329c640ca6aac4a778cce5d3fd8cd35933820e0 | 81985 |
+
+## x3d-gltf-one-behaviour (v104)
+`x3d-gltf-one-behaviour` is `docs/demos/x3d-gltf-one-behaviour/v1/card.png` (960 x 540): a crop of the demo page mid-motion, X_ITE 16.6.0 on the left and Babylon.js 9.32.0 on the right, headless Chromium 147. Own scenes; credits in `docs/demos/x3d-gltf-one-behaviour/v1/NOTICE.md`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/x3d-gltf-one-behaviour.jpg | e402b94a8f01e4f07333a317d53948b8d11c297f02040990410b92efdb1db0c2 | 18191 |
+
+## wgpu-giza-flight (v104)
+`wgpu-giza-flight` is frame 24 s of `docs/demos/wgpu-giza-flight/v1/giza-flight.mp4`, rendered by x3d.wgpu on Metal, scaled to 960 x 540. The project's own Giza v2.1 reconstruction; credits in `docs/demos/wgpu-giza-flight/v1/NOTICE.md`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/wgpu-giza-flight.jpg | a781e4a4587631980d899411ef1f88ccbfa83c051b12478691ed3294c7c88156 | 51511 |
