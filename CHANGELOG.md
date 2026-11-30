@@ -2,6 +2,12 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v104 (2026-11-30)
+- New cards for Demo 93, One behaviour, two standards (`docs/demos/x3d-gltf-one-behaviour/v1/`, PR 207), and Demo 94, Giza v2.1 flown in x3d.wgpu (`docs/demos/wgpu-giza-flight/v1/`, PR 207).
+  - **Demo 93** plays seven X3D behaviour scenes in X_ITE beside the glTF + KHR_interactivity x3d.export wrote from each, in Babylon.js, with clicks reaching both and a live referee using the behaviour judge's rules. I measured it headless with real clicks: every channel grades as the judge recorded, and the console shows 0 errors.
+  - **Demo 94** is a 30 s 1080p film rendered by x3d.wgpu on Metal: 900 of 900 frames, 0.73 s each. Its card says the camera was posed per frame because x3d.wgpu does not yet fly a Viewpoint under an animated Transform, and that the Giza assets are not published.
+  - **Images:** `assets/x3d-gltf-one-behaviour.jpg` is the demo's 960 x 540 `card.png`, a crop of the page mid-motion. `assets/wgpu-giza-flight.jpg` is the film's frame at 24 s, at 960 x 540.
+
 ## v103 (2026-11-28)
 - New card for Demos 89–92, the PlayCanvas section (`docs/demos/playcanvas/`, PR 205): HAUL, TIDEWRIGHT, THERMAL and SLAB, four KANSEI physics games whose levels, vehicles and saves are X3D 4.0, drawn by PlayCanvas. Unlike the cards before it, these numbers were measured by me: the gates in each game folder (`npm test`, Node 23.7.0: HAUL 17/17, TIDEWRIGHT 16/16, THERMAL 16/17 and SLAB 15/16, each failing gate one the game documents as failing as written) and live play in Chromium on an Apple M3 (SLAB INTEGRITY PASS; TIDEWRIGHT 14 of 14 houses dry on its bot plan; THERMAL flies but its live GPU check was not completed; HAUL loads with 0 console errors). The card says frame rates, sound, phones, other GPUs and Safari are not measured. Image `assets/playcanvas.jpg` is a 2 x 2 grid of the games' own in-game screenshots (each centre-cropped, not stretched) at 960 x 540.
 
