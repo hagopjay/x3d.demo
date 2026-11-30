@@ -1,0 +1,188 @@
+Date: Mon, 30 Nov 2026 13:28:08 -0800
+Subject: [PATCH] Live edits from outside the scene: set_field, set_trs,
+ set_materials, set_camera
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crates/x3d-scene/src/runtime.rs     | 24 ++++++++++++
+ crates/x3d-scene/tests/live_edit.rs | 53 +++++++++++++++++++++++++
+ crates/x3d-web/src/lib.rs           | 61 +++++++++++++++++++++++++++++
+ 3 files changed, 138 insertions(+)
+ create mode 100644 crates/x3d-scene/tests/live_edit.rs
+
+diff --git a/crates/x3d-scene/src/runtime.rs b/crates/x3d-scene/src/runtime.rs
+index 62bbc4f..b1b259d 100644
+--- a/crates/x3d-scene/src/runtime.rs
++++ b/crates/x3d-scene/src/runtime.rs
+@@ -651,6 +651,8 @@ impl Scene {
+                         "diffuseColor" | "baseColor" => v.vec3().map(|c| m.diffuse = c),
+                         "specularColor" => v.vec3().map(|c| m.specular = c),
+                         "transparency" => v.float().map(|x| m.transparency = x.clamp(0.0, 1.0)),
++                        "metallic" => v.float().zip(m.pbr.as_mut()).map(|(x, p)| p.metallic = x.clamp(0.0, 1.0)),
++                        "roughness" => v.float().zip(m.pbr.as_mut()).map(|(x, p)| p.roughness = x.clamp(0.0, 1.0)),
+                         "shininess" => v.float().map(|x| m.shininess = x),
+                         "ambientIntensity" => v.float().map(|x| m.ambient_intensity = x),
+                         _ => None,
+@@ -716,6 +718,28 @@ impl Scene {
+         }
+     }
+ 
++    /// Write one field of event-graph node `node`, as an SAI client would: no ROUTE, no clock. An editor outside the scene
++    /// (a live link) uses it. World matrices are not recomputed: call [`Scene::finish_edits`] once after a batch.
++    pub fn set_field(&mut self, node: u32, field: &str, v: Value) -> Changes {
++        let mut changes = Changes::default();
++        let mut anim = std::mem::take(&mut self.animation);
++        if let Some(AnimNode::Target(target)) = anim.nodes.get_mut(node as usize) {
++            self.apply(target, field, v, &mut changes);
++        }
++        self.animation = anim;
++        changes
++    }
++
++    /// Recompute what a batch of [`Scene::set_field`] calls moved.
++    pub fn finish_edits(&mut self, changes: &Changes) {
++        if changes.transforms {
++            self.update_worlds();
++        }
++        if changes.transforms || changes.lights {
++            self.update_light_worlds();
++        }
++    }
++
+     /// Bind viewpoint `index` (as the user switching to it would): ROUTEs
+     /// from its `bindTime` fire on the next [`Scene::advance`].
+     pub fn bind_viewpoint(&mut self, index: usize) {
+diff --git a/crates/x3d-scene/tests/live_edit.rs b/crates/x3d-scene/tests/live_edit.rs
+new file mode 100644
+index 0000000..87f0084
+--- /dev/null
++++ b/crates/x3d-scene/tests/live_edit.rs
+@@ -0,0 +1,53 @@
++//! Live edits (Scene::set_field): what an editor outside the scene writes, with no ROUTE firing and no clock running.
++
++use glam::{Quat, Vec3};
++use x3d_scene::runtime::{AnimNode, Value};
++
++// Nul never fires: its ROUTEs only put M and P in the event graph, which is where set_field looks.
++const SCENE: &str = "<X3D version='4.0'><Scene>
++<PositionInterpolator DEF='Nul' key='0 1' keyValue='0 0 0 0 0 0'/><ColorInterpolator DEF='NulC' key='0 1' keyValue='0 0 0 0 0 0'/>
++<Transform DEF='M' translation='1 2 3'><Shape><Appearance><PhysicalMaterial DEF='P' baseColor='1 0 0'/></Appearance><Box/></Shape></Transform>
++<ROUTE fromNode='Nul' fromField='value_changed' toNode='M' toField='translation'/>
++<ROUTE fromNode='NulC' fromField='value_changed' toNode='P' toField='baseColor'/>
++</Scene></X3D>";
++
++fn handle(s: &x3d_scene::Scene, name: &str) -> u32 {
++    s.animation.names.iter().position(|n| n == name).unwrap() as u32
++}
++
++#[test]
++fn a_transform_edit_moves_the_world_matrix_and_survives_the_next_frame() {
++    let mut s = x3d_scene::parse_str(SCENE).unwrap();
++    let m = handle(&s, "M");
++    let mut c = s.set_field(m, "translation", Value::Vec3(Vec3::new(4.0, 5.0, 6.0)));
++    c.transforms |= s.set_field(m, "rotation", Value::Rotation(Quat::from_rotation_z(1.0))).transforms;
++    s.finish_edits(&c);
++    assert!(c.transforms);
++    s.advance(1.0);
++    let AnimNode::Target(x3d_scene::runtime::Target::Transform { nodes, .. }) = &s.animation.nodes[m as usize] else {
++        panic!("M is a Transform")
++    };
++    let w = s.nodes[nodes[0] as usize].world;
++    assert!((w.w_axis.truncate() - Vec3::new(4.0, 5.0, 6.0)).length() < 1e-6);
++    assert!((w.x_axis.truncate() - Quat::from_rotation_z(1.0) * Vec3::X).length() < 1e-6);
++}
++
++#[test]
++fn a_material_edit_reaches_the_draw_and_pbr_fields() {
++    let mut s = x3d_scene::parse_str(SCENE).unwrap();
++    let p = handle(&s, "P");
++    assert!(s.set_field(p, "baseColor", Value::Vec3(Vec3::new(0.0, 1.0, 0.5))).materials);
++    assert!(s.set_field(p, "roughness", Value::Float(0.25)).materials);
++    let d = &s.draws[0].material;
++    assert_eq!(d.diffuse, Vec3::new(0.0, 1.0, 0.5));
++    assert_eq!(d.pbr.unwrap().roughness, 0.25);
++}
++
++#[test]
++fn an_unknown_field_or_node_changes_nothing() {
++    let mut s = x3d_scene::parse_str(SCENE).unwrap();
++    let before = s.nodes.len();
++    assert!(!s.set_field(handle(&s, "M"), "nonsense", Value::Float(1.0)).any());
++    assert!(!s.set_field(9999, "translation", Value::Vec3(Vec3::ONE)).any());
++    assert_eq!(s.nodes.len(), before);
++}
+diff --git a/crates/x3d-web/src/lib.rs b/crates/x3d-web/src/lib.rs
+index 9c57b2b..f87e78c 100644
+--- a/crates/x3d-web/src/lib.rs
++++ b/crates/x3d-web/src/lib.rs
+@@ -174,6 +174,67 @@ impl Viewer {
+         sensors.len() as u32
+     }
+ 
++    /// The event-graph index of the node `DEF`ed `def`, or −1 (no ROUTE names it): the handle the live edits below take.
++    pub fn handle(&self, def: &str) -> i32 {
++        index_of(&self.scene, def).map_or(-1, |i| i as i32)
++    }
++
++    /// Live edit: translation (3), rotation quaternion (4) and scale (3) of many Transforms, 10 floats a handle, as one
++    /// update of the world matrices and the GPU. Returns how many handles it reached.
++    pub fn set_trs(&mut self, handles: &[i32], values: &[f32]) -> u32 {
++        use x3d_scene::runtime::Value;
++        let (mut all, mut reached) = (x3d_scene::runtime::Changes::default(), 0);
++        for (&h, v) in handles.iter().zip(values.chunks_exact(10)) {
++            let Ok(h) = u32::try_from(h) else { continue };
++            let q = glam::Quat::from_xyzw(v[3], v[4], v[5], v[6]).normalize();
++            let edits = [
++                ("translation", Value::Vec3(glam::Vec3::new(v[0], v[1], v[2]))),
++                ("rotation", Value::Rotation(q)),
++                ("scale", Value::Vec3(glam::Vec3::new(v[7], v[8], v[9]))),
++            ];
++            let mut hit = false;
++            for (field, value) in edits {
++                hit |= self.scene.set_field(h, field, value).transforms;
++            }
++            all.transforms |= hit;
++            reached += u32::from(hit);
++        }
++        self.scene.finish_edits(&all);
++        self.renderer.update(&self.scene, &all);
++        reached
++    }
++
++    /// Live edit: base colour (3), emissive colour (3), metallic and roughness of many PhysicalMaterials, 8 floats a handle.
++    pub fn set_materials(&mut self, handles: &[i32], values: &[f32]) -> u32 {
++        use x3d_scene::runtime::Value;
++        let (mut all, mut reached) = (x3d_scene::runtime::Changes::default(), 0);
++        for (&h, v) in handles.iter().zip(values.chunks_exact(8)) {
++            let Ok(h) = u32::try_from(h) else { continue };
++            let edits = [
++                ("baseColor", Value::Vec3(glam::Vec3::new(v[0], v[1], v[2]))),
++                ("emissiveColor", Value::Vec3(glam::Vec3::new(v[3], v[4], v[5]))),
++                ("metallic", Value::Float(v[6])),
++                ("roughness", Value::Float(v[7])),
++            ];
++            let mut hit = false;
++            for (field, value) in edits {
++                hit |= self.scene.set_field(h, field, value).materials;
++            }
++            all.materials |= hit;
++            reached += u32::from(hit);
++        }
++        self.renderer.update(&self.scene, &all);
++        reached
++    }
++
++    /// Put the camera somewhere: orbit target, distance, yaw and pitch in radians (as x3d-render's orbit camera).
++    pub fn set_camera(&mut self, x: f32, y: f32, z: f32, distance: f32, yaw: f32, pitch: f32) {
++        self.camera.target = glam::Vec3::new(x, y, z);
++        self.camera.distance = distance.max(1e-3);
++        self.camera.yaw = yaw;
++        self.camera.pitch = pitch;
++    }
++
+     /// Watch channels, one per line, tab separated: the TimeSensor's DEF, then
+     /// `trs DEF translation|rotation|scale`, `mat DEF base|emissive lit|unlit`,
+     /// `switch DEF child` or `visible DEF`.
+-- 
+2.50.1 (Apple Git-155)
+
