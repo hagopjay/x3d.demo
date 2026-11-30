@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giza v2.1 in x3d.wgpu · a 30-second flight</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#07060c; --panel:#100e18; --line:#2a2438; --ink:#f1ecf6; --mute:#a99fb8; --gold:#ffc46b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .wrap { max-width:1240px; margin:0 auto; padding:28px 22px 50px; }
+  .eyebrow { color:var(--gold); letter-spacing:.14em; text-transform:uppercase; font-size:11.5px; font-weight:600; }
+  h1 { font-size:36px; line-height:1.1; margin:8px 0 10px; letter-spacing:-.01em; }
+  .lede { color:var(--mute); max-width:900px; margin:0 0 18px; } .lede b { color:var(--ink); font-weight:600; }
+  video { width:100%; display:block; border-radius:14px; border:1px solid var(--line); background:#000; }
+  .chapters { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin:14px 0 22px; }
+  .chapters button { padding:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; font:inherit; }
+  .chapters button:hover { border-color:#5a4c78; }
+  .chapters img { width:100%; display:block; aspect-ratio:16/9; object-fit:cover; }
+  .chapters span { display:block; padding:6px 9px; font-size:12.5px; color:var(--mute); }
+  .facts { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+  .fact { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .fact .n { font-size:22px; font-weight:700; } .fact .l { color:var(--mute); font-size:12.5px; }
+  footer { color:var(--mute); font-size:12.5px; margin-top:20px; border-top:1px solid var(--line); padding-top:14px; } footer b { color:var(--ink); }
+  code { color:#e7dcff; }
+  @media (max-width: 900px) { .chapters { grid-template-columns:repeat(3, 1fr); } .facts { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">x3d.wgpu · Rust + wgpu on Metal · Demo 94</div>
+  <h1>Giza v2.1, flown in x3d.wgpu</h1>
+  <p class="lede">Thirty seconds over the Giza plateau of x3d.demo's Giza v2.1: <b>232k triangles</b>, PhysicalMaterials with <b>baked albedo, normal and ORM maps</b>, the Sphinx, the three pyramids, and the torch-lit Osiris Shaft. Every pixel was drawn by <b>x3d.wgpu</b>, a Rust X3D renderer on wgpu, here on Metal: 4× MSAA, sun shadows, bloom and AgX tone mapping.</p>
+  <video id="film" src="giza-flight.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video>
+  <div class="chapters" id="chapters"></div>
+  <div class="facts">
+    <div class="fact"><div class="n">900 / 900</div><div class="l">frames rendered by <code>x3d-view render</code>, 1920 × 1080, 30 fps</div></div>
+    <div class="fact"><div class="n">0.73 s</div><div class="l">one full-HD frame, scene load included, on an Apple M3 (Metal)</div></div>
+    <div class="fact"><div class="n">274 ms</div><div class="l">to load the whole plateau: 5 Inlines, 165 shapes, 12 lights</div></div>
+    <div class="fact"><div class="n">3 shots</div><div class="l">a TimeSensor flight in plain X3D (<code>giza-tour.x3d</code>), cut where a camera cannot fly</div></div>
+  </div>
+  <footer>
+    <b>How it was made.</b> <code>make_tour.py</code> writes <code>giza-tour.x3d</code>: a Viewpoint in a Transform, one TimeSensor driving a PositionInterpolator and an OrientationInterpolator along a Catmull-Rom spline through hand-placed waypoints (cuts are repeated keys). x3d.wgpu fixes a Viewpoint's place when it reads the file, so it does not yet fly a Viewpoint under an animated Transform; <code>render_frames.py</code> therefore renders each frame from its own pose on the same spline, and ffmpeg encodes the frames. Not drawn by x3d.wgpu (it counts and reports them): ParticleSystems, Text, LocalFog, and the Khufu splat files, which are not in the asset set. The Giza assets themselves are not published here. Credits: <code>NOTICE.md</code>.
+  </footer>
+</div>
+<script>
+  const STOPS = [[2, 'The plateau'], [8, 'Khufu up close'], [15, 'Over the apex'], [19, 'Menkaure'], [24, 'The Sphinx'], [29, 'The Osiris Shaft']];
+  const film = document.getElementById('film'), box = document.getElementById('chapters');
+  for (const [t, label] of STOPS) {
+    const b = document.createElement('button'), img = document.createElement('img'), s = document.createElement('span');
+    img.src = 'stills/t' + String(t).padStart(2, '0') + '.jpg'; img.alt = label + ', at ' + t + ' s'; img.loading = 'lazy';
+    s.textContent = t + ' s · ' + label;
+    b.append(img, s); b.addEventListener('click', () => { film.currentTime = t; film.play(); });
+    box.append(b);
+  }
+</script>
+</body>
+</html>
