@@ -804,3 +804,10 @@ Written for this site on top of v5 (v1 to v5 untouched). v5's content on v4's fl
 | file | sha256 | bytes |
 |---|---|---|
 | assets/wgpu-giza-flight.jpg | a781e4a4587631980d899411ef1f88ccbfa83c051b12478691ed3294c7c88156 | 51511 |
+
+## blenderizer-live (v105)
+`blenderizer-live` is a screenshot of `docs/demos/blenderizer-live/v1/index.html` (1280 x 720, scaled to 960 x 540, with its live counters hidden): headless Chromium 147 on Metal, X_ITE 16.6.0, Babylon.js 9.32.0 and x3d.wgpu on WebGPU. Own scene; credits in `docs/demos/blenderizer-live/v1/NOTICE.md`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/blenderizer-live.jpg | 1419621b384f5bcaecc2533d653737269028fd8bab297b3e74cf6b40387f1ace | 67869 |

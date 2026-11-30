@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v105 (2026-11-30)
+- New card for Demo 95, Blenderizer Live (`docs/demos/blenderizer-live/v1/`, PR 209): one X3D scene held at once by a simulated Blender workbench (an X3D document played by Babylon.js), X_ITE, Babylon.js and x3d.wgpu, with edits travelling both ways and a referee reading each engine's own state. I measured it headless on Metal: edits from each of the four peers leave all 3,772 readable fields in agreement, 20 of 20 planted faults are caught, imports end with 0 fields off, and the console shows 0 errors. The card says no Blender runs in it, and that Safari, Firefox, phones and the WebGL2 fallback are not measured. Image `assets/blenderizer-live.jpg` is a 1280 x 720 screenshot of the page, scaled to 960 x 540.
+
 ## v104 (2026-11-30)
 - New cards for Demo 93, One behaviour, two standards (`docs/demos/x3d-gltf-one-behaviour/v1/`, PR 207), and Demo 94, Giza v2.1 flown in x3d.wgpu (`docs/demos/wgpu-giza-flight/v1/`, PR 207).
   - **Demo 93** plays seven X3D behaviour scenes in X_ITE beside the glTF + KHR_interactivity x3d.export wrote from each, in Babylon.js, with clicks reaching both and a live referee using the behaviour judge's rules. I measured it headless with real clicks: every channel grades as the judge recorded, and the console shows 0 errors.
