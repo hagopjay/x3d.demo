@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0a1a">
+<title>Lantern Drift · an x3d.wgpu game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  quiet dusk, then speed: a kite at sea level threading lanterns between storm pylons
+   COLOUR indigo-violet sky to ember horizon; lantern amber is the only warm accent, cyan for danger cables
+   TYPE   Fraunces for the name and score, Inter for text, JetBrains Mono for telemetry */
+:root{color-scheme:dark;--bg:#0b0a1a;--ink:#f4efe6;--mut:#b4accb;--line:rgba(255,220,180,.16);--glass:rgba(16,12,32,.62);--amber:#ffb357;--ember:#ff7a45;--cyan:#6fe7ff;--bad:#ff6d7e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.hud{position:fixed;z-index:3;pointer-events:none}
+#brand{left:18px;top:14px}
+#brand b{font:800 24px 'Fraunces',serif;letter-spacing:.01em;color:#ffe6c4;text-shadow:0 0 22px rgba(255,170,90,.5)}
+#brand small{display:block;font:500 12px 'JetBrains Mono';color:var(--mut)}
+#score{right:18px;top:14px;text-align:right}
+#score .n{font:800 40px/1 'Fraunces',serif;color:#ffe3bd;text-shadow:0 0 24px rgba(255,160,80,.45)}
+#score .c{font:600 13px 'JetBrains Mono';color:var(--amber);margin-top:4px}
+#lives{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+#lives i{width:12px;height:12px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+#lives i.off{background:transparent;border:1px solid var(--line);box-shadow:none}
+#meter{left:50%;bottom:22px;transform:translateX(-50%);width:min(380px,70vw);padding:8px 12px}
+#meter .lab{display:flex;justify-content:space-between;font:600 11px 'JetBrains Mono';color:var(--mut);letter-spacing:.06em}
+#meter .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:5px;overflow:hidden}
+#meter .bar div{height:100%;width:100%;background:linear-gradient(90deg,var(--cyan),#c6f6ff);border-radius:4px}
+#tele{left:18px;bottom:18px;font:500 11.5px 'JetBrains Mono';color:var(--mut);line-height:1.6}
+#tele em{font-style:normal;color:var(--ink)}
+#keys{right:18px;bottom:18px;font:500 12px Inter;color:var(--mut);text-align:right}
+#toast{left:50%;top:22%;transform:translateX(-50%);font:800 28px 'Fraunces',serif;color:#ffe3bd;text-shadow:0 0 20px rgba(255,150,70,.6);opacity:0;transition:opacity .25s}
+.card{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92vw);padding:26px 28px}
+.card h1{font:800 44px/1 'Fraunces',serif;margin:0;color:#ffe6c4;text-shadow:0 0 30px rgba(255,160,80,.45)}
+.card p{color:#d9d1ea;margin:10px 0}
+.card .meta{font:500 12px 'JetBrains Mono';color:var(--mut)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:rgba(40,30,70,.6);color:var(--ink);font:600 15px Inter;cursor:pointer;margin-right:8px}
+.btn.go{background:linear-gradient(180deg,#ffc477,#ff8a4c);color:#2a1100;border:0}
+.btn:hover{filter:brightness(1.08)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+ul.how{margin:8px 0 14px;padding-left:18px;color:#d9d1ea;font-size:14px}
+#x3dp{position:fixed;z-index:6;right:18px;top:110px;bottom:70px;width:min(520px,92vw);padding:14px;display:none;flex-direction:column}
+#x3dp.on{display:flex}
+#x3dp textarea{flex:1;width:100%;background:rgba(0,0,0,.35);color:#e9e2f5;border:1px solid var(--line);border-radius:10px;font:11.5px/1.4 'JetBrains Mono';padding:10px;resize:none;white-space:pre}
+#err{position:fixed;inset:0;display:none;place-items:center;z-index:9;text-align:center;padding:30px}
+#err.on{display:grid}
+a{color:var(--amber)}
+</style></head><body>
+<canvas id="cv" tabindex="0" aria-label="Lantern Drift game view"></canvas>
+<div class="hud" id="brand"><b>Lantern Drift</b><small id="api">x3d.wgpu · starting…</small></div>
+<div class="hud" id="score"><div class="n" id="sN">0</div><div class="c" id="sC">&nbsp;</div><div id="lives"><i></i><i></i><i></i></div></div>
+<div class="hud glass" id="meter"><div class="lab"><span>TAILWIND</span><span id="dist">0 m</span></div><div class="bar"><div id="wind"></div></div></div>
+<div class="hud" id="tele"><div><em id="fps">–</em> fps · <em id="draws">–</em> draws · <em id="lights">–</em> lights</div><div id="gpu">GPU –</div></div>
+<div class="hud" id="keys">Arrows / WASD steer · Space or Shift tailwind · X the X3D · M sound · Esc pause</div>
+<div class="hud" id="toast"></div>
+<section class="card glass" id="menu">
+  <h1>Lantern Drift</h1>
+  <p>Fly a paper kite low over a dusk sea. Thread the floating lanterns, slip between the storm pylons and duck the cyan cables. Every lantern in a row raises the chain.</p>
+  <ul class="how">
+    <li><b>Steer</b> with the arrow keys or WASD; on a phone, drag where you want to go.</li>
+    <li><b>Tailwind</b> (Space or Shift) doubles your speed and the chain bonus; lanterns refill it.</li>
+    <li>Three hits and the kite is down.</li>
+  </ul>
+  <p class="meta">Everything you see is one X3D 4.0 scene drawn by x3d.wgpu, the Rust renderer compiled to WebAssembly: the sky pass, KHR clearcoat and sheen, emissive strength, clustered point lights in every lantern, fog, and an ECMAScript Script that turns the lighthouse beam. Best <span id="best">0</span></p>
+  <button class="btn go" id="start" disabled>Loading renderer…</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="../">Arcade</a>
+</section>
+<section class="card glass" id="over" hidden>
+  <h1 id="oT">Kite down</h1>
+  <p id="oS"></p>
+  <button class="btn go" id="again">Fly again</button><button class="btn" id="toMenu">Menu</button>
+</section>
+<section class="glass" id="x3dp" aria-label="The course as X3D">
+  <b style="font:600 14px Inter">The course is an X3D 4.0 document</b>
+  <p style="font-size:12.5px;color:var(--mut);margin:6px 0 8px">The page moves the lanterns, pylons and cables each frame through the renderer's live-edit API (one batched <span class="mono">set_trs</span> call); the lighthouse, sky, fog and materials are the scene's own. Copy it into any X3D 4.0 viewer.</p>
+  <textarea id="xsrc" spellcheck="false" readonly></textarea>
+</section>
+<div id="err"><div class="glass" style="padding:24px;max-width:520px"><b>This browser could not start x3d.wgpu.</b><p id="errT" class="mono" style="font-size:12px;color:var(--mut)"></p><p>It needs WebGPU or WebGL2: current Chrome, Edge or Safari.</p><a href="../">Back to the arcade</a></div></div>
+<script type="module">
+import { startViewer, sizeCanvas } from "../x3d/boot.mjs";
+const $ = (id) => document.getElementById(id);
+const NL = 12, NP = 8, NB = 4, BUOYS = 6;
+const SPAWN_Z = -170, FAR = 14;
+
+/* ===================== the course, as X3D 4.0 ===================== */
+const khr = (name, fields) => `<MetadataSet containerField='metadata' name='KHR_materials_${name}'>${Object.entries(fields).map(([k, v]) => `<MetadataFloat containerField='value' name='${k}' value='${v}'/>`).join("")}</MetadataSet>`;
+function courseX3D() {
+  let s = `<?xml version="1.0" encoding="UTF-8"?>
+<X3D profile="Full" version="4.0">
+<head><meta name="description" content="Lantern Drift course: a dusk sea, a kite, ${NL} lanterns with point lights, ${NP} storm pylons, ${NB} cables, and a lighthouse turned by an ECMAScript Script."/></head>
+<Scene>
+<NavigationInfo headlight="false"/>
+<Viewpoint position="0 4 12" description="Chase"/>
+<Background skyColor="0.03 0.03 0.12 0.16 0.08 0.32 0.62 0.24 0.38 1 0.55 0.3" skyAngle="0.8 1.3 1.5708"
+            groundColor="0.01 0.02 0.05 0.05 0.06 0.12 0.35 0.2 0.25" groundAngle="1.3 1.5708"/>
+<Fog color="0.42 0.2 0.3" fogType="LINEAR" visibilityRange="190"/>
+<DirectionalLight direction="0.25 -0.28 0.93" color="1 0.62 0.38" intensity="1.3"/>
+<DirectionalLight direction="-0.3 -1 -0.2" color="0.35 0.38 0.75" intensity="0.35"/>
+<!-- The sea: dark glossy water under a clearcoat. -->
+<Transform translation="0 -0.05 -80"><Shape><Appearance><PhysicalMaterial baseColor="0.02 0.05 0.09" metallic="0" roughness="0.55">${khr("clearcoat", { clearcoatFactor: 0.45, clearcoatRoughnessFactor: 0.3 })}</PhysicalMaterial></Appearance><Box size="420 0.1 420"/></Shape></Transform>
+<!-- The kite. -->
+<Transform DEF="Kite" translation="0 3 0">
+  <Transform rotation="1 0 0 -1.5708"><Shape><Appearance><PhysicalMaterial baseColor="0.95 0.9 0.82" metallic="0" roughness="0.45">${khr("clearcoat", { clearcoatFactor: 0.8, clearcoatRoughnessFactor: 0.1 })}</PhysicalMaterial></Appearance><Cone bottomRadius="0.28" height="1.4"/></Shape></Transform>
+  <Transform translation="0 0 0.15"><Shape><Appearance><PhysicalMaterial baseColor="0.85 0.18 0.22" metallic="0" roughness="0.7">${khr("sheen", { sheenColorFactor: "1 0.6 0.5", sheenRoughnessFactor: 0.4 })}</PhysicalMaterial></Appearance><Box size="2.6 0.05 0.75"/></Shape></Transform>
+  <Transform translation="0 0.18 0.55"><Shape><Appearance><PhysicalMaterial baseColor="0.85 0.18 0.22" metallic="0" roughness="0.7"/></Appearance><Box size="0.05 0.4 0.5"/></Shape></Transform>
+  <Transform translation="0 0 0.9"><Shape><Appearance><PhysicalMaterial baseColor="0.1 0.1 0.1" emissiveColor="1 0.75 0.4">${khr("emissive_strength", { emissiveStrength: 3 })}</PhysicalMaterial></Appearance><Sphere radius="0.09"/></Shape></Transform>
+</Transform>
+`;
+  for (let i = 0; i < NL; i++) s += `<Transform DEF="L${i}" translation="0 -50 0">
+  <Shape><Appearance><PhysicalMaterial DEF="LM${i}" baseColor="0.4 0.2 0.08" emissiveColor="1 0.45 0.12" roughness="0.5">${khr("emissive_strength", { emissiveStrength: 2.1 })}</PhysicalMaterial></Appearance><Sphere radius="0.42"/></Shape>
+  <Transform translation="0 0.48 0"><Shape><Appearance><PhysicalMaterial baseColor="0.12 0.09 0.07" metallic="0.8" roughness="0.4"/></Appearance><Cylinder radius="0.16" height="0.12"/></Shape></Transform>
+  <PointLight color="1 0.55 0.25" intensity="0.9" radius="6" attenuation="0.5 0 0.35"/>
+</Transform>
+`;
+  for (let i = 0; i < NP; i++) s += `<Transform DEF="P${i}" translation="0 -50 0">
+  <Transform translation="0 7 0"><Shape><Appearance><PhysicalMaterial baseColor="0.08 0.08 0.1" metallic="0.9" roughness="0.35"/></Appearance><Cylinder radius="0.45" height="14"/></Shape></Transform>
+  <Transform translation="0 14.2 0"><Shape><Appearance><PhysicalMaterial baseColor="0.1 0 0" emissiveColor="1 0.12 0.15">${khr("emissive_strength", { emissiveStrength: 5 })}</PhysicalMaterial></Appearance><Sphere radius="0.3"/></Shape></Transform>
+  <Transform translation="0 0.4 0"><Shape><Appearance><PhysicalMaterial baseColor="0.2 0.2 0.22" metallic="0.6" roughness="0.5"/></Appearance><Cylinder radius="0.9" height="0.8"/></Shape></Transform>
+</Transform>
+`;
+  for (let i = 0; i < NB; i++) s += `<Transform DEF="B${i}" translation="0 -50 0">
+  <Shape><Appearance><PhysicalMaterial baseColor="0 0.1 0.12" emissiveColor="0.3 0.9 1">${khr("emissive_strength", { emissiveStrength: 2.5 })}</PhysicalMaterial></Appearance><Box size="34 0.16 0.16"/></Shape>
+  <Transform translation="-17 -5 0"><Shape><Appearance><PhysicalMaterial baseColor="0.08 0.08 0.1" metallic="0.9" roughness="0.35"/></Appearance><Cylinder radius="0.3" height="10.4"/></Shape></Transform>
+  <Transform translation="17 -5 0"><Shape><Appearance><PhysicalMaterial baseColor="0.08 0.08 0.1" metallic="0.9" roughness="0.35"/></Appearance><Cylinder radius="0.3" height="10.4"/></Shape></Transform>
+</Transform>
+`;
+  for (let i = 0; i < BUOYS; i++) s += `<Transform DEF="Y${i}" translation="0 -50 0"><Shape><Appearance><PhysicalMaterial baseColor="0.7 0.68 0.6" metallic="0" roughness="0.6"/></Appearance><Cylinder radius="0.35" height="0.5"/></Shape>
+  <Transform translation="0 0.4 0"><Shape><Appearance><PhysicalMaterial baseColor="0 0.1 0" emissiveColor="0.4 1 0.55">${khr("emissive_strength", { emissiveStrength: 3 })}</PhysicalMaterial></Appearance><Sphere radius="0.12"/></Shape></Transform></Transform>
+`;
+  s += `<!-- The lighthouse on the far headland, turned by an ECMAScript Script. -->
+<Transform translation="-60 0 -150">
+  <Transform translation="0 6 0"><Shape><Appearance><PhysicalMaterial baseColor="0.85 0.82 0.78" roughness="0.6"/></Appearance><Cylinder radius="2" height="12" /></Shape></Transform>
+  <Transform translation="0 -1 0"><Shape><Appearance><PhysicalMaterial baseColor="0.08 0.07 0.09" roughness="0.9"/></Appearance><Cone bottomRadius="16" height="6"/></Shape></Transform>
+  <Transform translation="0 13 0">
+    <Shape><Appearance><PhysicalMaterial DEF="Lamp" baseColor="0.1 0.1 0.1" emissiveColor="1 0.9 0.6">${khr("emissive_strength", { emissiveStrength: 6 })}</PhysicalMaterial></Appearance><Sphere radius="1.1"/></Shape>
+    <Transform DEF="Beam"><Transform translation="14 0 0" rotation="0 0 1 1.5708"><Shape><Appearance><PhysicalMaterial baseColor="0 0 0" emissiveColor="1 0.85 0.55" transparency="0.82"/></Appearance><Cone bottomRadius="3.2" height="28"/></Shape></Transform></Transform>
+  </Transform>
+</Transform>
+<Transform translation="70 0 -175"><Shape><Appearance><PhysicalMaterial baseColor="0.06 0.05 0.08" roughness="0.95"/></Appearance><Cone bottomRadius="40" height="14"/></Shape></Transform>
+<Transform translation="10 0 -190"><Shape><Appearance><PhysicalMaterial baseColor="0.05 0.04 0.07" roughness="0.95"/></Appearance><Cone bottomRadius="30" height="9"/></Shape></Transform>
+<TimeSensor DEF="Clock" cycleInterval="16" loop="true"/>
+<Script DEF="Keeper">
+  <field name="set_fraction" type="SFFloat" accessType="inputOnly"/>
+  <field name="turn" type="SFRotation" accessType="outputOnly"/>
+  <field name="glow" type="SFColor" accessType="outputOnly"/>
+  <![CDATA[ecmascript:
+    function set_fraction(f) {
+      turn = new SFRotation(0, 1, 0, f * 2 * Math.PI * 3);
+      var c = new SFColor(0, 0, 0);
+      c.setHSV(0.09 + 0.03 * Math.sin(f * 2 * Math.PI * 6), 0.45, 1);
+      glow = c;
+    }
+  ]]>
+<\/Script>
+<ROUTE fromNode="Clock" fromField="fraction_changed" toNode="Keeper" toField="set_fraction"/>
+<ROUTE fromNode="Keeper" fromField="turn" toNode="Beam" toField="set_rotation"/>
+<ROUTE fromNode="Keeper" fromField="glow" toNode="Lamp" toField="set_emissiveColor"/>
+<!-- Never-fired interpolators: their ROUTEs give the page live-edit handles on what it moves. -->
+<PositionInterpolator DEF="Hold" key="0 1" keyValue="0 0 0 0 0 0"/>
+<ColorInterpolator DEF="HoldC" key="0 1" keyValue="0 0 0 0 0 0"/>
+`;
+  const moved = ["Kite", ...[...Array(NL)].map((_, i) => "L" + i), ...[...Array(NP)].map((_, i) => "P" + i), ...[...Array(NB)].map((_, i) => "B" + i), ...[...Array(BUOYS)].map((_, i) => "Y" + i)];
+  for (const d of moved) s += `<ROUTE fromNode="Hold" fromField="value_changed" toNode="${d}" toField="set_translation"/>\n`;
+  for (let i = 0; i < NL; i++) s += `<ROUTE fromNode="HoldC" fromField="value_changed" toNode="LM${i}" toField="set_emissiveColor"/>\n`;
+  return s + "</Scene>\n</X3D>\n";
+}
+
+/* ===================== sound: Web Audio, synthesised ===================== */
+const AU = { ctx: null, on: true, wind: null, windF: null,
+  init() { if (this.ctx) return; try { const c = this.ctx = new AudioContext(); this.out = new GainNode(c, { gain: 0.7 }); this.out.connect(c.destination);
+    const len = c.sampleRate * 2, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const n = new AudioBufferSourceNode(c, { buffer: b, loop: true }); this.windF = new BiquadFilterNode(c, { type: "bandpass", frequency: 500, Q: 0.7 }); this.wind = new GainNode(c, { gain: 0 });
+    n.connect(this.windF).connect(this.wind).connect(this.out); n.start(); } catch { this.ctx = null } },
+  setWind(speed, boost) { if (!this.ctx) return; const t = this.ctx.currentTime; this.windF.frequency.setTargetAtTime(300 + speed * 22 + (boost ? 600 : 0), t, 0.2); this.wind.gain.setTargetAtTime(this.on && G.on && !G.paused ? 0.05 + speed * 0.0025 + (boost ? 0.05 : 0) : 0, t, 0.25); },
+  chime(step) { if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime, scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; const f = 392 * Math.pow(2, scale[Math.min(step, scale.length - 1)] / 12);
+    for (const [m, g] of [[1, 0.16], [2.01, 0.05], [3.98, 0.02]]) { const o = new OscillatorNode(c, { frequency: f * m }), e = new GainNode(c, { gain: 0 }); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); o.connect(e).connect(this.out); o.start(t); o.stop(t + 1.3); } },
+  thud() { if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime, o = new OscillatorNode(c, { type: "triangle", frequency: 140 }), e = new GainNode(c, { gain: 0.35 });
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.4); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(e).connect(this.out); o.start(t); o.stop(t + 0.55); },
+};
+
+/* ===================== game state ===================== */
+const G = { on: false, paused: false, attract: true, t: 0, speed: 20, dist: 0, score: 0, chain: 0, lives: 3, inv: 0, wind: 1, boost: false,
+  kite: { x: 0, y: 3, vx: 0, vy: 0 }, L: [], P: [], B: [], Y: [], path: 0, nextL: 0, nextP: 0, nextB: 0 };
+const keys = new Set();
+let touch = null;
+const rnd = (a, b) => a + Math.random() * (b - a);
+function reset(attract) {
+  Object.assign(G, { on: true, paused: false, attract, t: 0, speed: 20, dist: 0, score: 0, chain: 0, lives: 3, inv: 0, wind: 1, boost: false, path: rnd(0, 100) });
+  G.kite = { x: 0, y: 3, vx: 0, vy: 0 };
+  G.L = [...Array(NL)].map(() => ({ z: 99, x: 0, y: -50, live: false, flash: 0 }));
+  G.P = [...Array(NP)].map(() => ({ z: 99, x: 0, y: -50, live: false }));
+  G.B = [...Array(NB)].map(() => ({ z: 99, y: -50, live: false }));
+  G.Y = [...Array(BUOYS)].map((_, i) => ({ z: SPAWN_Z + i * 30, x: (i % 2 ? 1 : -1) * rnd(10, 22) }));
+  G.nextL = 0; G.nextP = 60; G.nextB = 140;
+  // Pre-fill the sea ahead so the first seconds are not empty.
+  for (let d = 0; d < 150; d++) { spawn(1); for (const a of [G.L, G.P, G.B]) for (const o of a) if (o.live) o.z += 1; }
+  for (const a of [G.L, G.P, G.B]) for (const o of a) if (o.live && o.z > -40) { o.live = false; o.y = a === G.L ? -50 : o.y; }
+  updLives();
+}
+const free = (arr) => arr.find((o) => !o.live);
+function spawn(dz) {
+  // Lanterns follow a slow wandering path; pylons and cables come in on their own clocks.
+  G.nextL -= dz; G.nextP -= dz; G.nextB -= dz;
+  while (G.nextL <= 0) {
+    const l = free(G.L); if (!l) break;
+    G.path += 1;
+    const s = G.path;
+    l.x = 8 * Math.sin(s * 0.21) + 3 * Math.sin(s * 0.057); l.y = 3.6 + 2.2 * Math.sin(s * 0.13 + 1); l.z = SPAWN_Z + G.nextL; l.live = true; l.flash = 0; l.hit = false;
+    G.nextL += (s % 7 === 0) ? 22 : 7;
+  }
+  while (G.nextP <= 0) {
+    const p = free(G.P); if (!p) break;
+    // Keep pylons off the lantern line, but close enough to matter.
+    const lx = 8 * Math.sin((G.path + 3) * 0.21) + 3 * Math.sin((G.path + 3) * 0.057);
+    let x = rnd(-11, 11); if (Math.abs(x - lx) < 2.4) x = lx + (x < lx ? -2.6 : 2.6);
+    Object.assign(p, { x, z: SPAWN_Z + G.nextP, live: true, hit: false });
+    G.nextP += Math.max(9, 26 - G.t * 0.12);
+  }
+  while (G.nextB <= 0) {
+    const b = free(G.B); if (!b) break;
+    Object.assign(b, { y: rnd(2.2, 5.6), z: SPAWN_Z + G.nextB, live: true, hit: false });
+    G.nextB += Math.max(45, 110 - G.t * 0.4);
+  }
+}
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => (el.style.opacity = 0), 900); }
+function updLives() { $("lives").innerHTML = [0, 1, 2].map((i) => `<i class="${i < G.lives ? "" : "off"}"></i>`).join(""); }
+function hit() {
+  if (G.inv > 0 || G.attract) return;
+  G.lives--; G.inv = 1.6; G.chain = 0; updLives(); AU.thud(); shake = 0.5; toast(G.lives > 0 ? "Hit!" : "Kite down");
+  if (G.lives <= 0) gameOver();
+}
+function gameOver() {
+  G.on = false; const best = Math.max(+localStorage.getItem("lanternBest") || 0, G.score); localStorage.setItem("lanternBest", best);
+  $("oS").textContent = `${G.score.toLocaleString()} points over ${Math.round(G.dist).toLocaleString()} m. Best ${best.toLocaleString()}.`; $("over").hidden = false; $("best").textContent = best;
+  setTimeout(() => { if (!$("over").hidden) $("again").focus(); }, 50);
+}
+let shake = 0;
+
+function autopilot() {
+  // Attract mode: aim at the nearest lantern ahead, side-step pylons, climb or dive cables.
+  const k = G.kite; let tx = 0, ty = 3.5, best = 1e9;
+  for (const l of G.L) if (l.live && l.z < -2 && -l.z < best) { best = -l.z; tx = l.x; ty = l.y; }
+  for (const p of G.P) if (p.live && p.z < 0 && p.z > -25 && Math.abs(p.x - tx) < 1.8) tx = p.x + (tx < p.x ? -2 : 2);
+  for (const b of G.B) if (b.live && b.z < 0 && b.z > -30 && Math.abs(b.y - ty) < 1.2) ty = b.y + (ty < b.y ? -1.4 : 1.4);
+  return [Math.max(-1, Math.min(1, (tx - k.x) * 0.6)), Math.max(-1, Math.min(1, (ty - k.y) * 0.8))];
+}
+
+function step(dt) {
+  if (!G.on || G.paused) return;
+  G.t += dt;
+  let ix = 0, iy = 0;
+  if (G.attract) [ix, iy] = autopilot();
+  else {
+    if (keys.has("arrowleft") || keys.has("a")) ix -= 1; if (keys.has("arrowright") || keys.has("d")) ix += 1;
+    if (keys.has("arrowup") || keys.has("w")) iy += 1; if (keys.has("arrowdown") || keys.has("s")) iy -= 1;
+    if (touch) { ix = Math.max(-1, Math.min(1, touch.dx / 90)); iy = Math.max(-1, Math.min(1, -touch.dy / 90)); }
+  }
+  const want = !G.attract && (keys.has(" ") || keys.has("shift"));
+  G.boost = want && G.wind > 0.02; if (G.boost) G.wind = Math.max(0, G.wind - dt * 0.35);
+  const k = G.kite;
+  k.vx += (ix * 11 - k.vx) * Math.min(1, dt * 5); k.vy += (iy * 7 - k.vy) * Math.min(1, dt * 5);
+  k.x = Math.max(-13, Math.min(13, k.x + k.vx * dt)); k.y = Math.max(0.9, Math.min(9, k.y + k.vy * dt));
+  G.speed = Math.min(48, 20 + G.t * 0.22);
+  const v = G.speed * (G.boost ? 1.8 : 1), dz = v * dt;
+  G.dist += dz; spawn(dz); G.inv = Math.max(0, G.inv - dt);
+  for (const l of G.L) if (l.live) {
+    l.z += dz; l.flash = Math.max(0, l.flash - dt * 3);
+    if (!l.hit && Math.abs(l.z) < 1.2 && Math.hypot(l.x - k.x, l.y - k.y) < 1.35) {
+      l.hit = true; l.flash = 1; G.chain++; const pts = 100 * G.chain * (G.boost ? 2 : 1); G.score += pts; G.wind = Math.min(1, G.wind + 0.12); AU.chime(G.chain - 1);
+      if (G.chain > 1 && G.chain % 5 === 0) toast(`Chain ×${G.chain}`);
+    }
+    if (!l.hit && l.z > 1.5 && l.z - dz <= 1.5) G.chain = 0; // missed one: the chain breaks
+    if (l.z > FAR || (l.hit && l.flash <= 0)) { l.live = false; l.y = -50; }
+  }
+  for (const p of G.P) if (p.live) { p.z += dz; if (!p.hit && Math.abs(p.z) < 0.9 && Math.abs(p.x - k.x) < 0.45 + 1.05) { p.hit = true; hit(); } if (p.z > FAR) { p.live = false; } }
+  for (const b of G.B) if (b.live) { b.z += dz; if (!b.hit && Math.abs(b.z) < 0.7 && Math.abs(b.y - k.y) < 0.38 && Math.abs(k.x) < 17) { b.hit = true; hit(); } if (b.z > FAR) { b.live = false; } }
+  for (const y of G.Y) { y.z += dz; if (y.z > FAR) { y.z -= 210; y.x = (Math.random() < 0.5 ? -1 : 1) * rnd(15, 26); } }
+  shake = Math.max(0, shake - dt);
+  AU.setWind(v, G.boost);
+}
+
+/* ===================== drawing through x3d.wgpu ===================== */
+let viewer = null, canvas = $("cv"), H = null, HM = null, t0 = performance.now(), last = t0;
+const TRS = new Float32Array(10 * (1 + NL + NP + NB + BUOYS)), MAT = new Float32Array(8 * NL);
+function quat(ax, ay, az) { // XYZ euler to quaternion
+  const [cx, sx, cy, sy, cz, sz] = [Math.cos(ax / 2), Math.sin(ax / 2), Math.cos(ay / 2), Math.sin(ay / 2), Math.cos(az / 2), Math.sin(az / 2)];
+  return [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
+}
+function put(i, x, y, z, q = [0, 0, 0, 1], s = 1) { TRS.set([x, y, z, ...q, s, s, s], i * 10); }
+function draw(now) {
+  const k = G.kite, tt = (now - t0) / 1000;
+  const blink = G.inv > 0 && Math.floor(G.inv * 10) % 2 === 0;
+  put(0, k.x, k.y + Math.sin(tt * 3) * 0.05, 0, quat(0.08 + k.vy * 0.04, 0, -k.vx * 0.07), blink ? 0.001 : 1);
+  let i = 1;
+  for (const l of G.L) { const s = l.hit ? 1 + (1 - l.flash) * 1.4 : 1; put(i++, l.x, l.live ? l.y + Math.sin(tt * 2 + l.x) * 0.12 : -50, l.z, quat(0, tt + l.x, 0), l.hit ? s * l.flash + 0.001 : 1); }
+  for (const p of G.P) put(i++, p.x, p.live ? 0 : -50, p.z);
+  for (const b of G.B) put(i++, 0, b.live ? b.y : -50, b.z);
+  for (const y of G.Y) put(i++, y.x, Math.sin(tt * 1.4 + y.x) * 0.08, y.z, quat(Math.sin(tt + y.x) * 0.1, 0, Math.cos(tt * 1.2 + y.x) * 0.1));
+  viewer.set_trs(H, TRS);
+  G.L.forEach((l, j) => { const f = l.flash; MAT.set([0.35, 0.16, 0.05, 2.1 + f * 6, 0.95 + f * 5, 0.25 + f * 3, 0, 0.5], j * 8); });
+  viewer.set_materials(HM, MAT);
+  const sx = shake > 0 ? (Math.random() - 0.5) * shake * 0.6 : 0, sy = shake > 0 ? (Math.random() - 0.5) * shake * 0.6 : 0;
+  viewer.set_camera(k.x * 0.85 + sx, k.y * 0.9 + 0.5 + sy, -10, 17 + (G.boost ? 2.5 : 0), -k.vx * 0.01, 0.1);
+  try { viewer.frame(tt); } catch (e) { console.warn(e); }
+}
+
+/* ===================== loop, HUD ===================== */
+let frames = 0, fpsT = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!viewer) return;
+  step(dt); draw(now);
+  $("sN").textContent = G.score.toLocaleString();
+  $("sC").textContent = G.chain > 1 ? `chain ×${G.chain}${G.boost ? " · tailwind ×2" : ""}` : G.boost ? "tailwind ×2" : " ";
+  $("wind").style.width = (G.wind * 100).toFixed(1) + "%"; $("dist").textContent = Math.round(G.dist).toLocaleString() + " m";
+  frames++;
+  if (now - fpsT > 500) { $("fps").textContent = (frames * 1000 / (now - fpsT)).toFixed(0); frames = 0; fpsT = now; const s = viewer.stats(); $("draws").textContent = s[0]; $("lights").textContent = s[3]; $("gpu").textContent = s[6] < 0 ? `CPU ${s[5].toFixed(2)} ms` : `GPU ${s[6].toFixed(2)} ms · CPU ${s[5].toFixed(2)} ms`; }
+}
+
+/* ===================== input ===================== */
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase(); if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)) e.preventDefault();
+  keys.add(k);
+  if (k === "escape" && G.on && !G.attract) { G.paused = !G.paused; $("menu").hidden = !G.paused; $("start").textContent = "Resume"; }
+  if (k === "m") { AU.on = !AU.on; toast(AU.on ? "Sound on" : "Sound off"); }
+  if (k === "x") $("x3dp").classList.toggle("on");
+});
+addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => keys.clear());
+function bindPointer(c) {
+  c.addEventListener("pointerdown", (e) => { touch = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; c.setPointerCapture?.(e.pointerId); if (e.pointerType !== "mouse") keys.add(" "); });
+  c.addEventListener("pointermove", (e) => { if (touch) { touch.dx = e.clientX - touch.x; touch.dy = e.clientY - touch.y; } });
+  const up = () => { touch = null; keys.delete(" "); }; c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+}
+function play() {
+  AU.init(); AU.ctx?.resume();
+  if (G.paused && !G.attract) { G.paused = false; $("menu").hidden = true; return; }
+  reset(false); $("menu").hidden = true; $("over").hidden = true; canvas.focus();
+}
+$("start").onclick = play; $("again").onclick = play;
+$("toMenu").onclick = () => { $("over").hidden = true; $("menu").hidden = false; $("start").textContent = "Fly"; reset(true); };
+$("best").textContent = +localStorage.getItem("lanternBest") || 0;
+
+/* ===================== boot ===================== */
+async function boot() {
+  const xml = courseX3D(); $("xsrc").value = xml;
+  try {
+    const r = await startViewer(canvas); viewer = r.viewer; canvas = r.canvas; bindPointer(canvas);
+    const line = viewer.load_scene(xml);
+    for (const [k, v] of [["shadows", 1], ["tone_map", 1], ["bloom", 0.22], ["exposure", 1.05], ["taa", 1], ["ao", 0.4], ["cull", 1]]) try { viewer.set_option(k, v); } catch { }
+    const names = ["Kite", ...[...Array(NL)].map((_, i) => "L" + i), ...[...Array(NP)].map((_, i) => "P" + i), ...[...Array(NB)].map((_, i) => "B" + i), ...[...Array(BUOYS)].map((_, i) => "Y" + i)];
+    H = new Int32Array(names.map((n) => viewer.handle(n))); HM = new Int32Array([...Array(NL)].map((_, i) => viewer.handle("LM" + i)));
+    const missing = names.filter((_, i) => H[i] < 0); if (missing.length) console.warn("no handle for", missing);
+    $("api").textContent = `x3d.wgpu · ${r.backend === "webgpu" ? "WebGPU" : "WebGL2 fallback"} · ${line}`;
+    window.lantern = { G, step, viewer, line, losses: viewer.losses(), backend: r.backend };
+    reset(true); $("start").disabled = false; $("start").textContent = "Fly";
+    const q = new URLSearchParams(location.search); if (q.has("play")) play();
+    requestAnimationFrame(loop);
+  } catch (e) { $("err").classList.add("on"); $("errT").textContent = String(e.message || e); $("menu").hidden = true; }
+}
+addEventListener("resize", () => { if (!viewer) return; sizeCanvas(canvas); viewer.resize(canvas.width, canvas.height); });
+boot();
+</script>
+</body></html>

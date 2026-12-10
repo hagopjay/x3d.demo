@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07090f">
+<title>x3d.wgpu arcade · playable WebGPU X3D demos</title>
+<meta name="description" content="Playable browser demos from the x3d.wgpu project: a tank arena, a rain racer, a stadium and arena agent studio, a compute particle lab, and two pages that run the x3d.wgpu Rust renderer itself as WebAssembly.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090f;--card:#0d1120;--card2:#111733;--ink:#eaf0ff;--mut:#8d98b8;--dim:#5f6a8a;--line:rgba(150,175,255,.13);--acc:#7cc4ff;--wasm:#c49bff;--three:#5fe0a5;--warm:#ffb357}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;background:radial-gradient(1200px 600px at 15% -10%,rgba(124,196,255,.10),transparent 60%),radial-gradient(900px 500px at 100% 0,rgba(196,155,255,.08),transparent 60%),var(--bg)}
+a{color:var(--acc)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 22px 60px}
+header{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:end;margin-bottom:22px}
+h1{font:800 34px/1.1 Inter;letter-spacing:-.02em;margin:0}
+h1 span{background:linear-gradient(90deg,#9fd6ff,#c49bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:#c6d0ea;font-size:15px;margin:10px 0 0;max-width:640px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.fact b{display:block;font:700 20px Inter}
+.fact small{color:var(--mut);font-size:11.5px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 16px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--mut);font:500 12.5px Inter;cursor:pointer}
+.f[aria-pressed=true]{color:var(--ink);border-color:rgba(124,196,255,.5);background:rgba(124,196,255,.1)}
+#gpu{margin-left:auto;font:500 12px 'JetBrains Mono';color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#gpu i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--dim)}
+.grid{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+.c{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+.c:hover{transform:translateY(-2px);border-color:rgba(124,196,255,.35)}
+.c.hero{grid-column:span 2}
+.th{position:relative;aspect-ratio:16/9;background:#000;display:block;overflow:hidden}
+.th img,.th svg{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;left:10px;top:10px;display:flex;gap:6px}
+.badge span{font:600 10.5px 'JetBrains Mono';padding:3px 7px;border-radius:6px;background:rgba(5,7,14,.78);border:1px solid var(--line);backdrop-filter:blur(6px)}
+.b-new{color:#ffd7a0!important;border-color:rgba(255,179,87,.5)!important}
+.b-wasm{color:var(--wasm)}.b-three{color:var(--three)}
+.bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.bd h2{margin:0;font:700 18px Inter;letter-spacing:-.01em}
+.bd h2 small{font:500 12px Inter;color:var(--mut);margin-left:6px}
+.bd p{margin:0;color:#c3cce5;font-size:13.5px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags span{font:500 11px 'JetBrains Mono';color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.ctl{font:500 11.5px 'JetBrains Mono';color:var(--dim)}
+.go{margin-top:auto;display:flex;gap:8px;align-items:center;padding-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:10px;font:600 13.5px Inter;text-decoration:none;color:#06101c;background:linear-gradient(180deg,#a9dcff,#6db8f5)}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.go .mono{margin-left:auto;font-size:11px;color:var(--dim)}
+h3{font:600 12px Inter;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);margin:34px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500;border-top:0;background:rgba(255,255,255,.02)}
+td.mono{font-size:12px;color:#c9d3ee}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:#c3cce5;font-size:13px}
+.note b{color:var(--ink)}
+footer{margin-top:30px;color:var(--dim);font-size:12px}
+@media (max-width:900px){header{grid-template-columns:1fr}.c.hero{grid-column:auto}.facts{grid-template-columns:repeat(3,1fr)}}
+</style></head><body><div class="wrap">
+<header>
+  <div>
+    <div class="mono" style="color:var(--mut);font-size:12px;margin-bottom:8px"><a href="../../../" style="color:var(--mut);text-decoration:none">x3d.demo</a> / demos / xgpu-arcade / v1</div>
+    <h1>x3d.wgpu <span>arcade</span></h1>
+    <p class="lede">Nine playable pages from the x3d.wgpu project. Two run the x3d.wgpu Rust renderer itself, compiled to WebAssembly, with this week's new nodes: ECMAScript Scripts, the sky pass, environmental and keyboard sensors, KHR material extensions, physics and spatial sound. The other seven draw X3D 4.0 scenes with three.js's WebGPU renderer. Every page falls back to WebGL2 and says so.</p>
+  </div>
+  <div class="facts">
+    <div class="fact"><b>9</b><small>playable pages</small></div>
+    <div class="fact"><b>3</b><small>games: tanks, racing, kite</small></div>
+    <div class="fact"><b>19</b><small>x3d.wgpu scenes in Live</small></div>
+  </div>
+</header>
+
+<div class="bar" role="group" aria-label="Filter">
+  <button class="f" aria-pressed="true" data-k="all">All</button>
+  <button class="f" aria-pressed="false" data-k="game">Games</button>
+  <button class="f" aria-pressed="false" data-k="wasm">Runs x3d.wgpu (wasm)</button>
+  <button class="f" aria-pressed="false" data-k="wow">Web of Worlds (v5–v8)</button>
+  <button class="f" aria-pressed="false" data-k="show">Showpieces</button>
+  <span id="gpu"><i></i>checking WebGPU…</span>
+</div>
+
+<div class="grid" id="grid">
+
+<article class="c hero" data-k="game">
+  <a class="th" href="phosphor-treads/" aria-label="Play Phosphor Treads">
+    <svg viewBox="0 0 960 540" role="img" aria-label="Phosphor Treads poster">
+      <defs><linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03040c"/><stop offset=".55" stop-color="#071226"/><stop offset=".62" stop-color="#0d3b2a"/><stop offset="1" stop-color="#02040a"/></linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <rect width="960" height="540" fill="url(#tsky)"/>
+      <g stroke="#7dffb2" stroke-opacity=".28" stroke-width="1">
+        <path d="M0 330H960"/><path d="M0 352H960" stroke-opacity=".22"/><path d="M0 384H960" stroke-opacity=".18"/><path d="M0 430H960" stroke-opacity=".14"/><path d="M0 500H960" stroke-opacity=".1"/>
+        <path d="M480 330L-200 540M480 330L80 540M480 330L300 540M480 330L480 540M480 330L660 540M480 330L880 540M480 330L1160 540"/>
+      </g>
+      <path d="M0 330 L120 300 L210 318 L330 280 L430 312 L560 270 L680 305 L800 285 L960 315 V330H0Z" fill="none" stroke="#7dffb2" stroke-width="2" filter="url(#glow)" opacity=".85"/>
+      <g filter="url(#glow)">
+        <g transform="translate(250 410)"><rect x="-46" y="-16" width="92" height="30" rx="8" fill="#0b1830" stroke="#38e1ff" stroke-width="2.5"/><rect x="-18" y="-34" width="36" height="20" rx="5" fill="#0b1830" stroke="#38e1ff" stroke-width="2.5"/><path d="M18 -25H70" stroke="#38e1ff" stroke-width="5" stroke-linecap="round"/></g>
+        <g transform="translate(700 395) scale(-.9 .9)"><rect x="-46" y="-16" width="92" height="30" rx="8" fill="#200b1e" stroke="#ff4fb8" stroke-width="2.5"/><rect x="-18" y="-34" width="36" height="20" rx="5" fill="#200b1e" stroke="#ff4fb8" stroke-width="2.5"/><path d="M18 -25H70" stroke="#ff4fb8" stroke-width="5" stroke-linecap="round"/></g>
+        <g transform="translate(560 352) scale(.55)"><rect x="-46" y="-16" width="92" height="30" rx="8" fill="#221606" stroke="#ffb02e" stroke-width="3"/><rect x="-18" y="-34" width="36" height="20" rx="5" fill="#221606" stroke="#ffb02e" stroke-width="3"/></g>
+        <g transform="translate(380 348) scale(.5)"><rect x="-46" y="-16" width="92" height="30" rx="8" fill="#0f2208" stroke="#8cff5a" stroke-width="3"/><rect x="-18" y="-34" width="36" height="20" rx="5" fill="#0f2208" stroke="#8cff5a" stroke-width="3"/></g>
+        <path d="M322 385 L612 372" stroke="#e8ffff" stroke-width="3" stroke-dasharray="26 18"/>
+        <circle cx="612" cy="372" r="6" fill="#fff"/>
+        <path d="M470 200 l18 30 -18 30 -18 -30z" fill="none" stroke="#c49bff" stroke-width="2.5"/>
+      </g>
+      <text x="40" y="92" font-family="Inter" font-weight="800" font-size="62" fill="#d9ffe9" letter-spacing="1">PHOSPHOR TREADS</text>
+      <text x="42" y="126" font-family="JetBrains Mono" font-size="18" fill="#7dffb2" opacity=".8">hover-tank arena · ricochet shells · 4 bots</text>
+    </svg>
+    <div class="badge"><span class="b-three">three.js WebGPU</span><span>X3D 4.0 arena</span></div>
+  </a>
+  <div class="bd">
+    <h2>Phosphor Treads <small>tank arena shooter</small></h2>
+    <p>Four glowing hover-tanks in a neon arena that is an X3D 4.0 document: walls, pylons, spawn pads and power-up prisms are read from the file. Duel one bot, fight three, or watch them fight; bots path with A* over a grid baked from the X3D colliders, lead their shots and dodge yours. A wire panel shows DIS-style entity packets with dead-reckoning ghosts.</p>
+    <div class="tags"><span>planar reflections</span><span>soft shadows</span><span>bloom</span><span>spatial sound</span><span>A* bots</span><span>DIS wire</span><span>?seed=</span></div>
+    <div class="ctl">W A S D drive · Space fire · V camera · N wire · X arena X3D · M music</div>
+    <div class="go"><a class="btn" href="phosphor-treads/">Play</a><a class="btn alt" href="phosphor-treads/?seed=7">Another arena</a><span class="mono">71 KB · one file</span></div>
+  </div>
+</article>
+
+<article class="c hero" data-k="game">
+  <a class="th" href="rain-delay/" aria-label="Play Rain Delay">
+    <svg viewBox="0 0 960 540" role="img" aria-label="Rain Delay poster">
+      <defs><linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070d"/><stop offset=".5" stop-color="#121a2c"/><stop offset="1" stop-color="#04060b"/></linearGradient>
+      <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2131"/><stop offset="1" stop-color="#06080e"/></linearGradient>
+      <filter id="g2"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <rect width="960" height="540" fill="url(#rsky)"/>
+      <path d="M430 250 L530 250 L960 540 L0 540Z" fill="url(#road)"/>
+      <path d="M480 250 L480 540" stroke="#ffd36b" stroke-width="3" stroke-dasharray="30 26" opacity=".7"/>
+      <path d="M432 250 L0 520M528 250 L960 520" stroke="#ff3d6e" stroke-width="3" opacity=".6" filter="url(#g2)"/>
+      <g opacity=".45" filter="url(#g2)"><rect x="330" y="420" width="40" height="120" fill="#ff3d6e"/><rect x="590" y="420" width="40" height="120" fill="#ff3d6e"/></g>
+      <g filter="url(#g2)"><rect x="350" y="370" width="260" height="70" rx="18" fill="#0d1424" stroke="#9fd6ff" stroke-width="2"/><rect x="368" y="392" width="54" height="18" rx="5" fill="#ff3d6e"/><rect x="538" y="392" width="54" height="18" rx="5" fill="#ff3d6e"/><path d="M400 370 Q480 320 560 370" fill="#0d1424" stroke="#9fd6ff" stroke-width="2"/></g>
+      <g stroke="#bcd7ff" stroke-opacity=".35" stroke-width="1.5">
+        <path d="M60 40l-14 46M160 120l-14 46M260 20l-14 46M360 160l-14 46M720 60l-14 46M820 140l-14 46M900 30l-14 46M640 180l-14 46M110 250l-14 46M860 260l-14 46M30 330l-14 46M940 350l-14 46M210 200l-14 46M770 220l-14 46"/></g>
+      <circle cx="480" cy="250" r="5" fill="#fff" filter="url(#g2)"/>
+      <text x="40" y="92" font-family="Inter" font-weight="800" font-size="62" fill="#e9f2ff" font-style="italic">RAIN DELAY</text>
+      <text x="42" y="126" font-family="JetBrains Mono" font-size="18" fill="#9fd6ff" opacity=".85">neon street racer · laggy-network rivals</text>
+    </svg>
+    <div class="badge"><span class="b-three">three.js WebGPU</span><span>X3D 4.0 track</span></div>
+  </a>
+  <div class="bd">
+    <h2>Rain Delay <small>racing game</small></h2>
+    <p>A night street racer in the rain: four neon cars on a generated X3D 4.0 circuit through a wet city, with reflections, lens droplets and tail-light bloom. Rivals reach you over a simulated laggy network; switch live between five smoothing methods (snap, dead reckoning, linear and cubic blending, an interpolation buffer) or split the screen into truth and your view. Drift to boost, wear tyres, pit, and jam rivals with input lag.</p>
+    <div class="tags"><span>wet reflections</span><span>lens droplets</span><span>5 netcode smoothers</span><span>truth ghosts</span><span>pit stops</span><span>X3D track</span></div>
+    <div class="ctl">W/↑ throttle · S/↓ brake · A D steer · Space drift · E jam · 1–5 smoothing · B split · N network lab</div>
+    <div class="go"><a class="btn" href="rain-delay/">Race</a><span class="mono">77 KB · one file</span></div>
+  </div>
+</article>
+
+<article class="c" data-k="game wasm">
+  <a class="th" href="lantern-drift/"><img src="img/lantern-drift.jpg" alt="Lantern Drift: a kite over a dusk sea, lanterns and storm pylons ahead"><div class="badge"><span class="b-new">NEW</span><span class="b-wasm">x3d.wgpu wasm</span></div></a>
+  <div class="bd">
+    <h2>Lantern Drift <small>new game</small></h2>
+    <p>Fly a paper kite low over a dusk sea, chaining floating lanterns between storm pylons and under cyan cables. The whole course is one X3D scene drawn by the x3d.wgpu Rust renderer: the sky pass, fog, KHR clearcoat and sheen, emissive strength, a point light in every lantern, and an ECMAScript Script turning the lighthouse.</p>
+    <div class="tags"><span>sky pass</span><span>ECMAScript Script</span><span>KHR materials</span><span>clustered lights</span><span>live set_trs</span><span>touch steering</span></div>
+    <div class="ctl">Arrows / WASD steer · Space tailwind · X the X3D · M sound</div>
+    <div class="go"><a class="btn" href="lantern-drift/">Fly</a><span class="mono">x3d.wgpu 1427ba9</span></div>
+  </div>
+</article>
+
+<article class="c" data-k="wasm show">
+  <a class="th" href="x3d-live/"><img src="img/x3d-live.jpg" alt="x3d.wgpu Live showing the 240-light plaza scene with the scene list and render controls"><div class="badge"><span class="b-new">NEW</span><span class="b-wasm">x3d.wgpu wasm</span></div></a>
+  <div class="bd">
+    <h2>x3d.wgpu Live <small>renderer feature tour</small></h2>
+    <p>The renderer's newest work, scene by scene: an ECMAScript orrery, Proximity/Visibility/Transform sensors, the sky pass, Geometry2D and spline interpolators, KHR materials, pointer sensors you can drag, followers, 240 clustered lights, Rapier physics and X3D 4 spatial sound. Live draw, light and GPU timings, render toggles, and an X3D editor.</p>
+    <div class="tags"><span>TAA</span><span>GTAO</span><span>HDR bloom</span><span>Hi-Z culling</span><span>Boa JS</span><span>Rapier</span><span>Web Audio</span></div>
+    <div class="ctl">Drag orbit · Shift-drag pan · wheel zoom · ?scene=11_physics</div>
+    <div class="go"><a class="btn" href="x3d-live/">Open</a><a class="btn alt" href="x3d-live/?scene=11_physics">Physics</a><span class="mono">19 scenes</span></div>
+  </div>
+</article>
+
+<article class="c" data-k="show wow">
+  <a class="th" href="stadium/"><img src="img/stadium.jpg" alt="Stadium edition: cannon shot over a lit pitch"><div class="badge"><span class="b-three">three.js WebGPU</span><span>v8</span></div></a>
+  <div class="bd">
+    <h2>Agent Studio: Stadium <small>v8 showpiece</small></h2>
+    <p>The spatial agent studio as a stadium: a synthesized crowd, PA announcer, music, horn and organ; a match with goals and a scoreboard; cannon, vortex, wrecking ball, confetti and pyro on Rapier physics; flags of 32 nations; a continuous camera director.</p>
+    <div class="tags"><span>Rapier on X3D RigidBody</span><span>crowd synth</span><span>director</span></div>
+    <div class="go"><a class="btn" href="stadium/">Open</a><span class="mono">207 KB</span></div>
+  </div>
+</article>
+
+<article class="c" data-k="show wow">
+  <a class="th" href="arena/"><img src="img/arena.jpg" alt="Arena edition in photo mode"><div class="badge"><span class="b-three">three.js WebGPU</span><span>v7</span></div></a>
+  <div class="bd">
+    <h2>Agent Studio: Arena <small>v7 showpiece</small></h2>
+    <p>An AI drone director flies FPV dives, long-lens shots and light shows over Rapier physics on X3D RigidBody nodes, with a photo mode.</p>
+    <div class="tags"><span>FPV dive</span><span>long lens</span><span>photo mode</span></div>
+    <div class="go"><a class="btn" href="arena/">Open</a><span class="mono">162 KB</span></div>
+  </div>
+</article>
+
+<article class="c" data-k="show wow">
+  <a class="th" href="agent-studio/"><img src="img/agent-studio.jpg" alt="Spatial Agent Studio portal tour"><div class="badge"><span class="b-three">three.js WebGPU</span><span>v6</span></div></a>
+  <div class="bd">
+    <h2>Spatial Agent Studio <small>v6 · portal tour</small></h2>
+    <p>Plain-English commands routed by a tiny on-device intent model into validated tools that edit an X3D 4.0 document, drawn live with reflections, GTAO, bloom and a post-FX rack; behaviour graphs as ROUTEs; a portal tour.</p>
+    <div class="tags"><span>WebNN router</span><span>X3D diffs</span><span>post FX</span><span>WebRTC peer</span></div>
+    <div class="go"><a class="btn" href="agent-studio/">Open</a><span class="mono">117 KB</span></div>
+  </div>
+</article>
+
+<article class="c" data-k="show wow">
+  <a class="th" href="studio-v5/"><img src="img/studio-v5.jpg" alt="Spatial Agent Studio v5 rhythm mode" ><div class="badge"><span class="b-three">three.js WebGPU</span><span>v5</span></div></a>
+  <div class="bd">
+    <h2>Spatial Agent Studio <small>v5 · Web of Worlds</small></h2>
+    <p>The studio's first Web of Worlds edition: every operation is shown as the Web of Worlds REST call and event it corresponds to, and an X3D rhythm mode gives each voice a 16-step pattern on one shared tempo TimeSensor. The series continues with the v6 portal tour, the v7 arena and the v8 stadium.</p>
+    <div class="tags"><span>WoW REST mapping</span><span>16-step rhythm</span><span>shared tempo TimeSensor</span></div>
+    <div class="go"><a class="btn" href="studio-v5/">Open</a><span class="mono">106 KB</span></div>
+  </div>
+</article>
+
+<article class="c" data-k="show">
+  <a class="th" href="field-study/"><img src="img/field-study.jpg" alt="Field Study compute particles"><div class="badge"><span class="b-three">raw WebGPU</span><span>v6</span></div></a>
+  <div class="bd">
+    <h2>Field Study <small>WebGPU compute lab</small></h2>
+    <p>A WGSL compute pass moves 256K to 4M particles through curl-noise currents; trails, dual-filter bloom, ACES; moods, music and a portal tour. Copy as X3D writes a ComputeHost-ready scene.</p>
+    <div class="tags"><span>WGSL compute</span><span>1M particles</span><span>timestamp-query</span></div>
+    <div class="go"><a class="btn" href="field-study/">Open</a><span class="mono">90 KB</span></div>
+  </div>
+</article>
+</div>
+
+<h3>What draws what</h3>
+<table>
+  <tr><th>Page</th><th>Renderer</th><th>Scene data</th><th>Needs</th></tr>
+  <tr><td>Lantern Drift, x3d.wgpu Live</td><td class="mono">x3d.wgpu (Rust → wasm), wgpu WebGPU or WebGL2</td><td>X3D 4.0 XML parsed by x3d-scene</td><td>WebGPU for TAA, GTAO, HDR bloom, GPU culling; WebGL2 runs the rest</td></tr>
+  <tr><td>Phosphor Treads, Rain Delay, Agent Studio v5, v6, Arena (v7), Stadium (v8)</td><td class="mono">three.js r171 WebGPURenderer (jsDelivr)</td><td>X3D 4.0 documents in the page</td><td>WebGPU, else three.js's WebGL2 backend (labelled)</td></tr>
+  <tr><td>Field Study</td><td class="mono">hand-written WebGPU + WGSL</td><td>exports X3D</td><td>WebGPU, else a labelled Canvas 2D preview</td></tr>
+</table>
+
+<h3>Notes</h3>
+<div class="notes">
+  <div class="note"><b>Browsers.</b> Chrome and Edge 113+ have WebGPU on Windows, macOS and ChromeOS; Safari 26 and Firefox 141+ on Windows ship it too. Elsewhere every page falls back to WebGL2 and says so in its status chip.</div>
+  <div class="note"><b>Claude features.</b> The tank game's Claude commander and the racer's Claude race engineer need the page open as a claude.ai artifact; here they stay off and the games run on their scripts.</div>
+  <div class="note"><b>Build.</b> The wasm is x3d.wgpu <span class="mono">nodes/ecmascript</span> at <span class="mono">1427ba9</span> (main <span class="mono">b7cc7cf</span> + ECMAScript Scripts), <span class="mono">web/build.sh</span>, rustc 1.97.0, wasm-bindgen 0.2.130, profile <span class="mono">web</span>. 13.7 MB, served compressed by Pages; Boa makes up much of it.</div>
+  <div class="note"><b>Checked.</b> Every x3d.wgpu page was loaded in headless Chrome 158 on SwiftShader (CPU), on both WebGPU and WebGL2, with no console errors. Frame rates on a real GPU were not measured.</div>
+</div>
+<footer>Original games and scenes from the x3d.wgpu project. x3d.wgpu is MIT OR Apache-2.0. Fonts from Google Fonts.</footer>
+</div>
+<script>
+const g = document.getElementById("gpu");
+(async () => {
+  let ok = false, name = "";
+  try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); ok = !!a; name = a?.info?.vendor || ""; } catch {}
+  g.innerHTML = ok ? `<i style="background:#5fe0a5"></i>WebGPU ready${name ? " · " + name : ""}` : `<i style="background:#ffc46b"></i>no WebGPU here · pages use WebGL2`;
+})();
+for (const b of document.querySelectorAll(".f")) b.onclick = () => {
+  for (const x of document.querySelectorAll(".f")) x.setAttribute("aria-pressed", String(x === b));
+  for (const c of document.querySelectorAll(".c")) c.hidden = !(b.dataset.k === "all" || c.dataset.k.split(" ").includes(b.dataset.k));
+};
+</script>
+</body></html>
