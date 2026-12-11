@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v106 (2026-12-11)
+- New card for Demo 96, x3d.wgpu arcade (`docs/demos/xgpu-arcade/v2/`): x3d.wgpu Live v2 (all 50 repository scenes, Truth mode on the GPU path tracer), the Light Organ as a WebGPU instrument and as one X3D file in x3d.wgpu, a live A/B bench and a sample native abtest report, beside the v1 games and Web of Worlds studios. I checked it headless on SwiftShader only; the card says real GPUs, Safari, Firefox and phones are not measured. Image `assets/xgpu-arcade.jpg` is a 1280 x 720 screenshot of the gallery, scaled to 960 x 540.
+
 ## v105 (2026-11-30)
 - New card for Demo 95, Blenderizer Live (`docs/demos/blenderizer-live/v1/`, PR 209): one X3D scene held at once by a simulated Blender workbench (an X3D document played by Babylon.js), X_ITE, Babylon.js and x3d.wgpu, with edits travelling both ways and a referee reading each engine's own state. I measured it headless on Metal: edits from each of the four peers leave all 3,772 readable fields in agreement, 20 of 20 planted faults are caught, imports end with 0 fields off, and the console shows 0 errors. The card says no Blender runs in it, and that Safari, Firefox, phones and the WebGL2 fallback are not measured. Image `assets/blenderizer-live.jpg` is a 1280 x 720 screenshot of the page, scaled to 960 x 540.
 

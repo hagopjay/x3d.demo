@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06080f">
+<title>x3d.wgpu Live · the Rust renderer in your browser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06080f;--panel:rgba(10,14,26,.82);--ink:#e8eefc;--mut:#8b96b3;--dim:#5d6886;--line:rgba(150,175,255,.14);--acc:#7cc4ff;--ok:#5fe0a5;--warn:#ffc46b;--bad:#ff7a8a;--new:#c49bff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+#app{display:grid;grid-template-columns:290px 1fr 330px;height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 12px}
+aside.r{border-right:0;border-left:1px solid var(--line)}
+#stage{position:relative;overflow:hidden;background:#000}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+h1{font-size:15px;margin:0;letter-spacing:.01em}
+.sub{color:var(--mut);font-size:12px;margin:4px 0 12px}
+.back{color:var(--mut);text-decoration:none;font-size:12px}.back:hover{color:var(--ink)}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);margin:16px 0 6px;font-weight:600}
+.sc{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;width:100%;text-align:left;padding:7px 8px;border-radius:9px;border:1px solid transparent;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.sc:hover{background:rgba(120,150,255,.07)}
+.sc[aria-current=true]{background:rgba(124,196,255,.12);border-color:rgba(124,196,255,.35)}
+.sc b{font:600 12px 'JetBrains Mono';color:var(--dim);grid-row:span 2;padding-top:1px}
+.sc span{font-weight:600;font-size:13px}
+.sc small{color:var(--mut);font-size:11.5px;line-height:1.35}
+.tag{display:inline-block;font:600 10px 'JetBrains Mono';padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;background:rgba(196,155,255,.16);color:var(--new)}
+#hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:rgba(5,8,16,.7);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font:500 12px 'JetBrains Mono';color:var(--mut);backdrop-filter:blur(8px)}
+.chip em{font-style:normal;color:var(--ink)}
+#hint{position:absolute;left:12px;bottom:12px;right:12px;color:var(--mut);font-size:12px;pointer-events:none;text-shadow:0 1px 3px #000}
+#err{position:absolute;inset:0;display:none;place-items:center;padding:30px;text-align:center;color:var(--mut)}
+#err.on{display:grid}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-family:'JetBrains Mono';font-size:11.5px;text-align:right;color:var(--ink);overflow-wrap:anywhere}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;font-size:12.5px;color:var(--mut)}
+.ctl input[type=range]{width:120px;accent-color:var(--acc)}
+select,button.b,textarea{background:#0c1222;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12.5px;padding:5px 8px}
+button.b{cursor:pointer;min-height:32px}button.b:hover{border-color:rgba(124,196,255,.5)}
+button.b[aria-pressed=true]{background:rgba(95,224,165,.14);border-color:rgba(95,224,165,.5);color:#bff5dc}
+#desc{font-size:13px;color:#cfd8ee;margin:0}
+#exer{margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:12.5px}
+#exer li{margin:2px 0}
+textarea{width:100%;height:180px;font:11.5px/1.4 'JetBrains Mono';resize:vertical;white-space:pre}
+#loss{white-space:pre-wrap;font:11.5px 'JetBrains Mono';color:var(--warn)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#spark{width:100%;height:36px;display:block}
+@media (max-width:1050px){#app{grid-template-columns:1fr;grid-template-rows:55vh auto auto;height:auto}html,body{overflow:auto}aside{border:0}#stage{order:-1}}
+</style></head><body>
+<div id="app">
+<aside>
+  <a class="back" href="../">← x3d.wgpu arcade v2</a>
+  <h1 style="margin-top:8px">x3d.wgpu Live</h1>
+  <p class="sub">Every scene in hagopjay/x3d.wgpu, drawn by the Rust renderer compiled to WebAssembly (main 4e213cf + the path tracer). Press T for truth mode.</p>
+  <div id="lists"></div>
+</aside>
+<main id="stage">
+  <canvas id="cv" tabindex="0" aria-label="3D view: drag to orbit, shift-drag to pan, wheel to zoom"></canvas>
+  <div id="hud"><span class="chip" id="cApi">starting…</span><span class="chip"><em id="cFps">–</em> fps</span><span class="chip"><em id="cDraw">–</em> draws</span><span class="chip"><em id="cLights">–</em> lights</span><span class="chip">GPU <em id="cGpu">–</em></span></div>
+  <div id="hint">Drag to orbit · Shift-drag or right-drag to pan · Wheel to zoom · Sensors take clicks and drags · keys go to KeySensors · T truth mode</div>
+  <div id="err"><div><b style="color:var(--ink)">This browser could not start the renderer.</b><p id="errT" class="mono" style="font-size:12px"></p><p>Chrome, Edge or another browser with WebGPU or WebGL2 runs it.</p></div></div>
+</main>
+<aside class="r">
+  <h2 style="margin-top:0">This scene</h2>
+  <p id="desc"></p>
+  <ul id="exer"></ul>
+  <h2>Live</h2>
+  <canvas id="spark" width="300" height="36" aria-label="frame time sparkline"></canvas>
+  <dl class="kv">
+    <dt>Scene</dt><dd id="kScene">–</dd>
+    <dt>CPU frame</dt><dd id="kCpu">–</dd>
+    <dt>Instanced draws</dt><dd id="kInst">–</dd>
+    <dt>Culled</dt><dd id="kCull">–</dd>
+    <dt>Particles</dt><dd id="kPart">–</dd>
+    <dt>Canvas</dt><dd id="kSize">–</dd>
+  </dl>
+  <h2>Render</h2>
+  <div class="ctl">Shadows <input type="checkbox" id="oShadows" checked></div>
+  <div class="ctl">Tone map <select id="oTone"><option value="0">off</option><option value="1" selected>ACES</option><option value="2">AgX</option></select></div>
+  <div class="ctl">Bloom <input type="range" id="oBloom" min="0" max="0.5" step="0.02" value="0.12"></div>
+  <div class="ctl">Exposure <input type="range" id="oExp" min="0.3" max="2.5" step="0.05" value="1"></div>
+  <div class="ctl">Temporal AA <input type="checkbox" id="oTaa" checked></div>
+  <div class="ctl">GTAO <input type="range" id="oAo" min="0" max="1" step="0.05" value="0.6"></div>
+  <div class="ctl">Culling <select id="oCull"><option value="0">CPU frustum</option><option value="1" selected>GPU frustum</option><option value="2">GPU + Hi-Z occlusion</option></select></div>
+  <div class="row"><button class="b" id="bSound" aria-pressed="false">Sound off</button><button class="b" id="bReset">Reset scene</button></div>
+  <h2>Truth mode</h2>
+  <div class="row"><button class="b" id="bTruth" aria-pressed="false">Path tracer off</button><label class="ctl" style="padding:0;gap:6px">Denoise <input type="checkbox" id="oDen" checked></label></div>
+  <p class="sub" id="truthNote" style="margin-top:6px">Press T or the button: the GPU path tracer redraws the scene as it is now, and samples pile up while the camera rests (up to 4,096 per pixel). Compare it with the rasterizer to see what the real-time tricks get right. WebGPU only.</p>
+  <p class="sub" style="margin-top:6px">TAA, GTAO, HDR bloom and GPU culling need WebGPU; on WebGL2 the renderer's budget switches them off and says so below.</p>
+  <h2>Adapter and budget</h2>
+  <p id="adapter" class="mono" style="font-size:11.5px;color:var(--mut);margin:0;overflow-wrap:anywhere"></p>
+  <h2>Not drawn here</h2>
+  <div id="loss">–</div>
+  <h2>X3D source <span style="text-transform:none;letter-spacing:0;color:var(--mut)">(edit and load)</span></h2>
+  <textarea id="src" spellcheck="false" aria-label="X3D source"></textarea>
+  <div class="row"><button class="b" id="bLoad">Load this X3D</button><span id="loadMsg" class="mono" style="font-size:11.5px;align-self:center"></span></div>
+  <p class="sub">Image, volume, mesh, font and movie files next to a scene are fetched and handed to the renderer as data: urls. Inline and GeoLOD child files are not.</p>
+</aside>
+</div>
+<script type="module">
+import { startViewer, attachOrbit, sizeCanvas } from "../x3d/boot.mjs";
+import { X3DSound } from "../x3d/sound.mjs";
+const $ = (id) => document.getElementById(id);
+const BASE = new URL("../x3d/scenes/", location.href).href;
+const TITLES = [["01_primitives", "Primitives", 1], ["02_indexed_face_sets", "Indexed face sets", 2], ["03_def_use_switch", "DEF/USE and Switch", 3], ["04_lines_and_points", "Lines and points", 4], ["05_still_life", "Still life", 5], ["06_terrain", "Terrain", 6], ["07_strips_and_fans", "Strips and fans", 7], ["08_what_gets_skipped", "What gets skipped", 8], ["09_environment", "Environment light", 9], ["10_sound", "Spatial sound", 10], ["11_physics", "Rigid body physics", 11], ["12_many_lights", "240 lights", 12], ["13_followers", "Followers", 13], ["14_pointer_sensors", "Pointer sensors", 14], ["15_khr_materials", "KHR materials", 15], ["16_geometry2d_splines", "Geometry2D and splines", 16], ["17_sky", "Sky pass", 17], ["18_sensors", "Environmental sensors", 18], ["19_ecmascript", "ECMAScript orrery", 19], ["20_text", "Text and FontStyle", 20], ["21_script_scene", "Script reaches the scene", 21], ["22_reflections_clipping", "Cube maps, MultiTexture, ClipPlane", 22], ["23_behaviour", "Billboard, Anchor, Collision", 23], ["24_layers_layout", "Layers and Layout", 24], ["25_reflect_project_oit", "Live reflections, projectors, OIT", 25], ["26_abtest_city", "Benchmark city", 26], ["27_dis_scope", "DIS tactical scope", 27], ["30_nurbs", "NURBS", 30], ["31_hanim", "HAnim humanoid", 31], ["32_picking", "Picking sensors", 32], ["33_script_browser", "Script Browser API", 33], ["34_volume_styles", "Volume render styles", 34], ["35_volume_segments_iso", "Volume segments and isosurfaces", 35], ["36_point_cloud", "Point cloud (LiDAR-style)", 36], ["37_particle_emitters", "Particle emitters", 37], ["40_geospatial", "Geospatial", 40], ["41_shader_nodes", "Shader nodes", 41], ["42_movie_texture", "MovieTexture", 42], ["43_texture3d_shapes", "3D textures", 43], ["44_texture3d_dds_coords", "3D textures: DDS and coords", 44], ["46_rendered_texture", "RenderedTexture (4.1)", 46], ["47_local_fog_fog_coordinate", "LocalFog and FogCoordinate", 47], ["48_collision_motor", "Collisions and motors", 48], ["49_acoustic_room", "Acoustic room", 49], ["50_inline_geometry_fonts", "Mesh files and font files", 50], ["51_hanim_pose", "HAnim pose", 51], ["52_fill_hatching_screen_group", "Hatching and ScreenGroup", 52], ["53_vertex_attributes", "Vertex attributes", 53], ["54_volume_pick", "VolumePickSensor", 54], ["55_exact_41", "Exact X3D 4.1", 55]];
+const GROUPS = [["X3D 4.1 coverage (newest)", 40, 99], ["Volumes, points, particles, HAnim, NURBS", 30, 39], ["Text, scripts, layers, reflections, DIS", 20, 29], ["Sound, physics, lights, sensors, ECMAScript", 10, 19], ["Foundations", 0, 9]];
+const mk = (s) => { const b = document.createElement("button"); b.className = "sc"; b.dataset.f = s[0];
+  b.innerHTML = `<b>${s[0].slice(0, 2)}</b><span>${s[1]}${s[2] >= 20 ? '<i class="tag">NEW</i>' : ""}</span><small class="d" data-f="${s[0]}"></small>`;
+  b.onclick = () => loadFile(s[0]); return b; };
+const lists = $("lists");
+for (const [g, lo, hi] of GROUPS) { const h = document.createElement("h2"); h.textContent = g; lists.append(h); for (const s of TITLES) if (s[2] >= lo && s[2] <= hi) lists.append(mk(s)); }
+
+let apiLine = "", truthWas = false, viewer = null, canvas = $("cv"), sceneLine = "", current = null, sound = null, t0 = performance.now();
+const get = () => viewer;
+
+const OPTS = [["shadows", "oShadows"], ["tone_map", "oTone"], ["bloom", "oBloom"], ["exposure", "oExp"], ["taa", "oTaa"], ["ao", "oAo"], ["cull", "oCull"]];
+function apply(k, id) { if (!viewer) return; const el = $(id); try { viewer.set_option(k, el.type === "checkbox" ? +el.checked : +el.value); } catch (e) { console.warn(e); } }
+for (const [k, id] of OPTS) $(id).addEventListener("input", () => apply(k, id));
+
+const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", dds: "application/octet-stream", nrrd: "application/octet-stream", ttf: "font/ttf", otf: "font/otf", ply: "application/octet-stream", stl: "application/octet-stream", obj: "text/plain", x3d: "model/x3d+xml", cgfx: "text/plain", glsl: "text/plain", spz: "application/octet-stream" };
+const b64 = (buf) => { let s = "", u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+// The renderer reads files next to a scene only on disk; in the browser each relative url becomes a data: url.
+async function inlineUrls(xml, base) {
+  const names = new Set();
+  for (const m of xml.matchAll(/url=(['"])(.*?)\1/g)) for (const q of m[2].matchAll(/"([^"]+)"/g)) { const u = q[1]; if (!/^(data:|#|[a-z]+:\/\/)/i.test(u)) names.add(u); }
+  const got = new Map();
+  await Promise.all([...names].map(async (u) => { try { const r = await fetch(new URL(u, base)); if (r.ok) got.set(u, `data:${MIME[u.split(".").pop().toLowerCase()] || "application/octet-stream"};base64,${b64(await r.arrayBuffer())}`); } catch { } }));
+  return { xml: xml.replace(/url=(['"])(.*?)\1/g, (all, qt, body) => `url=${qt}${body.replace(/"([^"]+)"/g, (m, u) => got.has(u) ? `"${got.get(u)}"` : m)}${qt}`), n: got.size, asked: names.size };
+}
+let lastInline = "";
+async function loadFile(f) {
+  current = f; if (truthOn) toggleTruth(false);
+  const q = new URLSearchParams(location.search); q.set("scene", f); history.replaceState(null, "", "?" + q);
+  for (const b of document.querySelectorAll(".sc")) b.setAttribute("aria-current", String(b.dataset.f === f));
+  const raw = await (await fetch(BASE + f + ".x3d")).text();
+  const d = (raw.match(/name="description" content="([^"]*)"/) || [])[1] || TITLES.find((x) => x[0] === f)[1];
+  $("desc").textContent = d.replace(/&amp;/g, "&"); $("exer").innerHTML = "";
+  const nodes = [...new Set([...raw.matchAll(/<([A-Z][A-Za-z0-9]+)[\s>/]/g)].map((m) => m[1]))].filter((n) => !["X3D", "Scene", "Shape", "Appearance", "Transform", "ROUTE", "Viewpoint", "NavigationInfo", "Group", "MetadataFloat", "MetadataSet", "MetadataString", "MetadataInteger", "IS", "connect", "field", "head", "meta", "component", "unit"].includes(n));
+  $("exer").innerHTML = `<li class="mono" style="list-style:none;margin-left:-18px;font-size:11.5px">${nodes.slice(0, 40).join(" · ")}</li>`;
+  const inl = await inlineUrls(raw, BASE + f + ".x3d"); lastInline = inl.asked ? `${inl.n} of ${inl.asked} files inlined as data: urls` : "";
+  $("src").value = raw; loadXml(inl.xml);
+}
+function loadXml(xml) {
+  if (!viewer) return;
+  try {
+    sceneLine = viewer.load_scene(xml); t0 = performance.now();
+    $("loadMsg").textContent = "loaded"; $("loadMsg").style.color = "var(--ok)"; $("kScene").textContent = sceneLine;
+    $("loss").textContent = (viewer.losses() || "nothing: every node in this scene is drawn") + (lastInline ? "\n" + lastInline : ""); lastInline = "";
+    $("loss").style.color = viewer.losses() ? "var(--warn)" : "var(--ok)";
+    reloadSound();
+  } catch (e) { $("loadMsg").textContent = String(e); $("loadMsg").style.color = "var(--bad)"; }
+}
+async function reloadSound() {
+  if (!sound || !viewer) return;
+  try { await sound.load(viewer.sound_graph(), BASE); } catch (e) { console.warn(e); }
+}
+$("bSound").onclick = async () => {
+  if (sound) { sound.stop(); await sound.ctx.close(); sound = null; $("bSound").textContent = "Sound off"; $("bSound").setAttribute("aria-pressed", "false"); return; }
+  sound = new X3DSound(); await sound.ctx.resume(); $("bSound").textContent = "Sound on"; $("bSound").setAttribute("aria-pressed", "true"); reloadSound();
+};
+$("bReset").onclick = () => current && loadFile(current);
+let truthOn = false;
+function toggleTruth(on) {
+  if (!viewer) return; const why = viewer.set_truth(on); truthOn = on && !why;
+  $("bTruth").textContent = truthOn ? "Path tracer on" : "Path tracer off"; $("bTruth").setAttribute("aria-pressed", String(truthOn));
+  if (why) $("truthNote").textContent = why;
+}
+$("bTruth").onclick = () => toggleTruth(!truthOn);
+$("oDen").onchange = () => viewer?.set_denoise($("oDen").checked);
+$("bLoad").onclick = () => loadXml($("src").value);
+
+// keys to KeySensors (not while typing in the source box)
+for (const [type, down] of [["keydown", true], ["keyup", false]]) window.addEventListener(type, (e) => {
+  if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement || e.repeat || !viewer) return;
+  if (down && (e.key === "t" || e.key === "T") && !viewer.key(e.key, true)) { toggleTruth(!truthOn); return; }
+  if (viewer.key(e.key, down)) e.preventDefault();
+});
+
+// frame loop + telemetry
+const spark = $("spark").getContext("2d"), hist = [];
+let frames = 0, fpsT = performance.now(), last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!viewer) return;
+  try { viewer.frame((now - t0) / 1000); if (sound) sound.update(viewer.sound_poses()); } catch (e) { console.warn(e); }
+  hist.push(now - last); last = now; if (hist.length > 150) hist.shift();
+  frames++;
+  if (now - fpsT > 500) {
+    $("cFps").textContent = (frames * 1000 / (now - fpsT)).toFixed(0); frames = 0; fpsT = now;
+    const s = viewer.stats();
+    $("cDraw").textContent = s[0]; const ti = viewer.truth_info(); if (ti.length) $("cApi").innerHTML = `<em>Truth mode</em> · ${ti[0]} spp · ${ti[1]}×${ti[2]}`; else if (truthWas) $("cApi").innerHTML = apiLine; truthWas = ti.length > 0; $("cLights").textContent = s[3]; $("cGpu").textContent = s[6] < 0 ? "n/a" : s[6].toFixed(2) + " ms";
+    $("kInst").textContent = s[1]; $("kCull").textContent = s[2]; $("kPart").textContent = s[4]; $("kCpu").textContent = s[5].toFixed(2) + " ms";
+    $("kSize").textContent = `${canvas.width}×${canvas.height}`;
+    const W = 300, H = 36; spark.clearRect(0, 0, W, H); spark.strokeStyle = "rgba(150,175,255,.15)"; spark.beginPath(); spark.moveTo(0, H - 16.7 / 50 * H); spark.lineTo(W, H - 16.7 / 50 * H); spark.stroke();
+    spark.strokeStyle = "#7cc4ff"; spark.beginPath(); hist.forEach((v, i) => { const x = i / 150 * W, y = H - Math.min(v, 50) / 50 * H; i ? spark.lineTo(x, y) : spark.moveTo(x, y); }); spark.stroke();
+  }
+}
+
+async function boot() {
+  try {
+    const r = await startViewer(canvas); viewer = r.viewer; canvas = r.canvas;
+    attachOrbit(canvas, get);
+    apiLine = `<em>${r.backend === "webgpu" ? "WebGPU" : "WebGL2"}</em> · x3d.wgpu wasm`; $("cApi").innerHTML = apiLine;
+    $("adapter").textContent = viewer.adapter() + "\n" + viewer.budget() + `\nMSAA ${viewer.sample_count()}x` + (r.notes.length ? "\nfallback: " + r.notes.join(" | ") : "");
+    for (const [k, id] of OPTS) apply(k, id);
+    const want = new URLSearchParams(location.search).get("scene");
+    await loadFile(TITLES.some((s) => s[0] === want) ? want : "55_exact_41");
+    if (new URLSearchParams(location.search).get("truth") === "1") setTimeout(() => toggleTruth(true), 800);
+    requestAnimationFrame(loop);
+  } catch (e) { $("err").classList.add("on"); $("errT").textContent = String(e.message || e); $("cApi").textContent = "no renderer"; }
+}
+window.addEventListener("resize", () => { if (!viewer) return; sizeCanvas(canvas); viewer.resize(canvas.width, canvas.height); });
+window.x3dLive = { get viewer() { return viewer; }, loadFile, toggleTruth, TITLES };
+boot();
+</script>
+</body></html>

@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04050b">
+<title>Light Organ · xgpu WebGPU instrument</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#04050b;--text:#eef1f8;--mut:#8e98ae;--line:rgba(170,195,235,.15);--glass:rgba(8,11,22,.62);--gold:#e7c98d;--ac:#7fdcff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--text);font:13px/1.45 Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 10px 40px #0008}
+.ui{position:fixed;z-index:3;transition:opacity .4s}
+body.hideui .ui.opt{opacity:0;pointer-events:none}
+#mast{left:22px;top:18px}
+#mast h1{margin:0;font:400 40px/1 'Instrument Serif',serif;letter-spacing:.01em}
+#mast h1 i{color:var(--gold)}
+#mast .sub{color:var(--mut);font-size:12px;margin-top:4px}
+#stat{margin-top:10px;font-size:11px;color:var(--mut);display:flex;gap:12px;flex-wrap:wrap}
+#stat b{color:var(--text);font-weight:500}
+#chord{left:50%;top:16px;transform:translate(-50%,-50%);text-align:center;pointer-events:none;min-width:300px}
+#chordName{font:400 56px/1 'Instrument Serif',serif;text-shadow:0 0 30px rgba(140,200,255,.35);transition:color .25s}
+#chordName.idle{color:#ffffff30}
+#chordRoman{font-size:11px;letter-spacing:.16em;text-shadow:0 0 10px #000;text-transform:uppercase;color:var(--gold);margin-top:6px;min-height:16px}
+#chordNotes{font-size:11px;color:var(--mut);margin-top:3px;min-height:15px}
+#panel{right:18px;top:18px;width:268px;padding:14px 14px 10px;max-height:calc(100vh - 250px);overflow:auto}
+#panel h3{margin:12px 0 6px;font:600 10px/1 Inter;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+#panel h3:first-child{margin-top:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button,.btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);border-radius:8px;padding:5px 8px;font:500 11px Inter;cursor:pointer}
+.seg button:hover,.btn:hover{background:rgba(255,255,255,.08)}
+.seg button.on,.btn.on{background:linear-gradient(180deg,rgba(127,220,255,.28),rgba(127,220,255,.12));border-color:rgba(127,220,255,.55)}
+.seg button kbd,.btn kbd{font:10px 'JetBrains Mono';color:var(--mut);margin-left:4px}
+.row{display:flex;align-items:center;gap:8px;margin:5px 0}
+.row label{width:64px;color:var(--mut);font-size:11px}
+.row input[type=range]{flex:1;accent-color:#7fdcff}
+.row output{width:34px;text-align:right;font:11px 'JetBrains Mono';color:var(--mut)}
+select{background:#0d1222;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:12px Inter;flex:1}
+#kbwrap{left:50%;bottom:12px;transform:translateX(-50%);padding:8px 10px 8px;background:rgba(8,11,22,.45)}
+#kb{position:relative;width:calc(14.5 * var(--u));height:calc(5 * var(--u) + 4px);--u:34px}
+.k{position:absolute;width:calc(var(--u) - 4px);height:calc(var(--u) - 4px);border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);display:flex;flex-direction:column;justify-content:space-between;padding:3px 5px;font-size:10px;color:#ffffff40;transition:background .08s, box-shadow .08s, transform .08s}
+.k .c{font:600 11px 'JetBrains Mono';color:#ffffffb0}
+.k .n{font:500 8.5px Inter;text-align:right}
+.k.note{color:var(--mut);background:rgba(255,255,255,.06)}
+.k.note.blk{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.16)}
+.k.ctl{border-style:dashed;color:#e7c98dcc}
+.k.ctl .n{text-align:left;font-size:7.5px;line-height:1.05}
+.k.on{transform:translateY(2px);color:#fff}
+#hint{left:22px;bottom:18px;transition:opacity 1.2s;max-width:300px;font-size:11px;color:var(--mut);padding:10px 12px}
+#hint b{color:var(--text);font-weight:500}
+.lbl{position:fixed;z-index:2;transform:translate(-50%,-50%);font:500 11px 'JetBrains Mono';color:#ffffff50;pointer-events:none;text-shadow:0 0 8px #000;transition:color .15s, font-size .15s}
+.lbl.on{color:#fff;font-size:13px}
+#gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(4,5,11,.35),rgba(4,5,11,.85));cursor:pointer;transition:opacity .6s}
+#gate.gone{opacity:0;pointer-events:none}
+#gate .card{padding:28px 34px;text-align:center;max-width:520px}
+#gate h2{margin:0 0 8px;font:400 46px/1 'Instrument Serif',serif}
+#gate h2 i{color:var(--gold)}
+#gate p{color:var(--mut);margin:8px 0}
+#gate .go{margin-top:14px;display:inline-block;padding:9px 18px;border-radius:999px;border:1px solid rgba(127,220,255,.5);background:rgba(127,220,255,.14);font-weight:600}
+#err{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;display:none;padding:16px 20px;max-width:460px}
+@media (max-width:1100px){#panel{width:230px}#kb{--u:30px}#hint{display:none}}
+@media (max-width:820px){#panel{display:none}#chordName{font-size:44px}#kb{--u:26px}.k .n{display:none}}
+</style></head>
+<body>
+<canvas id="gpu" tabindex="0"></canvas>
+<canvas id="c2d" style="display:none"></canvas>
+
+<div id="mast" class="ui">
+  <h1>Light <i>Organ</i></h1>
+  <div class="sub">A polyphonic instrument played from your typing keyboard</div>
+  <div id="stat" class="mono"><span>renderer <b id="sRend">…</b></span><span>particles <b id="sPart">–</b></span><span><b id="sFps">–</b> fps</span><span>res <b id="sRes">auto</b></span><span>voices <b id="sVoices">0</b></span></div>
+</div>
+
+<div id="chord" class="ui"><div id="chordName" class="idle">·</div><div id="chordRoman"></div><div id="chordNotes" class="mono"></div></div>
+
+<div id="panel" class="ui opt glass">
+  <h3>Voice <span class="mono" style="color:var(--mut);letter-spacing:0">Tab</span></h3>
+  <div class="seg" id="patches"></div>
+  <h3>Chord mode <span class="mono" style="color:var(--mut);letter-spacing:0">1</span></h3>
+  <div class="seg" id="modes"></div>
+  <h3>Harmony</h3>
+  <div class="row"><label>Key</label><select id="keySel"></select><span class="mono" style="color:var(--mut);font-size:10px">← →</span></div>
+  <div class="row"><label>Scale <span class="mono">4</span></label><select id="scaleSel"></select></div>
+  <div class="row"><label>Octave</label><output id="octOut" style="width:auto;text-align:left">C3</output><span class="mono" style="color:var(--mut);font-size:10px;margin-left:auto">↑ ↓</span></div>
+  <h3>Performance</h3>
+  <div class="seg">
+    <button class="btn" id="bStrum">Strum<kbd>8</kbd></button>
+    <button class="btn" id="bArp">Arp<kbd>A</kbd></button>
+    <button class="btn" id="bArpPat">Up</button>
+    <button class="btn" id="bLatch">Latch<kbd>F</kbd></button>
+    <button class="btn" id="bSus">Sustain<kbd>␣</kbd></button>
+  </div>
+  <h3>Mix &amp; light</h3>
+  <div class="row"><label>Tempo</label><input id="rTempo" type="range" min="60" max="160" value="96"><output id="oTempo">96</output></div>
+  <div class="row"><label>Reverb</label><input id="rRev" type="range" min="0" max="100" value="42"><output id="oRev">42</output></div>
+  <div class="row"><label>Echo</label><input id="rDel" type="range" min="0" max="100" value="24"><output id="oDel">24</output></div>
+  <div class="row"><label>Bloom</label><input id="rBloom" type="range" min="0" max="100" value="62"><output id="oBloom">62</output></div>
+  <div class="row"><label>Volume</label><input id="rVol" type="range" min="0" max="100" value="72"><output id="oVol">72</output></div>
+  <h3>Stage</h3>
+  <div class="seg">
+    <button class="btn" id="bDemo">Play demo</button>
+    <button class="btn" id="bCam">Camera<kbd>K</kbd></button>
+    <button class="btn" id="bMidi">MIDI in</button>
+    <button class="btn" id="bPanic">Panic<kbd>Esc</kbd></button>
+  </div>
+</div>
+
+<div id="hint" class="ui opt glass">
+  <b>Two rows, two manuals.</b> Z‑row plays the lower octave, Q‑row the upper, the rows above them are the sharps. Hold <b>Space</b> to sustain, press <b>1</b> for chord modes so one key plays a full diatonic chord. Drag to orbit, wheel to zoom, click the 3D keys too. <span class="mono">`</span> hides the panels.
+  <div style="margin-top:6px;opacity:.8">Many laptop keyboards drop keys past 3–6 at once; chord modes get around that.</div>
+</div>
+
+<div id="kbwrap" class="ui opt glass"><div id="kb"></div></div>
+
+<div id="err" class="glass"></div>
+
+<div id="gate"><div class="card glass">
+  <h2>Light <i>Organ</i></h2>
+  <p>Forty-eight keys on two manuals, a rank of glass pipes that fill with light, and a chord constellation that draws the harmony you play.</p>
+  <p class="mono" style="font-size:11px">Z X C V B N M · Q W E R T Y U I O P · Space = sustain · 1 = chords · Tab = voice</p>
+  <div class="go">Press any key or click to begin</div>
+</div></div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   Light Organ — an xgpu-style WebGPU instrument.
+   Audio: Web Audio polyphonic synth, five voices, diatonic chord engine,
+          arpeggiator, strum, sustain/latch, convolution hall, ping-pong echo.
+   Light: raw WebGPU. 4x MSAA HDR scene, PBR console with 48 dynamic lights,
+          planar-mirror floor with audio ripples, glass pipes that fill with
+          light, volumetric beams, compute-shader particles that stream into
+          a circle-of-fifths chord constellation, 6-level dual-filter bloom,
+          light shafts, ACES tonemap. Canvas2D fallback when WebGPU is absent.
+   ========================================================================== */
+
+// ---------------------------------------------------------------- music data
+const NOTE_S = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const NOTE_F = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const FLAT_KEYS = new Set([5,10,3,8,1]);
+const SCALES = [
+  ['Major',[0,2,4,5,7,9,11]], ['Natural minor',[0,2,3,5,7,8,10]], ['Dorian',[0,2,3,5,7,9,10]],
+  ['Lydian',[0,2,4,6,7,9,11]], ['Mixolydian',[0,2,4,5,7,9,10]], ['Harmonic minor',[0,2,3,5,7,8,11]],
+  ['Chromatic (parallel)',null]
+];
+const MODES = [
+  {name:'Single', n:1, fixed:[0]},
+  {name:'Power',  n:0, fixed:[0,7,12]},
+  {name:'Triad',  n:3, fixed:[0,4,7]},
+  {name:'Seventh',n:4, fixed:[0,4,7,11]},
+  {name:'Ninth',  n:5, fixed:[0,4,7,11,14]},
+  {name:'Sus4',   n:-1, fixed:[0,5,7]},
+  {name:'Quartal',n:-2, fixed:[0,5,10,15]},
+  {name:'Open',   n:-3, fixed:[0,7,16,23]},
+];
+// physical key codes → semitone offset (tracker layout)
+const LOW_ROW = {KeyZ:0,KeyS:1,KeyX:2,KeyD:3,KeyC:4,KeyV:5,KeyG:6,KeyB:7,KeyH:8,KeyN:9,KeyJ:10,KeyM:11,Comma:12,KeyL:13,Period:14,Semicolon:15,Slash:16};
+const HIGH_ROW = {KeyQ:12,Digit2:13,KeyW:14,Digit3:15,KeyE:16,KeyR:17,Digit5:18,KeyT:19,Digit6:20,KeyY:21,Digit7:22,KeyU:23,KeyI:24,Digit9:25,KeyO:26,Digit0:27,KeyP:28,BracketLeft:29,Equal:30,BracketRight:31};
+const NOTE_KEYS = Object.assign({}, LOW_ROW, HIGH_ROW);
+
+// circle-of-fifths colour: pitch class → hue, so consonant notes sit near each other in colour
+function hsl2rgb(h,s,l){const k=n=>(n+h*12)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return [f(0),f(8),f(4)];}
+function pcHue(pc){return ((pc*7)%12)/12;}
+function keyColor(k){const pc=k%12, oct=Math.floor(k/12);return hsl2rgb(pcHue(pc)+0.02, 0.92, 0.52+oct*0.04);}
+const KEYCOL = Array.from({length:48},(_,k)=>keyColor(k));
+
+// ---------------------------------------------------------------- state
+const S = {
+  patch:0, mode:0, key:0, scale:0, oct:0, strum:false, arp:false, arpPat:0, latch:false, sustain:false,
+  tempo:96, rev:.42, del:.24, bloom:.62, vol:.72, cam:0, demo:false, started:false,
+};
+const ARP_PATS=['Up','Down','Up‑down','Random','Chord'];
+
+// ---------------------------------------------------------------- audio engine
+const A = { ctx:null };
+function makeImpulse(ctx, dur, decay){
+  const len = Math.floor(ctx.sampleRate*dur), b = ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0;
+    for(let i=0;i<len;i++){const t=i/len;const n=(Math.random()*2-1);lp+= (n-lp)*(0.35+0.6*(1-t));
+      d[i]=lp*Math.pow(1-t,decay)*(i<ctx.sampleRate*0.012?i/(ctx.sampleRate*0.012):1);} }
+  return b;
+}
+function initAudio(){
+  if(A.ctx) return;
+  const ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  A.ctx = ctx;
+  A.bus = ctx.createGain(); A.bus.gain.value = 0.2;
+  // chorus (two modulated delay lines, opposite phase)
+  A.chorusIn = ctx.createGain();
+  const merger = ctx.createChannelMerger(2);
+  const mkTap=(ph)=>{const d=ctx.createDelay(0.05);d.delayTime.value=0.014;const l=ctx.createOscillator();l.frequency.value=0.43;const g=ctx.createGain();g.gain.value=0.0032*ph;l.connect(g).connect(d.delayTime);l.start();return d;};
+  const dl=mkTap(1), dr=mkTap(-1);
+  A.chorusIn.connect(dl); A.chorusIn.connect(dr);
+  dl.connect(merger,0,0); dr.connect(merger,0,1);
+  const chorusWet = ctx.createGain(); chorusWet.gain.value=0.55; merger.connect(chorusWet);
+  A.pre = ctx.createGain();
+  A.bus.connect(A.pre); A.bus.connect(A.chorusIn); chorusWet.connect(A.pre);
+  // reverb
+  A.verb = ctx.createConvolver(); A.verb.buffer = makeImpulse(ctx, 3.6, 2.4);
+  A.verbSend = ctx.createGain(); const verbHP = ctx.createBiquadFilter(); verbHP.type='highpass'; verbHP.frequency.value=180;
+  A.pre.connect(A.verbSend).connect(verbHP).connect(A.verb);
+  // ping-pong echo
+  A.delSend = ctx.createGain();
+  const dL=ctx.createDelay(2), dR=ctx.createDelay(2), fb=ctx.createGain(), dTone=ctx.createBiquadFilter(), pm=ctx.createChannelMerger(2);
+  dTone.type='lowpass'; dTone.frequency.value=3200; fb.gain.value=0.42;
+  A.pre.connect(A.delSend).connect(dTone).connect(dL); dL.connect(dR); dR.connect(fb).connect(dTone);
+  dL.connect(pm,0,0); dR.connect(pm,0,1);
+  A.dL=dL; A.dR=dR;
+  // master
+  A.comp = ctx.createDynamicsCompressor(); A.comp.threshold.value=-14; A.comp.knee.value=12; A.comp.ratio.value=3.5; A.comp.attack.value=0.004; A.comp.release.value=0.2;
+  A.master = ctx.createGain();
+  A.pre.connect(A.comp); A.verb.connect(A.comp); pm.connect(A.comp);
+  A.comp.connect(A.master);
+  A.analyser = ctx.createAnalyser(); A.analyser.fftSize = 4096; A.analyser.smoothingTimeConstant = 0.72;
+  A.master.connect(A.analyser); A.analyser.connect(ctx.destination);
+  A.freq = new Uint8Array(A.analyser.frequencyBinCount);
+  A.wave = new Float32Array(A.analyser.fftSize);
+  // global vibrato LFO
+  A.vib = ctx.createOscillator(); A.vib.frequency.value = 5.6; A.vibAmt = ctx.createGain(); A.vibAmt.gain.value = 7; A.vib.connect(A.vibAmt); A.vib.start();
+  // organ drawbars: 16' 8' 5⅓' 4' 2⅔' 2' 1⅗' 1⅓' 1'
+  const re=new Float32Array(17), im=new Float32Array(17);
+  [[1,1],[2,.75],[3,.55],[4,.5],[6,.32],[8,.28],[10,.12],[12,.1],[16,.07]].forEach(([h,a])=>im[h]=a);
+  A.organWave = ctx.createPeriodicWave(re,im);
+  const re2=new Float32Array(9), im2=new Float32Array(9);[[1,1],[2,.4],[3,.18],[4,.08]].forEach(([h,a])=>im2[h]=a);
+  A.softWave = ctx.createPeriodicWave(re2,im2);
+  applyMix();
+}
+function applyMix(){
+  if(!A.ctx) return;
+  const t=A.ctx.currentTime;
+  A.verbSend.gain.setTargetAtTime(S.rev*0.9, t, .05);
+  A.delSend.gain.setTargetAtTime(S.del*0.55, t, .05);
+  A.master.gain.setTargetAtTime(S.vol*S.vol*1.4, t, .05);
+  const beat=60/S.tempo; A.dL.delayTime.setTargetAtTime(beat*0.75, t, .1); A.dR.delayTime.setTargetAtTime(beat*0.75, t, .1);
+}
+const mtof = m => 440*Math.pow(2,(m-69)/12);
+
+const PATCHES = [
+  {name:'Glass Organ', A:.006, D:.12, S:.88, R:.16},
+  {name:'Aurora Pad',  A:.42,  D:.9,  S:.72, R:1.7},
+  {name:'Crystal Bell',A:.002, D:2.6, S:0,   R:1.4},
+  {name:'Neon Pluck',  A:.002, D:.42, S:0,   R:.3},
+  {name:'Choir of Light',A:.18,D:.6,  S:.8,  R:.9},
+];
+
+// Voice: audio graph + an analytic envelope for the visuals (no per-voice analysers)
+let voiceSeq=0;
+const voices=[];           // all sounding / releasing voices
+const MAX_VOICES=40;
+function vnow(){ return performance.now()/1000; }
+
+function buildVoice(midi, vel, when){
+  const ctx=A.ctx, P=PATCHES[S.patch], f=mtof(midi);
+  const out=ctx.createGain(); out.gain.value=0;
+  const pan=ctx.createStereoPanner(); pan.pan.value=Math.max(-.8,Math.min(.8,(midi-66)/30));
+  out.connect(pan).connect(A.bus);
+  const oscs=[]; const extra=[];
+  const osc=(type,freq,det=0,dest=out,g=1)=>{const o=ctx.createOscillator();if(type==='organ')o.setPeriodicWave(A.organWave);else if(type==='soft')o.setPeriodicWave(A.softWave);else o.type=type;o.frequency.value=freq;o.detune.value=det;
+    if(!dest){}else if(g!==1){const gg=ctx.createGain();gg.gain.value=g;o.connect(gg).connect(dest);}else o.connect(dest);oscs.push(o);return o;};
+  const peak = vel;
+  switch(S.patch){
+    case 0:{ // organ: drawbar wave + sub + vibrato, brightness tracking
+      const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(12000,f*14);lp.Q.value=.5;lp.connect(out);
+      const o1=osc('organ',f,0,lp,.55), o2=osc('soft',f*.5,3,lp,.25), o3=osc('sine',f*2,-4,lp,.08);
+      [o1,o2,o3].forEach(o=>A.vibAmt.connect(o.detune));
+      // key click
+      const nb=ctx.createBufferSource();const len=Math.floor(ctx.sampleRate*.012);const buf=ctx.createBuffer(1,len,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)*.25;nb.buffer=buf;
+      const cf=ctx.createBiquadFilter();cf.type='bandpass';cf.frequency.value=Math.min(9000,f*6);nb.connect(cf).connect(out);nb.start(when);extra.push(nb);
+      break;}
+    case 1:{ // supersaw pad with filter sweep
+      const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=.8;lp.frequency.setValueAtTime(260,when);lp.frequency.linearRampToValueAtTime(Math.min(9000,f*7+900),when+P.A*1.6);lp.connect(out);
+      [-11,-4,4,11].forEach(c=>osc('sawtooth',f,c+(Math.random()-.5)*3,lp,.17));
+      osc('triangle',f*.5,0,lp,.22);
+      oscs.forEach(o=>A.vibAmt.connect(o.detune));
+      break;}
+    case 2:{ // two-operator FM bell + inharmonic shimmer
+      const car=osc('sine',f,0,out,.6);
+      const mod=ctx.createOscillator();mod.frequency.value=f*3.5;const mi=ctx.createGain();
+      mi.gain.setValueAtTime(f*5.5,when);mi.gain.exponentialRampToValueAtTime(f*.35,when+1.6);
+      mod.connect(mi).connect(car.frequency);oscs.push(mod);
+      const sh=osc('sine',f*2.756,0,null,1);const shg=ctx.createGain();shg.gain.setValueAtTime(.18,when);shg.gain.exponentialRampToValueAtTime(.001,when+.9);sh.connect(shg).connect(out);
+      osc('sine',f*.5,0,out,.12);
+      break;}
+    case 3:{ // pluck: saw+square through resonant filter envelope
+      const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=7;
+      lp.frequency.setValueAtTime(Math.min(14000,f*22),when);lp.frequency.exponentialRampToValueAtTime(Math.max(180,f*1.4),when+.32);lp.connect(out);
+      osc('sawtooth',f,-5,lp,.32);osc('square',f,5,lp,.18);osc('sine',f*.5,0,lp,.25);
+      break;}
+    case 4:{ // formant choir "ah" with breathy noise
+      const sum=ctx.createGain();sum.gain.value=1;sum.connect(out);
+      const src=ctx.createGain();src.gain.value=1;
+      [[800,7,1],[1150,9,.6],[2900,12,.28],[3900,14,.12]].forEach(([fr,q,g])=>{const b=ctx.createBiquadFilter();b.type='bandpass';b.frequency.value=fr*(midi>72?1.08:1);b.Q.value=q;const gg=ctx.createGain();gg.gain.value=g*2.4;src.connect(b).connect(gg).connect(sum);});
+      osc('sawtooth',f,-6,src,.5);osc('sawtooth',f,6,src,.5);osc('triangle',f,0,out,.12);
+      oscs.forEach(o=>A.vibAmt.connect(o.detune));
+      break;}
+  }
+  // ADSR
+  const g=out.gain, a=P.A, d=P.D, s=P.S*peak;
+  g.setValueAtTime(0,when); g.linearRampToValueAtTime(peak,when+a);
+  if(P.S>0) g.setTargetAtTime(s,when+a,d/3); else g.setTargetAtTime(0.0001,when+a,d/3.2);
+  oscs.forEach(o=>o.start(when));
+  const life = P.S>0 ? Infinity : a+d*2.2;
+  if(isFinite(life)) oscs.forEach(o=>o.stop(when+life+.1));
+  return {out,pan,oscs,extra};
+}
+
+function voiceOn(midi, vel=0.8, delay=0, dur=null){
+  const vis = vnow()+delay;
+  const P = PATCHES[S.patch];
+  const v = {id:++voiceSeq, midi, key:foldKey(midi), vel, tOn:vis, tOff:null, A:P.A, D:P.D, S:P.S, R:P.R, held:true, sus:false, audio:null};
+  if(A.ctx && A.ctx.state==='running'){
+    const when=A.ctx.currentTime+delay+0.004;
+    v.audio=buildVoice(midi, vel, when); v.when=when;
+  }
+  voices.push(v);
+  // voice stealing: oldest releasing first, then oldest
+  if(voices.length>MAX_VOICES){
+    let idx=voices.findIndex(x=>x.tOff!==null); if(idx<0) idx=0;
+    hardStop(voices[idx]); voices.splice(idx,1);
+  }
+  burst(v.key, vel, delay);
+  if(dur!=null) setTimeout(()=>voiceOff(v), (delay+dur)*1000);
+  return v;
+}
+function voiceOff(v){
+  if(v.tOff!==null) return;
+  if(S.sustain && !v.forceRelease){ v.sus=true; v.held=false; return; }
+  const t=vnow(); v.held=false; v.tOff=Math.max(t, v.tOn);
+  v.offLevel = envAt(v, v.tOff, true);
+  if(v.audio && A.ctx){
+    const now=A.ctx.currentTime, when=Math.max(now, v.when||now), g=v.audio.out.gain;
+    if(g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(when); else {g.cancelScheduledValues(when); g.setValueAtTime(v.offLevel*v.vel, when);}
+    g.setTargetAtTime(0, when, v.R/4.5);
+    const end=when+v.R*1.6+.05; v.audio.oscs.forEach(o=>{try{o.stop(end);}catch(e){}});
+    setTimeout(()=>{try{v.audio.pan.disconnect();}catch(e){}}, (end-now)*1000+200);
+  }
+}
+function hardStop(v){ if(v.audio){const n=A.ctx.currentTime;v.audio.out.gain.cancelScheduledValues(n);v.audio.out.gain.setTargetAtTime(0,n,.008);v.audio.oscs.forEach(o=>{try{o.stop(n+.06);}catch(e){}});} }
+function releaseSustained(){ for(const v of voices) if(v.sus){ v.sus=false; v.forceRelease=true; voiceOff(v); } }
+function panic(){ for(const v of voices) hardStop(v); voices.length=0; presses.clear(); arpPool.length=0; refreshKbHud(); }
+
+// analytic envelope (0..1) used by every visual
+function envAt(v,t,ignoreOff){
+  const dt=t-v.tOn; if(dt<0) return 0;
+  let e;
+  if(dt<v.A) e=dt/v.A;
+  else { const x=dt-v.A; e = v.S>0 ? v.S+(1-v.S)*Math.exp(-x/(v.D/3)) : Math.exp(-x/(v.D/3.2)); }
+  if(!ignoreOff && v.tOff!==null){ const r=t-v.tOff; e = (v.offLevel??e)*Math.exp(-r/(v.R/4.5)); }
+  return e;
+}
+function foldKey(m){ let k=m-48; while(k<0)k+=12; while(k>47)k-=12; return k; }
+
+// ---------------------------------------------------------------- chord engine
+function scaleOf(){ return SCALES[S.scale][1]; }
+function chordFor(note){
+  const M=MODES[S.mode]; const sc=scaleOf();
+  if(M.n===1) return [note];
+  const pc=((note-S.key)%12+12)%12;
+  const deg = sc ? sc.indexOf(pc) : -1;
+  if(deg<0) return M.fixed.map(i=>note+i);
+  const step=(d)=>{ const o=Math.floor(d/7), r=((d%7)+7)%7; return sc[r]+12*o - sc[deg]; };
+  let degs;
+  if(M.n>=3) degs=Array.from({length:M.n},(_,i)=>deg+i*2);
+  else if(M.n===0) return [note, note+7, note+12];
+  else if(M.n===-1) degs=[deg,deg+3,deg+4];
+  else if(M.n===-2) degs=[deg,deg+3,deg+6,deg+9];
+  else degs=[deg,deg+4,deg+9,deg+13]; // open: root, 5th, 10th, 14th (7th up an octave)
+  return degs.map(d=>note+step(d));
+}
+const CHORDS=[
+  ['',[0,4,7]],['m',[0,3,7]],['°',[0,3,6]],['+',[0,4,8]],['sus2',[0,2,7]],['sus4',[0,5,7]],['5',[0,7]],
+  ['maj7',[0,4,7,11]],['7',[0,4,7,10]],['m7',[0,3,7,10]],['m(maj7)',[0,3,7,11]],['ø7',[0,3,6,10]],['°7',[0,3,6,9]],
+  ['6',[0,4,7,9]],['m6',[0,3,7,9]],['add9',[0,2,4,7]],['madd9',[0,2,3,7]],['maj9',[0,2,4,7,11]],['9',[0,2,4,7,10]],['m9',[0,2,3,7,10]],
+  ['7sus4',[0,5,7,10]],['9sus4',[0,2,5,7,10]],['m11',[0,2,3,5,7,10]],['11',[0,2,4,5,7,10]],['maj7♯11',[0,4,6,7,11]],['13',[0,2,4,7,9,10]],['6/9',[0,2,4,7,9]],
+  ['7♭9',[0,1,4,7,10]],['7♯9',[0,3,4,7,10]],['maj13',[0,2,4,7,9,11]],['m7♭9',[0,1,3,7,10]],['quartal',[0,5,10]],['quartal',[0,5,10,15%12]],
+];
+function nn(pc){ return (FLAT_KEYS.has(S.key)?NOTE_F:NOTE_S)[((pc%12)+12)%12]; }
+function nameChord(midis){
+  if(!midis.length) return null;
+  const pcs=[...new Set(midis.map(m=>((m%12)+12)%12))];
+  const bass=((Math.min(...midis)%12)+12)%12;
+  if(pcs.length===1) return {name:nn(pcs[0]), root:pcs[0], q:'note'};
+  if(pcs.length===2){ const iv=((pcs[1]-pcs[0])+12)%12; const N=['','m2','M2','m3','M3','P4','tritone','P5','m6','M6','m7','M7'];
+    const lo=bass, hi=pcs[0]===bass?pcs[1]:pcs[0]; const iv2=((hi-lo)+12)%12;
+    if(iv2===7) return {name:nn(lo)+'5', root:lo, q:'5'};
+    return {name:nn(lo)+' · '+nn(hi), sub:N[iv2], root:lo, q:'int'}; }
+  let best=null;
+  for(let r=0;r<12;r++){ const rel=new Set(pcs.map(p=>(p-r+12)%12)); if(!rel.has(0)) continue;
+    for(const [q,T] of CHORDS){ const Ts=new Set(T.map(x=>x%12));
+      let match=0,miss=0,extra=0; Ts.forEach(x=>rel.has(x)?match++:miss++); rel.forEach(x=>{if(!Ts.has(x))extra++;});
+      let missPen=miss*2.6; if(miss===1&&Ts.has(7)&&!rel.has(7)&&T.length>=4) missPen=0.9;
+      const sc=match*2-missPen-extra*3.2+(r===bass?1.2:0)-T.length*0.05;
+      if(!best||sc>best.sc) best={sc,r,q,extra,miss}; } }
+  if(!best||best.extra>0||best.sc<3) return {name:pcs.map(nn).join(' '), root:bass, q:'cluster'};
+  let name=nn(best.r)+best.q; if(bass!==best.r) name+='/'+nn(bass);
+  return {name, root:best.r, q:best.q};
+}
+function roman(ch){
+  if(!ch||ch.q==='cluster'||ch.q==='int') return '';
+  const sc=scaleOf(); const rel=(ch.root-S.key+12)%12;
+  const keyName=nn(S.key)+' '+SCALES[S.scale][0].toLowerCase();
+  if(!sc) return keyName;
+  const deg=sc.indexOf(rel); const R=['I','II','III','IV','V','VI','VII'];
+  if(deg<0) return 'chromatic · '+keyName;
+  let r=R[deg]; const minor=/^m(?!aj)|°|ø/.test(ch.q); if(minor) r=r.toLowerCase();
+  let suf=ch.q.replace(/^m(?!aj)/,''); if(ch.q==='note') suf='';
+  return r+suf+' in '+keyName;
+}
+
+// ---------------------------------------------------------------- input: presses
+const presses=new Map(); // code → {notes, voices}
+const arpPool=[];
+function pressNote(code, base, vel=0.82){
+  if(presses.has(code)) return;
+  if(S.latch && ![...presses.values()].some(p=>p.phys)){ for(const [c,p] of presses){ p.voices.forEach(voiceOff); presses.delete(c);} arpPool.length=0; }
+  const notes=chordFor(base);
+  const pr={notes, voices:[], phys:true, base};
+  presses.set(code, pr);
+  if(S.arp){ notes.forEach(n=>arpPool.push({n,code})); arpPool.sort((a,b)=>a.n-b.n); }
+  else {
+    const g=1/Math.sqrt(notes.length)*vel;
+    notes.forEach((n,i)=>pr.voices.push(voiceOn(n, g*(0.92+Math.random()*0.16), S.strum? i*0.028 : i*0.002)));
+  }
+  refreshKbHud();
+}
+function releaseNote(code){
+  const pr=presses.get(code); if(!pr) return;
+  pr.phys=false;
+  if(S.latch){ refreshKbHud(); return; }
+  pr.voices.forEach(voiceOff); presses.delete(code);
+  for(let i=arpPool.length-1;i>=0;i--) if(arpPool[i].code===code) arpPool.splice(i,1);
+  refreshKbHud();
+}
+function noteFromCode(code){ const o=NOTE_KEYS[code]; return o===undefined?null:48+S.oct*12+o; }
+
+// arpeggiator: look-ahead scheduler on the audio clock
+let arpIdx=0, arpNext=0, arpDir=1;
+setInterval(()=>{
+  if(!S.arp||!A.ctx||!arpPool.length){ arpNext=0; return; }
+  const ct=A.ctx.currentTime, step=60/S.tempo/4;
+  if(arpNext<ct) arpNext=ct+0.03;
+  while(arpNext<ct+0.12){
+    const pool=arpPool.map(x=>x.n); const n=pool.length; if(!n) break;
+    const span=[...pool, ...pool.map(x=>x+12)]; let pick;
+    const pat=S.arpPat;
+    if(pat===4){ // chord stabs on the beat, fills between
+      const delay=arpNext-ct; const strong=(arpIdx%4===0);
+      (strong?pool:[span[arpIdx%span.length]]).forEach((m,i)=>voiceOn(m,(strong?.55:.45)/Math.sqrt(strong?n:1),delay+i*0.006,step*(strong?1.6:.7)));
+      arpIdx++; arpNext+=step; continue;
+    }
+    if(pat===0) pick=span[arpIdx%span.length];
+    else if(pat===1) pick=span[span.length-1-(arpIdx%span.length)];
+    else if(pat===2){ const L=span.length*2-2||1; const i=arpIdx%L; pick=span[i<span.length?i:L-i]; }
+    else pick=span[Math.floor(Math.random()*span.length)];
+    voiceOn(pick, .62, arpNext-ct, step*0.72);
+    arpIdx++; arpNext+=step;
+  }
+},25);
+
+// ---------------------------------------------------------------- demo performance
+let demoTimers=[];
+function stopDemo(){ demoTimers.forEach(clearTimeout); demoTimers=[]; S.demo=false; for(const c of [...presses.keys()]) if(c.startsWith('demo')) {presses.get(c).phys=false; presses.get(c).voices.forEach(voiceOff); presses.delete(c);} syncUi(); }
+function runDemo(){
+  if(S.demo){ stopDemo(); return; }
+  S.demo=true; syncUi();
+  const beat=60/S.tempo; const prevMode=S.mode, prevPatch=S.patch;
+  const prog=[[0,4],[9,4],[5,4],[7,3],[7,1],[4,4],[9,4],[2,4],[7,4]]; // scale-tone roots (semitones), beats
+  const mel=[16,19,23,21, 19,16,14,16, 12,14,16,19, 21,19,17,14, 19,23,24,23, 21,19,16,19, 17,16,14,12, 14,19,23,26];
+  let t=0, mi=0;
+  const at=(sec,fn)=>demoTimers.push(setTimeout(fn,sec*1000));
+  at(0,()=>{S.mode=3;S.patch=1;syncUi();});
+  prog.forEach(([r,b],i)=>{
+    const code='demoC'+i;
+    at(t,()=>{ if(!S.demo) return; const base=48+S.key+r-12+(r>6?0:12); pressNote(code, base, .9); });
+    at(t+b*beat*0.96,()=>releaseNote(code));
+    for(let k=0;k<b;k++){ const m=mel[mi++%mel.length]; const c2='demoM'+i+'_'+k;
+      at(t+k*beat+0.02,()=>{ if(!S.demo) return; const sv=S.mode;S.mode=0; const pv=S.patch; S.patch=2; pressNote(c2, 60+S.key+m, .7); S.mode=sv; S.patch=pv; });
+      at(t+k*beat+beat*0.8,()=>releaseNote(c2)); }
+    t+=b*beat;
+  });
+  at(t+0.4,()=>{ S.demo=false; S.mode=prevMode; S.patch=prevPatch; syncUi(); if(QS.get('demo')) runDemo(); });
+}
+
+// ---------------------------------------------------------------- keyboard
+const QS=new URLSearchParams(location.search);
+const SKIP=(QS.get('skip')||'').split(',');
+function start(){
+  if(!S.started){ S.started=true; document.getElementById('gate').classList.add('gone'); }
+  initAudio(); if(A.ctx.state!=='running') A.ctx.resume();
+}
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'){ if(!(e.code in NOTE_KEYS)) return; e.target.blur(); }
+  if(e.metaKey||e.ctrlKey) return;
+  const c=e.code;
+  const hot=['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Quote','Slash','Backquote','Escape','Semicolon'];
+  if(hot.includes(c)||c in NOTE_KEYS) e.preventDefault();
+  start();
+  if(e.repeat) return;
+  const n=noteFromCode(c);
+  if(n!==null){ pressNote(c,n); flashKb(c,true); return; }
+  flashKb(c,true);
+  switch(c){
+    case 'Space': S.sustain=true; break;
+    case 'Tab': S.patch=(S.patch+(e.shiftKey?PATCHES.length-1:1))%PATCHES.length; break;
+    case 'Digit1': S.mode=(S.mode+(e.shiftKey?MODES.length-1:1))%MODES.length; break;
+    case 'Digit4': S.scale=(S.scale+1)%SCALES.length; break;
+    case 'Digit8': S.strum=!S.strum; break;
+    case 'KeyA': S.arp=!S.arp; if(!S.arp) arpPool.length=0; else { for(const p of presses.values()) p.notes.forEach(n=>arpPool.push({n,code:'x'})); } break;
+    case 'KeyF': S.latch=!S.latch; if(!S.latch){ for(const [k,p] of [...presses]) if(!p.phys){p.voices.forEach(voiceOff);presses.delete(k);} arpPool.length=0; } break;
+    case 'KeyK': S.cam=(S.cam+1)%CAMS.length; camT0=vnow(); break;
+    case 'ArrowUp': S.oct=Math.min(2,S.oct+1); break;
+    case 'ArrowDown': S.oct=Math.max(-2,S.oct-1); break;
+    case 'ArrowRight': S.key=(S.key+1)%12; break;
+    case 'ArrowLeft': S.key=(S.key+11)%12; break;
+    case 'Backquote': document.body.classList.toggle('hideui'); break;
+    case 'Escape': stopDemo(); panic(); break;
+    case 'Enter': runDemo(); break;
+  }
+  syncUi();
+});
+addEventListener('keyup',e=>{
+  const c=e.code; flashKb(c,false);
+  if(c==='Space'){ S.sustain=false; releaseSustained(); syncUi(); return; }
+  if(c in NOTE_KEYS) releaseNote(c);
+});
+addEventListener('blur',()=>{ for(const c of [...presses.keys()]) if(!c.startsWith('demo')&&!c.startsWith('ptr')) releaseNote(c); S.sustain=false; releaseSustained(); });
+
+// ---------------------------------------------------------------- HUD
+const $=id=>document.getElementById(id);
+function buildUi(){
+  $('patches').innerHTML=PATCHES.map((p,i)=>`<button data-i="${i}">${p.name}</button>`).join('');
+  $('modes').innerHTML=MODES.map((m,i)=>`<button data-i="${i}">${m.name}</button>`).join('');
+  $('keySel').innerHTML=NOTE_S.map((n,i)=>`<option value="${i}">${FLAT_KEYS.has(i)?NOTE_F[i]:n}</option>`).join('');
+  $('scaleSel').innerHTML=SCALES.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
+  $('patches').onclick=e=>{const b=e.target.closest('button');if(b){S.patch=+b.dataset.i;syncUi();}};
+  $('modes').onclick=e=>{const b=e.target.closest('button');if(b){S.mode=+b.dataset.i;syncUi();}};
+  $('keySel').onchange=e=>{S.key=+e.target.value;syncUi();};
+  $('scaleSel').onchange=e=>{S.scale=+e.target.value;syncUi();};
+  $('bStrum').onclick=()=>{S.strum=!S.strum;syncUi();};
+  $('bArp').onclick=()=>{start();S.arp=!S.arp;if(!S.arp)arpPool.length=0;syncUi();};
+  $('bArpPat').onclick=()=>{S.arpPat=(S.arpPat+1)%ARP_PATS.length;syncUi();};
+  $('bLatch').onclick=()=>{S.latch=!S.latch;syncUi();};
+  $('bSus').onclick=()=>{S.sustain=!S.sustain;if(!S.sustain)releaseSustained();syncUi();};
+  $('bDemo').onclick=()=>{start();runDemo();};
+  $('bCam').onclick=()=>{S.cam=(S.cam+1)%CAMS.length;camT0=vnow();syncUi();};
+  $('bPanic').onclick=()=>{stopDemo();panic();};
+  $('bMidi').onclick=initMidi;
+  [['rTempo','tempo',1],['rRev','rev',100],['rDel','del',100],['rBloom','bloom',100],['rVol','vol',100]].forEach(([id,k,div])=>{
+    $(id).oninput=e=>{S[k]=e.target.value/div;$('o'+id.slice(1)).textContent=e.target.value;applyMix();};});
+  // keyboard map
+  const rows=[
+    [0,['Backquote','`'],['Digit1','1'],['Digit2','2'],['Digit3','3'],['Digit4','4'],['Digit5','5'],['Digit6','6'],['Digit7','7'],['Digit8','8'],['Digit9','9'],['Digit0','0'],['Minus','-'],['Equal','=']],
+    [1.5,['KeyQ','Q'],['KeyW','W'],['KeyE','E'],['KeyR','R'],['KeyT','T'],['KeyY','Y'],['KeyU','U'],['KeyI','I'],['KeyO','O'],['KeyP','P'],['BracketLeft','['],['BracketRight',']']],
+    [1.75,['KeyA','A'],['KeyS','S'],['KeyD','D'],['KeyF','F'],['KeyG','G'],['KeyH','H'],['KeyJ','J'],['KeyK','K'],['KeyL','L'],['Semicolon',';'],['Quote',"'"]],
+    [2.25,['KeyZ','Z'],['KeyX','X'],['KeyC','C'],['KeyV','V'],['KeyB','B'],['KeyN','N'],['KeyM','M'],['Comma',','],['Period','.'],['Slash','/']],
+  ];
+  const CTL={Backquote:'hide UI',Digit1:'chord mode',Digit4:'scale',Digit8:'strum',KeyA:'arp',KeyF:'latch',KeyK:'camera'};
+  let h='';
+  rows.forEach((r,ri)=>{const off=r[0];r.slice(1).forEach(([code,ch],i)=>{
+    const isN=code in NOTE_KEYS, ctl=CTL[code];
+    if(!isN&&!ctl) return;
+    const blk=isN&&[1,3,6,8,10].includes(NOTE_KEYS[code]%12);
+    h+=`<div class="k ${isN?'note':''} ${blk?'blk':''} ${ctl?'ctl':''}" data-code="${code}" style="left:calc(${off+i} * var(--u));top:calc(${ri} * var(--u))"><span class="c">${ch}</span><span class="n">${ctl||''}</span></div>`;});});
+  h+=`<div class="k ctl" data-code="Space" style="left:calc(4.25 * var(--u));top:calc(4 * var(--u) + 4px);width:calc(6 * var(--u) - 4px);height:calc(var(--u) - 8px);flex-direction:row;align-items:center"><span class="c">space</span><span class="n" style="margin-left:auto">sustain</span></div>`;
+  $('kb').innerHTML=h;
+  // ring labels
+  for(let pc=0;pc<12;pc++){const s=document.createElement('div');s.className='lbl';s.id='lbl'+pc;document.body.appendChild(s);}
+}
+function flashKb(code,on){ const el=document.querySelector(`.k[data-code="${code}"]`); if(!el) return; if(!(code in NOTE_KEYS)) el.classList.toggle('on',on); }
+function refreshKbHud(){
+  document.querySelectorAll('.k.note').forEach(el=>{
+    const code=el.dataset.code, n=noteFromCode(code); el.querySelector('.n').textContent=nn(n%12)+(Math.floor(n/12)-1);
+    const on=presses.has(code); el.classList.toggle('on',on);
+    if(on){const c=KEYCOL[foldKey(n)].map(x=>Math.round(x*255)).join(',');el.style.background=`rgba(${c},.55)`;el.style.boxShadow=`0 0 18px rgba(${c},.7)`;}
+    else {el.style.background='';el.style.boxShadow='';}
+  });
+}
+function syncUi(){
+  document.querySelectorAll('#patches button').forEach((b,i)=>b.classList.toggle('on',i===S.patch));
+  document.querySelectorAll('#modes button').forEach((b,i)=>b.classList.toggle('on',i===S.mode));
+  $('keySel').value=S.key; $('scaleSel').value=S.scale;
+  $('octOut').textContent='Z = C'+(3+S.oct)+' · Q = C'+(4+S.oct);
+  $('bStrum').classList.toggle('on',S.strum); $('bArp').classList.toggle('on',S.arp); $('bLatch').classList.toggle('on',S.latch); $('bSus').classList.toggle('on',S.sustain);
+  $('bArpPat').textContent=ARP_PATS[S.arpPat]; $('bDemo').classList.toggle('on',S.demo); $('bDemo').firstChild.textContent=S.demo?'Stop demo':'Play demo';
+  $('bCam').firstChild.textContent=CAMS[S.cam].name;
+  document.querySelector('.k[data-code="Space"]')?.classList.toggle('on',S.sustain);
+  refreshKbHud();
+}
+
+// Web MIDI
+function initMidi(){
+  start();
+  if(!navigator.requestMIDIAccess){ $('bMidi').textContent='No Web MIDI'; return; }
+  navigator.requestMIDIAccess().then(acc=>{
+    const hook=()=>{ let n=0; acc.inputs.forEach(inp=>{n++;inp.onmidimessage=m=>{const [st,d1,d2]=m.data;const cmd=st&0xf0;
+      if(cmd===0x90&&d2>0) pressNote('midi'+d1,d1,0.35+d2/127*0.65);
+      else if(cmd===0x80||(cmd===0x90&&d2===0)) releaseNote('midi'+d1);
+      else if(cmd===0xb0&&d1===64){S.sustain=d2>=64;if(!S.sustain)releaseSustained();syncUi();}};});
+      $('bMidi').textContent=n?`MIDI · ${n} in`:'MIDI · none'; $('bMidi').classList.toggle('on',n>0); };
+    hook(); acc.onstatechange=hook;
+  }).catch(()=>{$('bMidi').textContent='MIDI denied';});
+}
+
+// ---------------------------------------------------------------- math
+const V3={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];},lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+function persp(fy,asp,n,f){const t=1/Math.tan(fy/2);return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,f/(n-f),-1, 0,0,n*f/(n-f),0]);}
+function lookAt(e,c,u){const z=V3.norm(V3.sub(e,c)),x=V3.norm(V3.cross(u,z)),y=V3.cross(z,x);
+  return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -V3.dot(x,e),-V3.dot(y,e),-V3.dot(z,e),1]);}
+function mmul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+function minv(m){const a=m,o=new Float32Array(16);
+  const b00=a[0]*a[5]-a[1]*a[4],b01=a[0]*a[6]-a[2]*a[4],b02=a[0]*a[7]-a[3]*a[4],b03=a[1]*a[6]-a[2]*a[5],b04=a[1]*a[7]-a[3]*a[5],b05=a[2]*a[7]-a[3]*a[6],
+  b06=a[8]*a[13]-a[9]*a[12],b07=a[8]*a[14]-a[10]*a[12],b08=a[8]*a[15]-a[11]*a[12],b09=a[9]*a[14]-a[10]*a[13],b10=a[9]*a[15]-a[11]*a[13],b11=a[10]*a[15]-a[11]*a[14];
+  let d=b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06; d=1/d;
+  o[0]=(a[5]*b11-a[6]*b10+a[7]*b09)*d;o[1]=(a[2]*b10-a[1]*b11-a[3]*b09)*d;o[2]=(a[13]*b05-a[14]*b04+a[15]*b03)*d;o[3]=(a[10]*b04-a[9]*b05-a[11]*b03)*d;
+  o[4]=(a[6]*b08-a[4]*b11-a[7]*b07)*d;o[5]=(a[0]*b11-a[2]*b08+a[3]*b07)*d;o[6]=(a[14]*b02-a[12]*b05-a[15]*b01)*d;o[7]=(a[8]*b05-a[10]*b02+a[11]*b01)*d;
+  o[8]=(a[4]*b10-a[5]*b08+a[7]*b06)*d;o[9]=(a[1]*b08-a[0]*b10-a[3]*b06)*d;o[10]=(a[12]*b04-a[13]*b02+a[15]*b00)*d;o[11]=(a[9]*b02-a[8]*b04-a[11]*b00)*d;
+  o[12]=(a[5]*b07-a[4]*b09-a[6]*b06)*d;o[13]=(a[0]*b09-a[1]*b07+a[2]*b06)*d;o[14]=(a[13]*b01-a[12]*b03-a[14]*b00)*d;o[15]=(a[8]*b03-a[9]*b01+a[10]*b00)*d;return o;}
+function proj(vp,p){const x=vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12],y=vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13],w=vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15];return [x/w,y/w,w];}
+function trs(t,rz,s){const c=Math.cos(rz),sn=Math.sin(rz);return [c*s[0],sn*s[0],0,0, -sn*s[1],c*s[1],0,0, 0,0,s[2],0, t[0],t[1],t[2],1];}
+
+// ---------------------------------------------------------------- scene layout (mirrors light-organ.x3d, re-voiced as a real console)
+const FLOOR=-0.63, SP=0.74, WHITE_POS=[0,null,1,null,2,3,null,4,null,5,null,6], BLACK_POS={1:0.93,3:2.07,6:3.9,8:5,10:6.1};
+const MAN=[{y:0,z:1.55},{y:0.62,z:-0.85}];
+const KEYS=[];
+for(let k=0;k<48;k++){
+  const man=Math.floor(k/24), i=k%24, oct=Math.floor(i/12), pc=i%12, black=WHITE_POS[pc]===null;
+  const xu = black ? oct*7+BLACK_POS[pc] : oct*7+WHITE_POS[pc]+0.5;
+  const x=(xu-7)*SP, m=MAN[man];
+  const size= black?[0.42,0.24,1.3]:[0.7,0.22,2.1];
+  const pos = black?[x,m.y+0.15,m.z-0.4]:[x,m.y,m.z];
+  // pipe rank: lower manual → front rank, upper → rear taller rank
+  const rank=man, h = rank===0 ? 3.3*Math.pow(2,-i/24*0.85) : 5.2*Math.pow(2,-i/24*0.85);
+  const pz = rank===0 ? -2.45 : -3.15, pr = rank===0?0.135:0.12, pb=-0.1;
+  KEYS.push({k,man,black,pc,size,pos,pipe:{x,z:pz,r:pr,base:pb,h,tip:[x,pb+h,pz]}});
+}
+const RING={c:[0,8.1,-6.0], r:2.55};
+const ringPos=pc=>{const a=Math.PI/2 - ((pc*7)%12)/12*Math.PI*2; return [RING.c[0]+Math.cos(a)*RING.r, RING.c[1]+Math.sin(a)*RING.r, RING.c[2]];};
+const PENDS=[{x:-6.6,y:9.6,z:-1.4,L:3.0,beats:2},{x:0,y:13.4,z:-6.6,L:2.0,beats:3},{x:6.6,y:9.6,z:-1.4,L:3.0,beats:4}];
+
+// cameras
+const CAMS=[
+  {name:'Console', f:t=>({eye:[Math.sin(t*0.05)*1.8,6.1+Math.sin(t*0.07)*0.3,17.2],tgt:[0,2.5,-2.2]})},
+  {name:'Orbit',   f:t=>({eye:[Math.sin(t*0.12)*17,5.5+Math.sin(t*0.09)*1.5,Math.cos(t*0.12)*17-2],tgt:[0,3.2,-2.5]})},
+  {name:'Low hero',f:t=>({eye:[-6.5+Math.sin(t*0.06)*1.2,0.35,7.2],tgt:[0.5,3.9,-3]})},
+  {name:'Overhead',f:t=>({eye:[0.01,15,4.5],tgt:[0,0,-1.2]})},
+];
+let camT0=0, camCur=null;
+const orbit={yaw:0,pitch:0,dist:1,drag:false,lx:0,ly:0,vy:0,vp:0,idle:0};
+
+// ---------------------------------------------------------------- per-frame audio + energy analysis
+const keyE=new Float32Array(48), keyFill=new Float32Array(48), keyBurst=new Float32Array(48), keyDown=new Float32Array(48), pcE=new Float32Array(12);
+const spectrum=new Float32Array(96); let bass=0, mid=0, treb=0;
+const ripples=[]; // {x,z,t,hue}
+function burst(k, vel, delay){
+  setTimeout(()=>{ keyBurst[k]=Math.min(1.5,keyBurst[k]+vel*1.4); const p=KEYS[k].pipe; ripples.push({x:p.x,z:p.z+0.9,t:vnow(),k}); if(ripples.length>32) ripples.shift(); }, Math.max(0,delay*1000));
+}
+function analyse(t,dt){
+  keyE.fill(0); pcE.fill(0);
+  for(let i=voices.length-1;i>=0;i--){
+    const v=voices[i], e=envAt(v,t)*Math.min(1,v.vel*1.25);
+    if(v.tOff!==null && t-v.tOff>v.R*1.6+.2){ voices.splice(i,1); continue; }
+    if(e>keyE[v.key]) keyE[v.key]=e;
+    const pc=((v.midi%12)+12)%12; pcE[pc]=Math.max(pcE[pc],e);
+  }
+  const held=new Set(); for(const [c,p] of presses) if(p.phys||S.latch) for(const n of p.notes) held.add(foldKey(n));
+  for(let k=0;k<48;k++){
+    keyFill[k]+= (Math.max(0.06,keyE[k])-keyFill[k])*Math.min(1,dt*(keyE[k]>keyFill[k]?18:3.5));
+    keyBurst[k]*=Math.exp(-dt*7);
+    const tgt=held.has(k)||keyE[k]>0.6&&voices.some(v=>v.key===k&&v.held)?1:0;
+    keyDown[k]+=(tgt-keyDown[k])*Math.min(1,dt*(tgt?40:14));
+  }
+  if(A.analyser && A.ctx.state==='running'){
+    A.analyser.getByteFrequencyData(A.freq);
+    const N=A.freq.length, sr=A.ctx.sampleRate;
+    for(let i=0;i<96;i++){ const f0=40*Math.pow(2,i/96*8.6), f1=40*Math.pow(2,(i+1)/96*8.6);
+      let a=Math.floor(f0/sr*2*N), b=Math.max(a+1,Math.floor(f1/sr*2*N)), s=0; for(let j=a;j<b&&j<N;j++) s=Math.max(s,A.freq[j]);
+      const v=Math.max(0,(s/255-0.25)/0.75); spectrum[i]+= (v-spectrum[i])*Math.min(1,dt*(v>spectrum[i]?30:8)); }
+  } else {
+    // silent fallback (e.g. headless): synthesise a spectrum from the envelopes so the halo still breathes
+    for(let i=0;i<96;i++){ let s=0; for(let pc=0;pc<12;pc++) if(pcE[pc]>0){ const pos=((pc*8+i*0.37)%96); s+=pcE[pc]*Math.exp(-Math.pow((i%24)-(pc*2),2)/6)*0.9; }
+      spectrum[i]+=(Math.min(1,s*(0.6+0.4*Math.sin(t*9+i)))-spectrum[i])*Math.min(1,dt*12); }
+  }
+  let b=0,m=0,tr=0; for(let i=0;i<24;i++)b+=spectrum[i]; for(let i=24;i<60;i++)m+=spectrum[i]; for(let i=60;i<96;i++)tr+=spectrum[i];
+  bass=b/24; mid=m/36; treb=tr/36;
+}
+
+// ---------------------------------------------------------------- WGSL
+const WGSL_COMMON=/* wgsl */`
+struct Frame {
+  vp: mat4x4f, ivp: mat4x4f,
+  cam: vec4f,    // shading eye (mirrored in the reflection pass), w = time
+  eye: vec4f,    // real eye, w = refl flag
+  cr: vec4f, cu: vec4f,   // camera right / up
+  p0: vec4f,     // clipY, aspect, bass, mid
+  p1: vec4f,     // treble, beat phase, exposure, energy
+  mood: vec4f,   // average chord colour, intensity
+  scr: vec4f,    // w, h, 1/w, 1/h
+  rip: array<vec4f,32>,   // x, z, start time, key
+  lp: array<vec4f,48>,    // light position, intensity
+  lc: array<vec4f,48>,    // light colour
+};
+@group(0) @binding(0) var<uniform> F: Frame;
+const PI = 3.14159265;
+fn refl() -> bool { return F.eye.w > 0.5; }
+fn mirror(p: vec3f) -> vec3f { if (refl()) { return vec3f(p.x, 2.0*F.p0.x - p.y, p.z); } return p; }
+fn hash11(n: f32) -> f32 { return fract(sin(n*127.1)*43758.5453); }
+fn hash21(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1,311.7)))*43758.5453); }
+fn brdf(N: vec3f, V: vec3f, L: vec3f, diff: vec3f, f0: vec3f, a: f32) -> vec3f {
+  let H = normalize(L+V); let nl = max(dot(N,L),0.0); let nh = max(dot(N,H),0.0); let nv = max(dot(N,V),1e-3); let vh = max(dot(V,H),0.0);
+  let a2 = a*a; let dd = nh*nh*(a2-1.0)+1.0; let D = a2/(PI*dd*dd);
+  let k = a*0.5; let G = 1.0/((nl*(1.0-k)+k)*(nv*(1.0-k)+k));
+  let Fr = f0 + (1.0-f0)*pow(1.0-vh, 5.0);
+  return (diff/PI + D*G*Fr*0.25) * nl;
+}
+fn shade(P: vec3f, N: vec3f, V: vec3f, base: vec3f, rough: f32, metal: f32) -> vec3f {
+  let a = max(rough*rough, 0.015);
+  let f0 = mix(vec3f(0.04), base, metal); let diff = base*(1.0-metal);
+  var c = brdf(N, V, normalize(vec3f(-0.35,0.75,0.55)), diff, f0, a) * vec3f(0.32,0.38,0.62);
+  c += brdf(N, V, normalize(vec3f(0.6,0.25,-0.75)), diff, f0, a) * vec3f(0.5,0.25,0.45)*0.35;
+  for (var i = 0u; i < 48u; i++) {
+    let I = F.lp[i].w; if (I < 0.003) { continue; }
+    let d = F.lp[i].xyz - P; let r2 = dot(d,d);
+    c += brdf(N, V, d*inverseSqrt(r2), diff, f0, a) * F.lc[i].rgb * (I*2.4/(1.0+r2*0.55));
+  }
+  let up = N.y*0.5+0.5;
+  let hemi = mix(vec3f(0.012,0.01,0.02), vec3f(0.035,0.045,0.08) + F.mood.rgb*0.08*F.mood.w, up);
+  let fr = f0 + (1.0-f0)*pow(1.0-max(dot(N,V),0.0),5.0)*(1.0-a);
+  c += hemi*diff + (hemi*2.5 + F.mood.rgb*0.05*F.mood.w)*fr;
+  return c;
+}
+`;
+const WGSL_SKY=WGSL_COMMON+/* wgsl */`
+struct O { @builtin(position) pos: vec4f, @location(0) ndc: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> O { let p = vec2f(f32((i<<1u)&2u), f32(i&2u))*2.0-1.0; var o: O; o.pos = vec4f(p, 0.99999, 1.0); o.ndc = p; return o; }
+@fragment fn fs(v: O) -> @location(0) vec4f {
+  let w = F.ivp * vec4f(v.ndc, 1.0, 1.0); var d = normalize(w.xyz/w.w - F.eye.xyz);
+  if (refl()) { d.y = -d.y; }
+  let t = F.cam.w; let h = max(d.y, -0.2);
+  var c = mix(vec3f(0.03,0.025,0.06), vec3f(0.004,0.005,0.014), smoothstep(-0.05, 0.6, h));
+  c += vec3f(0.06,0.03,0.09)*exp(-abs(h)*9.0);
+  // aurora curtains, tinted by the harmony being played
+  let az = atan2(d.x, -d.z);
+  var au = 0.0;
+  for (var k = 0; k < 3; k++) { let fk = f32(k);
+    let band = sin(az*(3.0+fk*1.7) + t*(0.11+fk*0.05) + sin(az*7.0+t*0.3+fk)*0.6);
+    let y0 = 0.18 + fk*0.07 + band*0.05;
+    au += exp(-pow((h-y0)*14.0, 2.0)) * (0.5+0.5*sin(az*23.0+t*0.7+fk*2.0)) * (0.6-fk*0.15); }
+  let auc = mix(vec3f(0.1,0.6,0.5), F.mood.rgb, clamp(F.mood.w*1.5, 0.0, 0.85));
+  c += auc * au * (0.05 + 0.5*F.p0.z + 0.25*F.mood.w);
+  // stars
+  let sp = vec2f(az*60.0, h*60.0); let cell = floor(sp); let r = hash21(cell);
+  if (r > 0.985 && h > 0.02) { let f = fract(sp)-0.5; let tw = 0.6+0.4*sin(t*2.0+r*80.0);
+    c += vec3f(0.8,0.85,1.0) * smoothstep(0.12, 0.0, length(f)) * tw * (r-0.985)*90.0 * smoothstep(0.02,0.2,h); }
+  return vec4f(c, 1.0);
+}`;
+const WGSL_MESH=WGSL_COMMON+/* wgsl */`
+struct Inst { m: mat4x4f, col: vec4f, emi: vec4f, ex: vec4f };
+@group(1) @binding(0) var<storage, read> I: array<Inst>;
+struct O { @builtin(position) pos: vec4f, @location(0) wp: vec3f, @location(1) n: vec3f, @location(2) lp: vec3f, @location(3) @interpolate(flat) id: u32 };
+@vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @builtin(instance_index) ii: u32) -> O {
+  let m = I[ii].m; let w = (m*vec4f(p,1.0)).xyz;
+  let s2 = vec3f(dot(m[0].xyz,m[0].xyz), dot(m[1].xyz,m[1].xyz), dot(m[2].xyz,m[2].xyz));
+  var o: O; o.wp = w; o.n = normalize(mat3x3f(m[0].xyz, m[1].xyz, m[2].xyz)*(n/s2)); o.lp = p; o.id = ii;
+  o.pos = F.vp*vec4f(mirror(w), 1.0); return o;
+}
+@fragment fn fs(v: O) -> @location(0) vec4f {
+  if (refl() && v.wp.y < F.p0.x - 0.01) { discard; }
+  let it = I[v.id]; let N = normalize(v.n); let V = normalize(F.cam.xyz - v.wp);
+  var c = shade(v.wp, N, V, it.col.rgb, it.col.a, it.emi.a) + it.emi.rgb;
+  if (it.ex.x > 0.5 && it.ex.x < 1.5) { // key: light strip on the nose + glow on the playing surface
+    let nose = smoothstep(0.44, 0.5, v.lp.z) * smoothstep(-0.1, 0.35, v.lp.y);
+    c += F.lc[u32(it.ex.w)].rgb * nose * (0.25 + 4.0*it.ex.y);
+    c += F.lc[u32(it.ex.w)].rgb * it.ex.y * 0.9 * smoothstep(0.3,0.5,v.lp.y);
+  }
+  if (it.ex.x > 1.5) { // brass: bright anisotropic sheen line
+    c += vec3f(1.0,0.75,0.4) * pow(max(0.0, 1.0-abs(dot(N, normalize(V+vec3f(0.0,1.0,0.0))))), 18.0)*0.15;
+  }
+  return vec4f(c, 1.0);
+}
+// glass pipes: additive, fresnel shell + liquid light fill with meniscus and rising bubbles
+@fragment fn fsGlass(v: O) -> @location(0) vec4f {
+  if (refl() && v.wp.y < F.p0.x - 0.01) { discard; }
+  let it = I[v.id]; let N = normalize(v.n); let V = normalize(F.cam.xyz - v.wp);
+  let nv = abs(dot(N,V)); let fr = pow(1.0-nv, 3.0);
+  let h = v.lp.y + 0.5; let fill = it.ex.y; let e = it.ex.z; let col = it.emi.rgb;
+  let t = F.cam.w; let kid = it.ex.w;
+  var c = it.col.rgb * (0.025 + fr*0.55);
+  // reflected point lights as specular streaks on the tube
+  c += F.mood.rgb * fr * 0.25 * F.mood.w;
+  let lit = smoothstep(fill+0.01, fill-0.02, h);
+  let core = pow(nv, 1.5);
+  var bub = 0.0;
+  for (var b = 0; b < 3; b++) { let fb = f32(b);
+    let ph = fract(t*(0.25+0.1*fb) + hash11(kid*7.0+fb));
+    let by = ph*fill; let bx = sin(t*3.0+fb*2.0+kid)*0.25;
+    bub += smoothstep(0.09, 0.0, length(vec2f((v.lp.x-bx)*1.0, (h-by)*6.0))) * lit; }
+  c += col * lit * (0.18 + 2.6*e) * (0.35 + 0.65*core);
+  c += col * exp(-abs(h-fill)*70.0) * (0.5 + 5.0*e) * step(0.02, fill);
+  c += col * bub * (0.6 + 3.0*e) + vec3f(1.0)*bub*e*0.6;
+  c += vec3f(1.0, 0.95, 0.9) * it.ex.z * 0.0;
+  return vec4f(c, 1.0);
+}`;
+const WGSL_FLOOR=WGSL_COMMON+/* wgsl */`
+@group(1) @binding(0) var rt: texture_2d<f32>;
+@group(1) @binding(1) var rs: sampler;
+struct O { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> O {
+  var q = array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
+  let w = vec3f(q[i].x*60.0, F.p0.x, q[i].y*60.0 - 10.0);
+  var o: O; o.wp = w; o.pos = F.vp*vec4f(w,1.0); return o;
+}
+@fragment fn fs(v: O) -> @location(0) vec4f {
+  let P = v.wp; let V = normalize(F.cam.xyz - P); let t = F.cam.w;
+  // audio ripples: rings spawned at each struck pipe
+  var g = vec2f(0.0);
+  for (var i = 0u; i < 32u; i++) {
+    let r = F.rip[i]; let age = t - r.z; if (age < 0.0 || age > 4.0) { continue; }
+    let dv = P.xz - r.xy; let d = length(dv) + 1e-4; let front = age*2.6;
+    let x = d - front;
+    let amp = exp(-x*x*3.0) * exp(-age*1.1) * 0.9;
+    g += (dv/d) * cos(x*10.0) * amp;
+  }
+  // ambient swell from the low end
+  g += vec2f(sin(P.x*2.1+t*0.9)+sin(P.z*3.3-t*1.3), cos(P.z*2.7+t*0.7)+cos(P.x*1.9-t*1.1)) * (0.012 + F.p0.z*0.05);
+  let N = normalize(vec3f(-g.x*0.35, 1.0, -g.y*0.35));
+  let uv0 = v.pos.xy*F.scr.zw;
+  let dist = length(F.cam.xyz - P);
+  let off = N.xz*vec2f(0.06,-0.06)*clamp(6.0/dist, 0.2, 1.0);
+  let blur = 0.0015 + dist*0.00022;
+  var rc = vec3f(0.0);
+  let taps = array<vec2f,7>(vec2f(0,0), vec2f(1,0.3), vec2f(-0.8,0.6), vec2f(0.2,-1), vec2f(-0.4,-0.7), vec2f(0.9,-0.6), vec2f(-1,-0.1));
+  for (var k = 0; k < 7; k++) { rc += textureSampleLevel(rt, rs, uv0 + off + taps[k]*blur*vec2f(1.0,2.2), 0.0).rgb; }
+  rc /= 7.0;
+  let nv = max(dot(N,V),0.0); let fres = 0.06 + 0.94*pow(1.0-nv, 5.0);
+  var c = shade(P, N, V, vec3f(0.012,0.012,0.016), 0.22, 0.0);
+  c += rc * mix(0.3, 1.0, fres);
+  // faint inlaid grid that catches the colour of the harmony
+  let gp = abs(fract(P.xz*0.5)-0.5); let line = smoothstep(0.012, 0.0, min(gp.x,gp.y));
+  c += line * (0.004 + F.mood.rgb*0.03*F.mood.w) * exp(-dist*0.04);
+  let fog = 1.0 - exp(-max(dist-12.0,0.0)*0.045);
+  c = mix(c, vec3f(0.012,0.01,0.025), fog);
+  return vec4f(c, 1.0);
+}`;
+const WGSL_BEAM=WGSL_COMMON+/* wgsl */`
+struct Beam { a: vec4f, c: vec4f };  // a: tip xyz, height ; c: colour, intensity
+@group(1) @binding(0) var<storage, read> B: array<Beam>;
+struct O { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) col: vec4f, @location(2) wy: f32 };
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> O {
+  var q = array<vec2f,6>(vec2f(-1,0),vec2f(1,0),vec2f(1,1),vec2f(-1,0),vec2f(1,1),vec2f(-1,1));
+  let b = B[ii]; let uv = q[vi];
+  let up = vec3f(0,1,0); let toE = F.eye.xyz - mirror(b.a.xyz);
+  let side = normalize(cross(up, toE));
+  let w = 0.16 + 0.22*b.c.w*0.5 + uv.y*0.35*b.c.w;
+  var p = b.a.xyz + vec3f(0.0, uv.y*b.a.w, 0.0);
+  p = mirror(p) + side*uv.x*w;
+  var o: O; o.pos = F.vp*vec4f(p,1.0); o.uv = uv; o.col = b.c; o.wy = p.y; return o;
+}
+@fragment fn fs(v: O) -> @location(0) vec4f {
+  if (v.col.w < 0.002) { discard; }
+  let t = F.cam.w; let x = v.uv.x; let y = v.uv.y;
+  let prof = exp(-x*x*5.0) + exp(-x*x*60.0)*1.6;
+  let n = 0.65 + 0.35*sin(y*22.0 - t*9.0 + v.col.r*20.0) * sin(y*7.0 - t*4.0);
+  let fade = pow(1.0-y, 1.6) * smoothstep(0.0, 0.04, y);
+  return vec4f(v.col.rgb * prof * n * fade * v.col.w * 0.9, 0.0);
+}`;
+const WGSL_SEG2=WGSL_COMMON+/* wgsl */`
+struct Seg { a: vec4f, b: vec4f, c: vec4f };
+@group(1) @binding(0) var<storage, read> G: array<Seg>;
+struct O { @builtin(position) pos: vec4f, @location(0) q: vec3f, @location(1) col: vec4f };
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> O {
+  var corners = array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(1,1),vec2f(0,-1),vec2f(1,1),vec2f(0,1));
+  let s = G[ii]; let a = mirror(s.a.xyz); let b = mirror(s.b.xyz); let w = s.a.w;
+  let d = b - a; let L = length(d);
+  var dir = F.cr.xyz; var side = F.cu.xyz;
+  if (L > 1e-4) { dir = d/L; side = normalize(cross(dir, F.eye.xyz - (a+b)*0.5)); }
+  let c = corners[vi]; let along = mix(-w, L + w, c.x);
+  var o: O; o.pos = F.vp*vec4f(a + dir*along + side*c.y*w, 1.0);
+  o.q = vec3f(along/w, c.y, L/w); o.col = s.c;
+  if (s.c.w < 0.001) { o.pos = vec4f(2.0,2.0,2.0,1.0); }
+  return o;
+}
+@fragment fn fs(v: O) -> @location(0) vec4f {
+  let t = clamp(v.q.x, 0.0, v.q.z); let d = length(vec2f(v.q.x - t, v.q.y));
+  let g = exp(-d*d*3.5)*0.7 + exp(-d*9.0)*0.9;
+  return vec4f(v.col.rgb * g * v.col.w, 0.0);
+}`;
+const WGSL_PART_SIM=/* wgsl */`
+struct P { pos: vec4f, vel: vec4f };     // pos.w = life left, vel.w = max life
+struct Sim { a: vec4f, spawn: array<vec4f,12>, src: array<vec4f,48>, tgt: array<vec4f,12> }; // a: dt, time, count, seed
+@group(0) @binding(0) var<uniform> U: Sim;
+@group(0) @binding(1) var<storage, read_write> Ps: array<P>;
+fn h(n: u32) -> f32 { var x = n*747796405u + 2891336453u; x = ((x >> ((x >> 28u) + 4u)) ^ x)*277803737u; x = (x >> 22u) ^ x; return f32(x)/4294967295.0; }
+fn flow(p: vec3f, t: f32) -> vec3f {
+  return vec3f(sin(p.y*1.3+t*0.7)+cos(p.z*1.7-t*0.4)*0.7,
+               sin(p.z*1.1+t*0.5)*0.5+cos(p.x*1.5+t*0.3)*0.5,
+               sin(p.x*1.2-t*0.6)+cos(p.y*1.4+t*0.8)*0.7);
+}
+@compute @workgroup_size(256) fn main(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x; let n = u32(U.a.z); if (i >= n) { return; }
+  var p = Ps[i]; let k = i % 48u; let dt = U.a.x; let t = U.a.y; let seed = u32(U.a.w);
+  if (p.pos.w <= 0.0) {
+    let sp = U.spawn[k/4u][k%4u];
+    if (h(i*3u + seed) < sp) {
+      let s = U.src[k]; let r1 = h(i*7u+seed*3u); let r2 = h(i*11u+seed*5u); let r3 = h(i*13u+seed*7u);
+      let ang = r1*6.2831; let rad = 0.04 + r2*0.12;
+      let along = r3*r3*s.w;
+      p.pos = vec4f(s.x + cos(ang)*rad, s.y + along, s.z + sin(ang)*rad, 0.0);
+      let ml = 2.4 + h(i*17u+seed)*2.8;
+      p.vel = vec4f(cos(ang)*0.7, 1.8 + r2*2.8, sin(ang)*0.7, ml);
+      p.pos.w = ml;
+    }
+    Ps[i] = p; return;
+  }
+  let age = 1.0 - p.pos.w/p.vel.w;
+  let pc = (k + 0u) % 12u;
+  let tg = U.tgt[pc].xyz;
+  let to = tg - p.pos.xyz; let dist = length(to) + 1e-3;
+  let seek = to/dist * smoothstep(0.08, 0.55, age) * (5.0 + 4.0*U.tgt[pc].w);
+  let swirl = cross(to/dist, vec3f(0.0,0.0,1.0)) * (2.4/(0.4+dist)) * smoothstep(0.2,0.7,age);
+  let f = flow(p.pos.xyz*0.7, t)*1.6 + seek + swirl + vec3f(0.0, 0.35*(1.0-age), 0.0);
+  var vel = p.vel.xyz + f*dt;
+  vel *= exp(-dt*(0.9 + 1.6*smoothstep(0.5,1.0,age)*smoothstep(1.2,0.0,dist)));
+  p.vel = vec4f(vel, p.vel.w);
+  p.pos = vec4f(p.pos.xyz + vel*dt, p.pos.w - dt);
+  Ps[i] = p;
+}`;
+const WGSL_PART_DRAW=WGSL_COMMON+/* wgsl */`
+struct P { pos: vec4f, vel: vec4f };
+@group(1) @binding(0) var<storage, read> Ps: array<P>;
+struct O { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) col: vec4f };
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> O {
+  var q = array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
+  let p = Ps[ii]; var o: O;
+  if (p.pos.w <= 0.0) { o.pos = vec4f(2.0,2.0,2.0,1.0); return o; }
+  let age = 1.0 - p.pos.w/p.vel.w;
+  let wp = mirror(p.pos.xyz); var v = p.vel.xyz; if (refl()) { v.y = -v.y; }
+  let sp = length(v) + 1e-4; let dir = v/sp;
+  let toE = normalize(F.eye.xyz - wp);
+  let side = normalize(cross(dir, toE));
+  let size = 0.022 + 0.02*smoothstep(0.0,0.2,age);
+  let stretch = 1.0 + sp*0.09;
+  let c = q[vi];
+  o.pos = F.vp*vec4f(wp + side*c.x*size + dir*c.y*size*stretch, 1.0);
+  o.uv = c;
+  let k = ii % 48u;
+  let fade = smoothstep(0.0, 0.06, age) * smoothstep(1.0, 0.7, age);
+  let hot = mix(vec3f(1.0,0.95,0.9), F.lc[k].rgb, smoothstep(0.0, 0.35, age));
+  o.col = vec4f(hot, fade*1.35);
+  return o;
+}
+@fragment fn fs(v: O) -> @location(0) vec4f {
+  let d = dot(v.uv, v.uv); if (d > 1.0) { discard; }
+  let g = exp(-d*3.5);
+  return vec4f(v.col.rgb * g * v.col.w, 0.0);
+}`;
+const WGSL_POST=/* wgsl */`
+@group(0) @binding(0) var src: texture_2d<f32>;
+@group(0) @binding(1) var smp: sampler;
+@group(0) @binding(2) var<uniform> U: vec4f;   // x: first pass (threshold), y: threshold, z: upsample radius, w: weight
+struct O { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> O { let p = vec2f(f32((i<<1u)&2u), f32(i&2u)); var o: O; o.pos = vec4f(p*2.0-1.0, 0.0, 1.0); o.uv = vec2f(p.x, 1.0-p.y); return o; }
+fn S(uv: vec2f) -> vec3f { return textureSampleLevel(src, smp, uv, 0.0).rgb; }
+fn luma(c: vec3f) -> f32 { return dot(c, vec3f(0.2126,0.7152,0.0722)); }
+@fragment fn down(v: O) -> @location(0) vec4f {
+  let ts = 1.0/vec2f(textureDimensions(src)); let uv = v.uv;
+  let a = S(uv+ts*vec2f(-2,-2)); let b = S(uv+ts*vec2f(0,-2)); let c = S(uv+ts*vec2f(2,-2));
+  let d = S(uv+ts*vec2f(-2,0));  let e = S(uv);                let f = S(uv+ts*vec2f(2,0));
+  let g = S(uv+ts*vec2f(-2,2));  let h = S(uv+ts*vec2f(0,2));  let i = S(uv+ts*vec2f(2,2));
+  let j = S(uv+ts*vec2f(-1,-1)); let k = S(uv+ts*vec2f(1,-1)); let l = S(uv+ts*vec2f(-1,1)); let m = S(uv+ts*vec2f(1,1));
+  var col: vec3f;
+  if (U.x > 0.5) { // Karis-weighted groups kill fireflies on the first downsample
+    let g0 = (a+b+d+e)*0.25; let g1 = (b+c+e+f)*0.25; let g2 = (d+e+g+h)*0.25; let g3 = (e+f+h+i)*0.25; let g4 = (j+k+l+m)*0.25;
+    let w0 = 1.0/(1.0+luma(g0)); let w1 = 1.0/(1.0+luma(g1)); let w2 = 1.0/(1.0+luma(g2)); let w3 = 1.0/(1.0+luma(g3)); let w4 = 1.0/(1.0+luma(g4));
+    col = (g0*w0*0.125 + g1*w1*0.125 + g2*w2*0.125 + g3*w3*0.125 + g4*w4*0.5) / (w0*0.125+w1*0.125+w2*0.125+w3*0.125+w4*0.5);
+    let br = max(col.r, max(col.g, col.b)); let knee = U.y*0.6;
+    var soft = clamp(br - U.y + knee, 0.0, 2.0*knee); soft = soft*soft/(4.0*knee+1e-4);
+    col *= max(soft, br - U.y)/max(br, 1e-4);
+  } else {
+    col = e*0.125 + (a+c+g+i)*0.03125 + (b+d+f+h)*0.0625 + (j+k+l+m)*0.125;
+  }
+  return vec4f(col, 1.0);
+}
+@fragment fn up(v: O) -> @location(0) vec4f {
+  let ts = U.z/vec2f(textureDimensions(src)); let uv = v.uv;
+  var c = S(uv)*4.0;
+  c += (S(uv+ts*vec2f(-1,0)) + S(uv+ts*vec2f(1,0)) + S(uv+ts*vec2f(0,-1)) + S(uv+ts*vec2f(0,1)))*2.0;
+  c += S(uv+ts*vec2f(-1,-1)) + S(uv+ts*vec2f(1,-1)) + S(uv+ts*vec2f(-1,1)) + S(uv+ts*vec2f(1,1));
+  return vec4f(c/16.0*U.w, 1.0);
+}`;
+const WGSL_COMP=/* wgsl */`
+@group(0) @binding(0) var hdr: texture_2d<f32>;
+@group(0) @binding(1) var blm: texture_2d<f32>;
+@group(0) @binding(2) var smp: sampler;
+@group(0) @binding(3) var<uniform> U: array<vec4f,2>; // [ringUV.xy, rays, bloom] [exposure, time, aberration, grain]
+struct O { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> O { let p = vec2f(f32((i<<1u)&2u), f32(i&2u)); var o: O; o.pos = vec4f(p*2.0-1.0, 0.0, 1.0); o.uv = vec2f(p.x, 1.0-p.y); return o; }
+fn aces(x: vec3f) -> vec3f {
+  let m1 = mat3x3f(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777);
+  let m2 = mat3x3f(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);
+  let v = m1*x; let a = v*(v+0.0245786)-0.000090537; let b = v*(0.983729*v+0.4329510)+0.238081; return clamp(m2*(a/b), vec3f(0.0), vec3f(1.0));
+}
+fn srgb(c: vec3f) -> vec3f { return select(1.055*pow(c, vec3f(1.0/2.4))-0.055, c*12.92, c <= vec3f(0.0031308)); }
+@fragment fn fs(v: O) -> @location(0) vec4f {
+  let uv = v.uv; let ctr = uv - 0.5;
+  var c = textureSampleLevel(hdr, smp, uv, 0.0).rgb;
+  let ab = ctr * U[1].z;
+  let bl = vec3f(textureSampleLevel(blm, smp, uv + ab, 0.0).r, textureSampleLevel(blm, smp, uv, 0.0).g, textureSampleLevel(blm, smp, uv - ab, 0.0).b);
+  c += bl * U[0].w;
+  // light shafts radiating from the chord constellation
+  let rc = U[0].xy; var ray = vec3f(0.0); var duv = (uv - rc) * (0.6/24.0); var p = uv; var wgt = 1.0;
+  for (var i = 0; i < 24; i++) { p -= duv; ray += textureSampleLevel(blm, smp, p, 0.0).rgb * wgt; wgt *= 0.93; }
+  c += ray * U[0].z / 24.0;
+  c *= U[1].x;
+  c = aces(c);
+  let vig = 1.0 - dot(ctr, ctr)*0.9; c *= vig;
+  c = srgb(c);
+  let n = fract(sin(dot(uv*vec2f(1920.0,1080.0) + U[1].y*61.0, vec2f(12.9898,78.233)))*43758.5453);
+  c += (n - 0.5) * U[1].w;
+  return vec4f(c, 1.0);
+}`;
+
+// ---------------------------------------------------------------- geometry
+function meshes(){
+  const P=[],N=[],I=[]; const ranges={};
+  const add=(name,fn)=>{const vb=P.length/3, ib=I.length; fn((p,n)=>{P.push(...p);N.push(...n);return P.length/3-1-vb;}, (...ix)=>I.push(...ix.map(x=>x+vb))); ranges[name]={first:ib,count:I.length-ib};};
+  add('box',(v,t)=>{const f=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,1,0],[0,0,-1]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[0,0,-1],[1,0,0]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]];
+    for(const [n,u,w] of f){const c=(a,b)=>[n[0]*.5+u[0]*a*.5+w[0]*b*.5,n[1]*.5+u[1]*a*.5+w[1]*b*.5,n[2]*.5+u[2]*a*.5+w[2]*b*.5];
+      const i0=v(c(-1,-1),n),i1=v(c(1,-1),n),i2=v(c(1,1),n),i3=v(c(-1,1),n);t(i0,i1,i2,i0,i2,i3);}});
+  add('cyl',(v,t)=>{const S=40;for(let i=0;i<=S;i++){const a=i/S*Math.PI*2,x=Math.cos(a),z=Math.sin(a);v([x*.5,-.5,z*.5],[x,0,z]);v([x*.5,.5,z*.5],[x,0,z]);}
+    for(let i=0;i<S;i++){const a=i*2;t(a,a+1,a+3,a,a+3,a+2);}
+    const ct=v([0,.5,0],[0,1,0]),cb=v([0,-.5,0],[0,-1,0]);const r0=(S+1)*2+2;
+    for(let i=0;i<=S;i++){const a=i/S*Math.PI*2;v([Math.cos(a)*.5,.5,Math.sin(a)*.5],[0,1,0]);v([Math.cos(a)*.5,-.5,Math.sin(a)*.5],[0,-1,0]);}
+    for(let i=0;i<S;i++){t(ct,r0+i*2+2,r0+i*2);t(cb,r0+i*2+1,r0+i*2+3);}});
+  add('sph',(v,t)=>{const R=24,C=36;for(let y=0;y<=R;y++)for(let x=0;x<=C;x++){const th=y/R*Math.PI,ph=x/C*Math.PI*2;const n=[Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)];v(n.map(q=>q*.5),n);}
+    for(let y=0;y<R;y++)for(let x=0;x<C;x++){const a=y*(C+1)+x,b=a+C+1;t(a,b,a+1,b,b+1,a+1);}});
+  const vb=new Float32Array(P.length/3*6);for(let i=0;i<P.length/3;i++){vb.set(P.slice(i*3,i*3+3),i*6);vb.set(N.slice(i*3,i*3+3),i*6+3);}
+  return {vb, ib:new Uint32Array(I), ranges};
+}
+
+// ---------------------------------------------------------------- WebGPU renderer
+const G={};
+const NSEG=512;
+async function initGPU(){
+  if(!navigator.gpu) throw new Error('WebGPU is not available in this browser');
+  const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+  if(!adapter) throw new Error('No WebGPU adapter');
+  const dev=await adapter.requestDevice({requiredLimits:{maxStorageBufferBindingSize:Math.min(adapter.limits.maxStorageBufferBindingSize, 256*1024*1024)}});
+  G.dev=dev; G.adapter=adapter;
+  const info=adapter.info||{}; const soft=/swiftshader|llvmpipe|basic render/i.test((info.vendor||'')+(info.architecture||'')+(info.description||''))||adapter.isFallbackAdapter;
+  G.soft=soft;
+  G.NP = +QS.get('particles') || (soft? 49152 : 262144);
+  G.NP = Math.ceil(G.NP/48)*48;
+  dev.addEventListener('uncapturederror',e=>console.error('GPU',e.error.message));
+  dev.lost.then(i=>{ console.error('lost',i.reason,i.message); $('err').style.display='block'; $('err').textContent='GPU device lost: '+i.message; });
+  const cv=$('gpu'); G.cv=cv; G.ctx=cv.getContext('webgpu'); G.fmt=navigator.gpu.getPreferredCanvasFormat();
+  G.ctx.configure({device:dev, format:G.fmt, alphaMode:'opaque'});
+  $('sRend').textContent='WebGPU'+(info.vendor?' · '+info.vendor:'')+(soft?' (software)':'');
+  $('sPart').textContent=(G.NP/1000).toFixed(0)+'k';
+  // buffers
+  const M=meshes(); G.M=M;
+  const mk=(data,usage)=>{const b=dev.createBuffer({size:(data.byteLength+3)&~3,usage:usage|GPUBufferUsage.COPY_DST});dev.queue.writeBuffer(b,0,data);return b;};
+  G.vb=mk(M.vb,GPUBufferUsage.VERTEX); G.ib=mk(M.ib,GPUBufferUsage.INDEX);
+  G.FRAME_SIZE=(16*2+4*8+32*4+48*4*2)*4;
+  G.frameMain=dev.createBuffer({size:G.FRAME_SIZE,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  G.frameRefl=dev.createBuffer({size:G.FRAME_SIZE,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  G.MAXI=256; G.inst=dev.createBuffer({size:G.MAXI*28*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+  G.beams=dev.createBuffer({size:48*8*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+  G.segs=dev.createBuffer({size:NSEG*12*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+  G.parts=dev.createBuffer({size:G.NP*32,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+  G.simU=dev.createBuffer({size:simF.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  G.compU=dev.createBuffer({size:32,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  G.smp=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'clamp-to-edge',addressModeV:'clamp-to-edge'});
+  // layouts
+  const VF=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT;
+  G.bglFrame=dev.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{type:'uniform'}}]});
+  G.bglStore=dev.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{type:'read-only-storage'}}]});
+  G.bglTex=dev.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.FRAGMENT,texture:{}},{binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:{}}]});
+  G.bgFrameMain=dev.createBindGroup({layout:G.bglFrame,entries:[{binding:0,resource:{buffer:G.frameMain}}]});
+  G.bgFrameRefl=dev.createBindGroup({layout:G.bglFrame,entries:[{binding:0,resource:{buffer:G.frameRefl}}]});
+  const sbg=b=>dev.createBindGroup({layout:G.bglStore,entries:[{binding:0,resource:{buffer:b}}]});
+  G.bgInst=sbg(G.inst); G.bgBeams=sbg(G.beams); G.bgSegs=sbg(G.segs); G.bgParts=sbg(G.parts);
+  // modules
+  const mod=(code,label)=>{const m=dev.createShaderModule({code,label});m.getCompilationInfo().then(ci=>ci.messages.forEach(x=>x.type==='error'&&console.error(label,x.lineNum,x.message)));return m;};
+  const mSky=mod(WGSL_SKY,'sky'), mMesh=mod(WGSL_MESH,'mesh'), mFloor=mod(WGSL_FLOOR,'floor'), mBeam=mod(WGSL_BEAM,'beam'), mSeg=mod(WGSL_SEG2,'seg'),
+        mPS=mod(WGSL_PART_SIM,'psim'), mPD=mod(WGSL_PART_DRAW,'pdraw'), mPost=mod(WGSL_POST,'post'), mComp=mod(WGSL_COMP,'comp');
+  const VBL=[{arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x3'}]}];
+  const ADD={color:{srcFactor:'one',dstFactor:'one',operation:'add'},alpha:{srcFactor:'one',dstFactor:'one',operation:'add'}};
+  const pl=(bgls)=>dev.createPipelineLayout({bindGroupLayouts:bgls});
+  const mkScene=(samples)=>{
+    const P=(module,vs,fs,layout,opts={})=>dev.createRenderPipeline({layout:pl(layout),
+      vertex:{module,entryPoint:vs,buffers:opts.vb?VBL:[]},
+      fragment:{module,entryPoint:fs,targets:[{format:'rgba16float',blend:opts.add?ADD:undefined}]},
+      primitive:{topology:'triangle-list',cullMode:'none'},
+      depthStencil:{format:'depth24plus',depthWriteEnabled:!opts.add&&!opts.noz,depthCompare:opts.sky?'less-equal':'less'},
+      multisample:{count:samples}});
+    return {
+      sky:P(mSky,'vs','fs',[G.bglFrame],{sky:true,noz:true}),
+      mesh:P(mMesh,'vs','fs',[G.bglFrame,G.bglStore],{vb:true}),
+      glass:P(mMesh,'vs','fsGlass',[G.bglFrame,G.bglStore],{vb:true,add:true}),
+      floor:P(mFloor,'vs','fs',[G.bglFrame,G.bglTex]),
+      beam:P(mBeam,'vs','fs',[G.bglFrame,G.bglStore],{add:true}),
+      seg:P(mSeg,'vs','fs',[G.bglFrame,G.bglStore],{add:true}),
+      part:P(mPD,'vs','fs',[G.bglFrame,G.bglStore],{add:true}),
+    };};
+  G.pMain=mkScene(4); G.pRefl=mkScene(1);
+  G.pSim=dev.createComputePipeline({layout:'auto',compute:{module:mPS,entryPoint:'main'}});
+  G.bgSim=dev.createBindGroup({layout:G.pSim.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:G.simU}},{binding:1,resource:{buffer:G.parts}}]});
+  G.pDown=dev.createRenderPipeline({layout:'auto',vertex:{module:mPost,entryPoint:'vs'},fragment:{module:mPost,entryPoint:'down',targets:[{format:'rgba16float'}]}});
+  G.pUp=dev.createRenderPipeline({layout:'auto',vertex:{module:mPost,entryPoint:'vs'},fragment:{module:mPost,entryPoint:'up',targets:[{format:'rgba16float',blend:ADD}]}});
+  G.pComp=dev.createRenderPipeline({layout:'auto',vertex:{module:mComp,entryPoint:'vs'},fragment:{module:mComp,entryPoint:'fs',targets:[{format:G.fmt}]}});
+  G.postU=[...Array(12)].map(()=>dev.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}));
+  G.size=[0,0];
+  G.fixedScale=QS.get('scale'); G.rs=G.fixedScale?+G.fixedScale:(soft?0.6:1);
+}
+function resizeGPU(){
+  const dpr=Math.min(devicePixelRatio||1, 1.75)*G.rs;
+  const w=Math.max(2,Math.floor(innerWidth*dpr)), h=Math.max(2,Math.floor(innerHeight*dpr));
+  if(w===G.size[0]&&h===G.size[1]) return;
+  G.size=[w,h]; G.cv.width=w; G.cv.height=h;
+  const dev=G.dev, T=(w,h,f,u,s=1)=>dev.createTexture({size:[w,h],format:f,usage:u,sampleCount:s});
+  const RA=GPUTextureUsage.RENDER_ATTACHMENT, TB=GPUTextureUsage.TEXTURE_BINDING;
+  ['msaa','depth','hdr','rcol','rdep',...(G.bloom||[])].forEach(k=>{ if(typeof k==='string'){G[k]?.destroy();} else k.destroy(); });
+  G.msaa=T(w,h,'rgba16float',RA,4); G.depth=T(w,h,'depth24plus',RA,4); G.hdr=T(w,h,'rgba16float',RA|TB);
+  const rw=Math.max(2,w>>1), rh=Math.max(2,h>>1); G.rcol=T(rw,rh,'rgba16float',RA|TB); G.rdep=T(rw,rh,'depth24plus',RA);
+  G.bloom=[]; let bw=w, bh=h; for(let i=0;i<6;i++){ bw=Math.max(1,bw>>1); bh=Math.max(1,bh>>1); G.bloom.push(T(bw,bh,'rgba16float',RA|TB)); }
+  G.bgRefl=dev.createBindGroup({layout:G.bglTex,entries:[{binding:0,resource:G.rcol.createView()},{binding:1,resource:G.smp}]});
+  const pbg=(pipe,tex,ub)=>dev.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:tex.createView()},{binding:1,resource:G.smp},{binding:2,resource:{buffer:ub}}]});
+  G.bgDown=[pbg(G.pDown,G.hdr,G.postU[0])]; for(let i=1;i<6;i++) G.bgDown.push(pbg(G.pDown,G.bloom[i-1],G.postU[i]));
+  G.bgUp=[]; for(let i=0;i<5;i++) G.bgUp.push(pbg(G.pUp,G.bloom[i+1],G.postU[6+i]));
+  G.bgComp=dev.createBindGroup({layout:G.pComp.getBindGroupLayout(0),entries:[{binding:0,resource:G.hdr.createView()},{binding:1,resource:G.bloom[0].createView()},{binding:2,resource:G.smp},{binding:3,resource:{buffer:G.compU}}]});
+}
+
+// per-frame CPU → GPU data
+const instF=new Float32Array(256*28);
+let nInst=0;
+function pushInst(m,col,rough,emi,metal,ex){const o=nInst*28;instF.set(m,o);instF[o+16]=col[0];instF[o+17]=col[1];instF[o+18]=col[2];instF[o+19]=rough;instF[o+20]=emi[0];instF[o+21]=emi[1];instF[o+22]=emi[2];instF[o+23]=metal;instF[o+24]=ex[0];instF[o+25]=ex[1];instF[o+26]=ex[2];instF[o+27]=ex[3];nInst++;}
+const BRASS=[1.0,0.74,0.38], LACQ=[0.012,0.012,0.016];
+function buildInstances(t){
+  nInst=0;
+  // ---- boxes
+  for(const K of KEYS){
+    const kc=KEYCOL[K.k], e=keyE[K.k], dn=keyDown[K.k];
+    const p=[K.pos[0], K.pos[1]-dn*0.09, K.pos[2]+(K.black?0:0)];
+    const tilt=0; const m=trs(p,tilt,K.size);
+    // slight pitch rotation (key pivots at its back) emulated by sinking the nose more than the back
+    const col=K.black?[0.02,0.02,0.024]:[0.86,0.84,0.79];
+    const emi=V3.mul(kc, e*(K.black?0.5:0.22)+keyBurst[K.k]*0.3);
+    pushInst(m,col,K.black?0.2:0.34,emi,0,[1,e,0,K.k]);
+  }
+  const box=(p,s,col,rough,metal,kind=0,emi=[0,0,0])=>pushInst(trs(p,0,s),col,rough,emi,metal,[kind,0,0,0]);
+  box([0,-0.375,1.45],[10.9,0.51,2.55],LACQ,0.16,0);           // lower case
+  box([0,-0.065,-0.95],[10.9,1.13,2.25],LACQ,0.16,0);          // upper case
+  box([0,-0.105,0.21],[10.9,0.04,0.06],BRASS,0.28,1,2);        // brass trims
+  box([0,0.505,-2.06],[10.9,0.04,0.06],BRASS,0.28,1,2);
+  box([0,-0.105,2.735],[10.9,0.04,0.04],BRASS,0.28,1,2);
+  for(const s of [-1,1]){ box([s*5.65,0.1,0.4],[0.36,1.45,5.3],LACQ,0.14,0); box([s*5.65,0.84,0.4],[0.4,0.04,5.34],BRASS,0.3,1,2); }
+  box([0,-0.365,-2.85],[11.6,0.53,1.9],LACQ,0.2,0);            // pipe plinth
+  box([0,-0.09,-1.92],[11.6,0.03,0.04],BRASS,0.3,1,2);
+  // pendulums (the x3d's three metronomes) — swing in time with the tempo
+  const beatPh = (A.ctx&&A.ctx.state==='running'?A.ctx.currentTime:t)*S.tempo/60;
+  PENDS.forEach((P,i)=>{const ang=0.5*Math.sin(beatPh*Math.PI/P.beats);
+    const piv=[P.x,P.y,P.z];
+    const mid=[piv[0]+Math.sin(ang)*P.L*0.5, piv[1]-Math.cos(ang)*P.L*0.5, piv[2]];
+    pushInst(trs(mid,ang,[0.045,P.L,0.045]),BRASS,0.25,[0,0,0],1,[2,0,0,0]);
+    P.bob=[piv[0]+Math.sin(ang)*P.L, piv[1]-Math.cos(ang)*P.L, piv[2]]; P.piv=piv; });
+  const nBox=nInst;
+  // ---- cylinders: brass collars
+  for(const K of KEYS){ const p=K.pipe; pushInst(trs([p.x,p.base+0.16,p.z],0,[p.r*2.5,0.32,p.r*2.5]),BRASS,0.32,[0,0,0],1,[2,0,0,0]); }
+  const nCyl=nInst-nBox;
+  // ---- spheres: pendulum bobs (mirror chrome)
+  for(const P of PENDS) pushInst(trs(P.bob,0,[0.46,0.46,0.46]),[0.95,0.93,0.9],0.08,V3.mul(G_mood,0.02),1,[0,0,0,0]);
+  const nSph=nInst-nBox-nCyl;
+  // ---- glass pipes
+  const g0=nInst;
+  for(const K of KEYS){ const p=K.pipe; pushInst(trs([p.x,p.base+0.32+(p.h-0.32)/2,p.z],0,[p.r*2,p.h-0.32,p.r*2]),[0.55,0.65,0.8],0,KEYCOL[K.k],0,[3,keyFill[K.k],keyE[K.k]+keyBurst[K.k]*0.5,K.k]); }
+  return {nBox,nCyl,nSph,g0,nGlass:48};
+}
+let G_mood=[0,0,0], G_moodI=0;
+const beamF=new Float32Array(48*8), segF=new Float32Array(NSEG*12); let nSeg=0;
+function seg(a,b,w,c,i){ if(nSeg>=NSEG) return; const o=nSeg*12; segF[o]=a[0];segF[o+1]=a[1];segF[o+2]=a[2];segF[o+3]=w;segF[o+4]=b[0];segF[o+5]=b[1];segF[o+6]=b[2];segF[o+8]=c[0];segF[o+9]=c[1];segF[o+10]=c[2];segF[o+11]=i; nSeg++; }
+function buildFx(t){
+  for(const K of KEYS){ const o=K.k*8, p=K.pipe, e=keyE[K.k]+keyBurst[K.k]*0.6;
+    beamF[o]=p.tip[0];beamF[o+1]=p.tip[1];beamF[o+2]=p.tip[2];beamF[o+3]=1.2+e*6.5;
+    const c=KEYCOL[K.k]; beamF[o+4]=c[0];beamF[o+5]=c[1];beamF[o+6]=c[2];beamF[o+7]=e; }
+  nSeg=0;
+  // constellation ring
+  const R=RING, N=96, gold=[1.0,0.78,0.45];
+  for(let i=0;i<N;i++){ const a0=i/N*Math.PI*2, a1=(i+1)/N*Math.PI*2;
+    seg([R.c[0]+Math.cos(a0)*R.r,R.c[1]+Math.sin(a0)*R.r,R.c[2]],[R.c[0]+Math.cos(a1)*R.r,R.c[1]+Math.sin(a1)*R.r,R.c[2]],0.035,V3.lerp(gold,G_mood,G_moodI*0.6),0.32+0.4*bass); }
+  // spectrum halo
+  for(let i=0;i<96;i++){ const a=Math.PI/2-i/96*Math.PI*2, v=spectrum[i]; const r0=R.r+0.32, r1=r0+0.05+v*1.6;
+    const c=hsl2rgb((i/96+t*0.02)%1,0.85,0.6);
+    seg([R.c[0]+Math.cos(a)*r0,R.c[1]+Math.sin(a)*r0,R.c[2]],[R.c[0]+Math.cos(a)*r1,R.c[1]+Math.sin(a)*r1,R.c[2]],0.035,c,0.12+v*1.3); }
+  // inner tick ring of 12 fifths
+  const act=[]; for(let pc=0;pc<12;pc++){ const p=ringPos(pc), e=pcE[pc], c=hsl2rgb(pcHue(pc)+0.02,0.92,0.6);
+    seg(p,p,0.11+e*0.28,c,0.5+e*3.2);
+    if(e>0.04) { act.push(pc); seg(p,p,0.55+e*0.6,c,e*0.55); } }
+  // chord polygon: every pair of sounding pitch classes is joined
+  for(let i=0;i<act.length;i++) for(let j=i+1;j<act.length;j++){ const a=act[i], b=act[j], e=Math.min(pcE[a],pcE[b]);
+    const ca=hsl2rgb(pcHue(a)+0.02,0.9,0.6), cb=hsl2rgb(pcHue(b)+0.02,0.9,0.6);
+    seg(ringPos(a),ringPos(b),0.06+e*0.05,V3.lerp(ca,cb,0.5),e*1.8); }
+  // pendulum threads of light to the bobs
+  for(const P of PENDS) if(P.piv){ seg([P.piv[0],P.piv[1]+3,P.piv[2]],P.piv,0.02,[1,0.85,0.6],0.4); }
+  // per-key sparks: flash halos on the key noses
+  for(const K of KEYS){ const b=keyBurst[K.k]; if(b>0.05){ const p=[K.pos[0],K.pos[1]+0.15,K.pos[2]+(K.black?0.65:1.05)]; seg(p,p,0.25+b*0.4,KEYCOL[K.k],b*0.9); } }
+}
+const frameF=new Float32Array(16*2+4*8+32*4+48*4*2);
+function fillFrame(vp,ivp,camShade,eye,isRefl,cr,cu,t,aspect,exposure){
+  const F=frameF; F.set(vp,0); F.set(ivp,16);
+  F[32]=camShade[0];F[33]=camShade[1];F[34]=camShade[2];F[35]=t;
+  F[36]=eye[0];F[37]=eye[1];F[38]=eye[2];F[39]=isRefl?1:0;
+  F[40]=cr[0];F[41]=cr[1];F[42]=cr[2];F[44]=cu[0];F[45]=cu[1];F[46]=cu[2];
+  F[48]=FLOOR;F[49]=aspect;F[50]=bass;F[51]=mid;
+  F[52]=treb;F[53]=0;F[54]=exposure;F[55]=G_moodI;
+  F[56]=G_mood[0];F[57]=G_mood[1];F[58]=G_mood[2];F[59]=G_moodI;
+  F[60]=G.size[0];F[61]=G.size[1];F[62]=1/G.size[0];F[63]=1/G.size[1];
+  for(let i=0;i<32;i++){ const r=ripples[i]; const o=64+i*4; if(r){F[o]=r.x;F[o+1]=r.z;F[o+2]=r.t-T0;F[o+3]=r.k;} else {F[o]=0;F[o+1]=0;F[o+2]=-100;F[o+3]=0;} }
+  for(let k=0;k<48;k++){ const K=KEYS[k], p=K.pipe, o=192+k*4, e=keyE[k]+keyBurst[k]*0.5;
+    F[o]=p.x;F[o+1]=p.base+p.h*0.55;F[o+2]=p.z+0.35;F[o+3]=e;
+    const c=KEYCOL[k], o2=384+k*4; F[o2]=c[0];F[o2+1]=c[1];F[o2+2]=c[2];F[o2+3]=0; }
+  return F;
+}
+const simF=new Float32Array(4+48+48*4/4*4+48);
+const T0=performance.now()/1000;
+let frameNo=0;
+function renderGPU(t,dt){
+  resizeGPU();
+  const dev=G.dev, [W,H]=G.size, aspect=W/H, tt=t-T0;
+  // camera
+  const base=CAMS[S.cam].f(tt);
+  if(!camCur) camCur={eye:base.eye.slice(),tgt:base.tgt.slice()};
+  const k=1-Math.exp(-dt*2.2); camCur.eye=V3.lerp(camCur.eye,base.eye,k); camCur.tgt=V3.lerp(camCur.tgt,base.tgt,k);
+  if(!orbit.drag){ orbit.yaw*=Math.exp(-dt*0.25); orbit.pitch*=Math.exp(-dt*0.25); }
+  let off=V3.sub(camCur.eye,camCur.tgt); const r=Math.hypot(...off)*orbit.dist;
+  let yaw=Math.atan2(off[0],off[2])+orbit.yaw, pit=Math.asin(off[1]/Math.hypot(...off))+orbit.pitch; pit=Math.max(-0.02,Math.min(1.45,pit));
+  const shake=G_moodI*0.0;
+  const eye=[camCur.tgt[0]+Math.sin(yaw)*Math.cos(pit)*r, Math.max(FLOOR+0.15,camCur.tgt[1]+Math.sin(pit)*r), camCur.tgt[2]+Math.cos(yaw)*Math.cos(pit)*r];
+  const view=lookAt(eye,camCur.tgt,[0,1,0]); const projM=persp(52*Math.PI/180,aspect,0.1,200);
+  const vp=mmul(projM,view), ivp=minv(vp);
+  G.vp=vp; G.eye=eye;
+  const cr=[view[0],view[4],view[8]], cu=[view[1],view[5],view[9]];
+  // mood = energy-weighted average colour of what is sounding
+  let mc=[0,0,0], mw=0; for(let pc=0;pc<12;pc++){ if(pcE[pc]>0){ const c=hsl2rgb(pcHue(pc)+0.02,0.9,0.55); mc=V3.add(mc,V3.mul(c,pcE[pc])); mw+=pcE[pc]; } }
+  const tm = mw>0?V3.mul(mc,1/mw):G_mood; G_mood=V3.lerp(G_mood,tm,1-Math.exp(-dt*3)); G_moodI+= (Math.min(1,mw*0.5)-G_moodI)*(1-Math.exp(-dt*4));
+  const exposure=1.05;
+  const ii=buildInstances(tt); buildFx(tt);
+  dev.queue.writeBuffer(G.inst,0,instF,0,nInst*28);
+  dev.queue.writeBuffer(G.beams,0,beamF);
+  for(let i=nSeg;i<NSEG;i++) segF[i*12+11]=0;
+  dev.queue.writeBuffer(G.segs,0,segF);
+  dev.queue.writeBuffer(G.frameMain,0,fillFrame(vp,ivp,eye,eye,false,cr,cu,tt,aspect,exposure));
+  dev.queue.writeBuffer(G.frameRefl,0,fillFrame(vp,ivp,[eye[0],2*FLOOR-eye[1],eye[2]],eye,true,cr,cu,tt,aspect,exposure));
+  // particle sim uniforms
+  simF[0]=Math.min(dt,1/30);simF[1]=tt;simF[2]=G.NP;simF[3]=(frameNo*9781)%100000;
+  for(let k=0;k<48;k++){ const e=keyE[k]; simF[4+k]=Math.min(1,e*0.02+keyBurst[k]*0.08*(dt*60)); }
+  for(let k=0;k<48;k++){ const o=52+k*4,p=KEYS[k].pipe; simF[o]=p.tip[0];simF[o+1]=p.tip[1];simF[o+2]=p.tip[2];simF[o+3]=0.4+keyE[k]*4.5; }
+  for(let pc=0;pc<12;pc++){ const o=244+pc*4, p=ringPos(pc); simF[o]=p[0];simF[o+1]=p[1];simF[o+2]=p[2];simF[o+3]=pcE[pc]; }
+  dev.queue.writeBuffer(G.simU,0,simF);
+  // composite uniforms: ring centre in uv for the light shafts
+  const rp=proj(vp,RING.c); const compF=new Float32Array([rp[0]*0.5+0.5, 0.5-rp[1]*0.5, 0.35+G_moodI*0.9, 0.85*S.bloom*1.6, exposure, tt%100, 0.004+bass*0.006, 0.035]);
+  dev.queue.writeBuffer(G.compU,0,compF);
+  dev.queue.writeBuffer(G.postU[0],0,new Float32Array([1,1.0,1,1]));
+  for(let i=1;i<6;i++) dev.queue.writeBuffer(G.postU[i],0,new Float32Array([0,0,1,1]));
+  for(let i=0;i<5;i++) dev.queue.writeBuffer(G.postU[6+i],0,new Float32Array([0,0,1.0,i===0?0.9:0.85]));
+
+  const enc=dev.createCommandEncoder();
+  if(!SKIP.includes('sim')){ const cp=enc.beginComputePass(); cp.setPipeline(G.pSim); cp.setBindGroup(0,G.bgSim); cp.dispatchWorkgroups(Math.ceil(G.NP/256)); cp.end(); }
+  const R=G.M.ranges;
+  const drawScene=(pass,P,bgF,withFloor)=>{
+    pass.setBindGroup(0,bgF);
+    if(!SKIP.includes('sky')){pass.setPipeline(P.sky); pass.draw(3);}
+    if(!SKIP.includes('mesh')){ pass.setPipeline(P.mesh); pass.setBindGroup(1,G.bgInst); pass.setVertexBuffer(0,G.vb); pass.setIndexBuffer(G.ib,'uint32');
+    pass.drawIndexed(R.box.count,ii.nBox,R.box.first,0,0);
+    pass.drawIndexed(R.cyl.count,ii.nCyl,R.cyl.first,0,ii.nBox);
+    pass.drawIndexed(R.sph.count,ii.nSph,R.sph.first,0,ii.nBox+ii.nCyl);}
+    pass.setVertexBuffer(0,G.vb); pass.setIndexBuffer(G.ib,'uint32');
+    if(withFloor&&!SKIP.includes('floor')){ pass.setPipeline(P.floor); pass.setBindGroup(1,G.bgRefl); pass.draw(6); }
+    if(!SKIP.includes('glass')){pass.setPipeline(P.glass); pass.setBindGroup(1,G.bgInst); pass.drawIndexed(R.cyl.count,ii.nGlass,R.cyl.first,0,ii.g0);}
+    if(!SKIP.includes('beam')){pass.setPipeline(P.beam); pass.setBindGroup(1,G.bgBeams); pass.draw(6,48);}
+    if(!SKIP.includes('seg')){pass.setPipeline(P.seg); pass.setBindGroup(1,G.bgSegs); pass.draw(6,nSeg);}
+    if(!SKIP.includes('part')){pass.setPipeline(P.part); pass.setBindGroup(1,G.bgParts); pass.draw(6,G.NP);}
+  };
+  { const p=enc.beginRenderPass({colorAttachments:[{view:G.rcol.createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:G.rdep.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}});
+    drawScene(p,G.pRefl,G.bgFrameRefl,false); p.end(); }
+  { const p=enc.beginRenderPass({colorAttachments:[{view:G.msaa.createView(),resolveTarget:G.hdr.createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'discard'}],depthStencilAttachment:{view:G.depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}});
+    drawScene(p,G.pMain,G.bgFrameMain,true); p.end(); }
+  // bloom: 6 downsamples, 5 additive tent upsamples
+  for(let i=0;i<6;i++){ const p=enc.beginRenderPass({colorAttachments:[{view:G.bloom[i].createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}]}); p.setPipeline(G.pDown); p.setBindGroup(0,G.bgDown[i]); p.draw(3); p.end(); }
+  for(let i=4;i>=0;i--){ const p=enc.beginRenderPass({colorAttachments:[{view:G.bloom[i].createView(),loadOp:'load',storeOp:'store'}]}); p.setPipeline(G.pUp); p.setBindGroup(0,G.bgUp[i]); p.draw(3); p.end(); }
+  { const p=enc.beginRenderPass({colorAttachments:[{view:G.ctx.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}]}); p.setPipeline(G.pComp); p.setBindGroup(0,G.bgComp); p.draw(3); p.end(); }
+  dev.queue.submit([enc.finish()]);
+  frameNo++;
+}
+
+// ---------------------------------------------------------------- Canvas2D fallback (no WebGPU)
+const C2={};
+function render2D(t,dt){
+  const cv=$('c2d'); if(!C2.ctx){ cv.style.display='block'; $('gpu').style.display='none'; C2.ctx=cv.getContext('2d'); }
+  const dpr=Math.min(2,devicePixelRatio||1), W=innerWidth*dpr, H=innerHeight*dpr; if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const g=C2.ctx; g.globalCompositeOperation='source-over';
+  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#05060f'); bg.addColorStop(1,'#0b0816'); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='lighter';
+  const kw=W*0.8/48, x0=W*0.1, by=H*0.72;
+  for(let k=0;k<48;k++){ const e=keyE[k]+keyBurst[k]*0.4, c=KEYCOL[k].map(v=>Math.round(v*255)).join(','); const x=x0+k*kw+kw/2, h=(0.08+e*0.5)*H;
+    const gr=g.createLinearGradient(0,by-h,0,by); gr.addColorStop(0,`rgba(${c},0)`); gr.addColorStop(1,`rgba(${c},${0.15+e*0.8})`); g.fillStyle=gr; g.fillRect(x-kw*0.35,by-h,kw*0.7,h);
+    g.fillStyle=`rgba(${c},${0.2+e})`; g.fillRect(x-kw*0.45,by+8,kw*0.9,KEYS[k].black?H*0.05:H*0.08); }
+  const cx=W/2, cy=H*0.32, R=Math.min(W,H)*0.16;
+  const act=[]; for(let pc=0;pc<12;pc++){ const a=Math.PI/2-((pc*7)%12)/12*Math.PI*2, x=cx+Math.cos(a)*R, y=cy-Math.sin(a)*R, e=pcE[pc]; const c=hsl2rgb(pcHue(pc)+0.02,0.9,0.6).map(v=>Math.round(v*255)).join(',');
+    g.fillStyle=`rgba(${c},${0.25+e})`; g.beginPath(); g.arc(x,y,6+e*18,0,7); g.fill(); if(e>0.04) act.push([x,y,c,e]); }
+  g.lineWidth=2*dpr; for(let i=0;i<act.length;i++) for(let j=i+1;j<act.length;j++){ g.strokeStyle=`rgba(${act[i][2]},${Math.min(act[i][3],act[j][3])})`; g.beginPath(); g.moveTo(act[i][0],act[i][1]); g.lineTo(act[j][0],act[j][1]); g.stroke(); }
+}
+
+// ---------------------------------------------------------------- picking (click the 3D keys, like the x3d TouchSensors)
+function pickKey(cx,cy){
+  if(!G.vp) return -1;
+  const x=cx/innerWidth*2-1, y=1-cy/innerHeight*2; const iv=minv(G.vp);
+  const un=(z)=>{const p=[x,y,z,1];const o=[0,0,0,0];for(let r=0;r<4;r++)o[r]=iv[r]*p[0]+iv[4+r]*p[1]+iv[8+r]*p[2]+iv[12+r]*p[3];return [o[0]/o[3],o[1]/o[3],o[2]/o[3]];};
+  const a=un(0), b=un(1), d=V3.sub(b,a);
+  let best=-1, bt=1e9;
+  for(const K of KEYS){ const mn=K.pos.map((v,i)=>v-K.size[i]/2), mx=K.pos.map((v,i)=>v+K.size[i]/2);
+    let t0=0,t1=1e9,ok=true; for(let i=0;i<3;i++){ if(Math.abs(d[i])<1e-9){ if(a[i]<mn[i]||a[i]>mx[i]) ok=false; continue;}
+      let u=(mn[i]-a[i])/d[i], v=(mx[i]-a[i])/d[i]; if(u>v)[u,v]=[v,u]; t0=Math.max(t0,u); t1=Math.min(t1,v); }
+    if(ok&&t0<=t1&&t0<bt){ // black keys sit on top: prefer them when hit
+      bt=t0-(K.black?1e-3:0); best=K.k; } }
+  return best;
+}
+let ptrKey=null;
+function onDown(e){
+  start();
+  const k=pickKey(e.clientX,e.clientY);
+  if(k>=0){ ptrKey='ptr'+e.pointerId; pressNote(ptrKey,48+k,0.85); e.target.setPointerCapture(e.pointerId); return; }
+  orbit.drag=true; orbit.lx=e.clientX; orbit.ly=e.clientY; e.target.setPointerCapture(e.pointerId);
+}
+function onMove(e){ if(!orbit.drag) return; orbit.yaw-= (e.clientX-orbit.lx)*0.005; orbit.pitch+=(e.clientY-orbit.ly)*0.004; orbit.lx=e.clientX; orbit.ly=e.clientY; }
+function onUp(e){ if(ptrKey){ releaseNote(ptrKey); ptrKey=null; } orbit.drag=false; }
+for(const id of ['gpu','c2d']){ const c=$(id); c.addEventListener('pointerdown',onDown); c.addEventListener('pointermove',onMove); c.addEventListener('pointerup',onUp); c.addEventListener('pointercancel',onUp);
+  c.addEventListener('wheel',e=>{e.preventDefault(); orbit.dist=Math.max(0.45,Math.min(1.8,orbit.dist*Math.exp(e.deltaY*0.001)));},{passive:false}); }
+$('gate').addEventListener('pointerdown',()=>start());
+
+// ---------------------------------------------------------------- HUD per frame
+let hintGone=false, lastChord='', fpsAcc=0, fpsN=0, fpsT=0;
+function hudFrame(t,dt){
+  // chord readout from everything sounding with meaningful energy
+  const sounding=[]; for(const v of voices){ if((v.held||v.sus)&&t>=v.tOn) sounding.push(v.midi); }
+  for(const p of presses.values()) if((p.phys||S.latch)&&!S.arp) sounding.push(...p.notes); if(S.arp) for(const x of arpPool) sounding.push(x.n);
+  const key=[...new Set(sounding)].sort((a,b)=>a-b).join(',');
+  if(key!==lastChord){ lastChord=key; const ch=nameChord([...new Set(sounding)]);
+    const el=$('chordName');
+    if(ch){ el.textContent=ch.name; el.classList.remove('idle'); const c=hsl2rgb(pcHue(ch.root)+0.02,0.9,0.72).map(v=>Math.round(v*255)).join(','); el.style.color=`rgb(${c})`;
+      $('chordRoman').textContent=ch.sub||roman(ch); $('chordNotes').textContent=[...new Set(sounding)].sort((a,b)=>a-b).map(m=>nn(m%12)+(Math.floor(m/12)-1)).join('  '); }
+    else if(!voices.length){ el.textContent='·'; el.classList.add('idle'); el.style.color=''; $('chordRoman').textContent=''; $('chordNotes').textContent=''; } }
+  // chord name sits in the middle of the constellation
+  if(G.vp){ const c=proj(G.vp,RING.c); if(c[2]>0){ const el=$('chord'); el.style.left=((c[0]*0.5+0.5)*innerWidth)+'px'; el.style.top=((0.5-c[1]*0.5)*innerHeight)+'px'; } }
+  if(!hintGone && voiceSeq>24){ hintGone=true; $('hint').style.opacity=0; setTimeout(()=>$('hint').style.display='none',1300); }
+  // ring labels follow the 3D constellation
+  if(G.vp){ for(let pc=0;pc<12;pc++){ const p=ringPos(pc); const dir=V3.norm(V3.sub(p,RING.c)); const q=proj(G.vp,V3.add(p,V3.mul(dir,0.5))); const el=$('lbl'+pc);
+      if(q[2]<=0){el.style.display='none';continue;} el.style.display=''; el.style.left=((q[0]*0.5+0.5)*innerWidth)+'px'; el.style.top=((0.5-q[1]*0.5)*innerHeight)+'px';
+      el.textContent=nn(pc); el.classList.toggle('on',pcE[pc]>0.08); } }
+  fpsAcc+=dt; fpsN++; if(t-fpsT>0.5){ $('sFps').textContent=(fpsN/fpsAcc).toFixed(0); $('sVoices').textContent=voices.length; fpsAcc=0; fpsN=0; fpsT=t; }
+}
+
+// ---------------------------------------------------------------- dynamic resolution: hold the frame rate on slow GPUs
+let dtAvg=1/60, adaptT=0;
+function adapt(dt){
+  if(G.fixedScale) return;
+  dtAvg+=(dt-dtAvg)*0.08; adaptT+=dt; if(adaptT<1.2) return; adaptT=0;
+  const old=G.rs;
+  if(dtAvg>1/38) G.rs=Math.max(0.45,G.rs-0.1); else if(dtAvg<1/56) G.rs=Math.min(1,G.rs+0.05);
+  if(old!==G.rs) $('sRes').textContent=Math.round(G.rs*100)+'%';
+}
+// ---------------------------------------------------------------- main loop
+let last=vnow(), useGPU=false;
+function loop(){
+  const t=vnow(), dt=Math.min(0.1,Math.max(1e-4,t-last)); last=t;
+  analyse(t,dt);
+  if(useGPU){ adapt(dt); renderGPU(t,dt); } else render2D(t,dt);
+  hudFrame(t,dt);
+  requestAnimationFrame(loop);
+}
+buildUi(); syncUi();
+window.organ={S,pressNote,releaseNote,runDemo,voices,presses,chordFor,nameChord,keyE};
+(async()=>{
+  try{ await initGPU(); useGPU=true; }
+  catch(err){ console.warn(err); $('sRend').textContent='Canvas2D fallback'; $('sPart').textContent='—'; $('err').style.display='block'; $('err').innerHTML='<b>WebGPU is not available here</b>, so the light show runs in a simplified 2D mode. The instrument itself is fully playable. Try a recent Chrome, Edge or Safari for the full stage.'; setTimeout(()=>$('err').style.display='none',6000); }
+  if(QS.get('cam')) S.cam=+QS.get('cam')%CAMS.length;
+  if(QS.get('demo')){ start(); setTimeout(runDemo, 300); }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body></html>

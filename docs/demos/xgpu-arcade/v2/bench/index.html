@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06080f">
+<title>x3d.wgpu A/B bench · what each feature costs on your GPU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06080f;--card:#0d1120;--ink:#e8eefc;--mut:#8b96b3;--dim:#5d6886;--line:rgba(150,175,255,.14);--a:#338ced;--b:#e76624;--good:#2fcf6a;--bad:#ff6d7e;--same:#8b96b3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+a{color:#7cc4ff}
+#app{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+header{grid-column:1/-1;display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+h1{margin:0;font:700 22px Inter}.sub{color:var(--mut);margin:4px 0 0;max-width:820px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+#stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:rgba(5,8,16,.75);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font:500 12px 'JetBrains Mono';color:var(--mut)}
+.chip em{font-style:normal;color:var(--ink)}
+#side{font:600 44px Inter;position:absolute;right:14px;top:6px;opacity:.9}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}
+.ctl label{display:inline-flex;gap:6px;align-items:center}
+select,input[type=number]{background:#0c1222;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;width:auto}
+input[type=number]{width:64px}
+.btn{min-height:38px;padding:0 16px;border-radius:10px;border:0;font:600 14px Inter;cursor:pointer;background:linear-gradient(180deg,#a9dcff,#6db8f5);color:#06101c}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500}
+td.num{text-align:right;font-family:'JetBrains Mono';font-variant-numeric:tabular-nums}
+.v-slow{color:var(--bad)}.v-fast{color:var(--good)}.v-same{color:var(--same)}
+.feat input{accent-color:#7cc4ff}
+#feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:6px 0}
+h2{font:600 11px Inter;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);margin:14px 0 6px}
+#log{font:11.5px/1.5 'JetBrains Mono';color:var(--mut);white-space:pre-wrap;max-height:120px;overflow:auto}
+canvas.spark{width:100%;height:64px;display:block}
+.legend{display:flex;gap:12px;font:500 11.5px 'JetBrains Mono';color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:3px;vertical-align:3px;margin-right:4px}
+@media (max-width:1000px){#app{grid-template-columns:1fr}}
+</style></head><body>
+<div id="app">
+<header>
+  <div>
+    <div class="mono" style="color:var(--mut);font-size:12px"><a href="../" style="color:var(--mut);text-decoration:none">← xgpu arcade v2</a></div>
+    <h1>x3d.wgpu A/B bench, live on your GPU</h1>
+    <p class="sub">The browser twin of <span class="mono">x3d-view abtest</span>: the benchmark city (576 towers, a shadowing sun, lamps that bloom, overlapping glass) drawn by x3d.wgpu in WebAssembly, each feature switched off (A) and on (B) in alternating rounds, with medians and a 95&nbsp;% bootstrap interval. <a href="../benchmark/">See the native report</a> for the full tool's output.</p>
+  </div>
+  <div class="mono" id="api" style="color:var(--mut);font-size:12px">starting…</div>
+</header>
+<div>
+  <div id="stage"><canvas id="cv"></canvas><div id="ov"><span class="chip"><em id="cFps">–</em> fps</span><span class="chip">GPU <em id="cGpu">–</em></span><span class="chip">CPU <em id="cCpu">–</em></span><span class="chip"><em id="cDraw">–</em> draws</span></div><div id="side"></div></div>
+  <div class="ctl">
+    <button class="btn" id="run" disabled>Run A/B</button><button class="btn alt" id="stop" disabled>Stop</button>
+    <label>rounds <input type="number" id="rounds" value="3" min="1" max="10"></label>
+    <label>frames per side <input type="number" id="frames" value="40" min="10" max="300"></label>
+    <label>warm-up <input type="number" id="warm" value="10" min="0" max="60"></label>
+    <span id="prog" class="mono"></span>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h2 style="margin-top:0">Per-frame time, last feature</h2>
+    <div class="legend"><span><i style="background:var(--a)"></i>A off</span><span><i style="background:var(--b)"></i>B on</span><span id="sparkWhat"></span></div>
+    <canvas class="spark" id="spark" width="900" height="64"></canvas>
+  </div>
+</div>
+<div>
+  <div class="card">
+    <h2 style="margin-top:0">Features (A = off, B = on; everything else as set)</h2>
+    <div id="feats"></div>
+    <h2>Results</h2>
+    <table id="res"><thead><tr><th>feature</th><th class="num">A ms</th><th class="num">B ms</th><th class="num">Δ</th><th>95 % interval</th><th>verdict</th></tr></thead><tbody></tbody></table>
+    <p class="mono" style="font-size:11.5px;color:var(--mut)" id="metric"></p>
+    <div class="ctl"><button class="btn alt" id="copy">Copy results as JSON</button></div>
+    <h2>Log</h2>
+    <div id="log"></div>
+    <h2>How to read it</h2>
+    <p style="font-size:12.5px;color:#c3cce5;margin:0">The metric is the GPU's own time for every timed pass, summed (WebGPU timestamp queries) when the browser gives them; otherwise it is the time between frames, which a 60 Hz display caps at 16.7&nbsp;ms, so cheap features read as "no clear change". Δ is B against A at the medians; a change inside ±1&nbsp;% counts as none. Close other tabs and keep this one in front while it runs.</p>
+  </div>
+</div>
+</div>
+<script type="module">
+import { startViewer, sizeCanvas } from "../x3d/boot.mjs";
+const $ = (id) => document.getElementById(id);
+// [key, label, A value, B value, base value when not under test]
+const FEATS = [
+  ["shadows", "Shadow maps (sun cascades)", 0, 1, 1],
+  ["oit", "Order-independent transparency", 0, 1, 1],
+  ["cull", "GPU frustum culling vs CPU", 0, 1, 0],
+  ["cull2", "Hi-Z occlusion vs GPU frustum", 1, 2, 0],
+  ["taa", "Temporal AA", 0, 1, 0],
+  ["ao", "GTAO ambient occlusion", 0, 0.8, 0],
+  ["bloom", "HDR bloom", 0, 0.25, 0.15],
+];
+$("feats").innerHTML = FEATS.map(([k, l], i) => `<label class="feat"><input type="checkbox" data-i="${i}" ${i < 5 ? "checked" : ""}> ${l}</label>`).join("");
+let viewer = null, canvas = $("cv"), running = false, stop = false, results = [], backend = "";
+const base = () => { for (const [k, , , , v] of FEATS) set(k, v); set("tone_map", 1); };
+function set(k, v) { if (k === "cull2") k = "cull"; try { viewer.set_option(k, v); } catch (e) { log(`${k}: ${e}`); } }
+const log = (t) => { $("log").textContent += t + "\n"; $("log").scrollTop = 1e9; };
+const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function boot95(a, b, n = 1000) {
+  const out = []; for (let i = 0; i < n; i++) { const ra = a.map(() => a[(Math.random() * a.length) | 0]), rb = b.map(() => b[(Math.random() * b.length) | 0]); out.push(median(rb) / median(ra) - 1); }
+  out.sort((x, y) => x - y); return [out[(n * 0.025) | 0], out[(n * 0.975) | 0]];
+}
+// frame driver: one rendered frame per rAF; returns [wall ms, gpu ms or -1, cpu ms]
+let lastPasses = [], t0 = performance.now(), lastT = performance.now(), pending = null;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!viewer) return;
+  const wall = now - lastT; lastT = now;
+  try { viewer.frame((now - t0) / 1000); } catch (e) { }
+  const s = viewer.stats(), g = viewer.gpu_passes(), tot = g.some((x) => x >= 0) ? g.reduce((a, x) => a + Math.max(0, x), 0) : -1;
+  lastPasses = g;
+  if (pending) { const p = pending; pending = null; p([wall, tot, s[5], g]); }
+  hud(wall, s);
+}
+let hf = 0, ht = performance.now();
+function hud(wall, s) { hf++; const n = performance.now(); if (n - ht > 500) { $("cFps").textContent = (hf * 1000 / (n - ht)).toFixed(0); hf = 0; ht = n; $("cGpu").textContent = lastPasses.some((x) => x >= 0) ? lastPasses.reduce((a, x) => a + Math.max(0, x), 0).toFixed(2) + " ms" : "n/a"; $("cCpu").textContent = s[5].toFixed(2) + " ms"; $("cDraw").textContent = s[0]; } }
+const next = () => new Promise((r) => (pending = r));
+async function side(k, v, warm, frames) {
+  set(k, v); const out = [];
+  for (let i = 0; i < warm; i++) await next();
+  for (let i = 0; i < frames && !stop; i++) out.push(await next());
+  return out;
+}
+function sparkDraw(A, B, useGpu, what) {
+  const c = $("spark"), g = c.getContext("2d"), W = c.width, H = c.height; g.clearRect(0, 0, W, H);
+  const va = A.map((f) => useGpu ? f[1] : f[0]), vb = B.map((f) => useGpu ? f[1] : f[0]); const mx = Math.max(...va, ...vb) * 1.1 || 1;
+  for (const [vals, col] of [[va, "#338ced"], [vb, "#e76624"]]) { g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); vals.forEach((v, i) => { const x = i / Math.max(1, vals.length - 1) * W, y = H - v / mx * H; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  $("sparkWhat").textContent = `${what} · max ${mx.toFixed(2)} ms`;
+}
+async function run() {
+  running = true; stop = false; $("run").disabled = true; $("stop").disabled = false; results = [];
+  const tb = $("res").tBodies[0]; tb.innerHTML = "";
+  const R = +$("rounds").value, N = +$("frames").value, W = +$("warm").value;
+  const chosen = [...document.querySelectorAll("#feats input:checked")].map((x) => FEATS[+x.dataset.i]);
+  base(); for (let i = 0; i < 20; i++) await next();
+  const probe = await next(); const useGpu = probe[1] >= 0;
+  $("metric").textContent = useGpu ? "Metric: total GPU time of the timed passes (shadow, cull, scene, bloom, tone map), from WebGPU timestamp queries. The per-pass split of the last feature is in the log." : "Metric: time between frames (this browser gives no GPU timestamps), capped by the display's refresh rate.";
+  for (const [k, label, a, b] of chosen) {
+    if (stop) break;
+    base(); const A = [], B = [];
+    for (let r = 0; r < R && !stop; r++) {
+      for (const [sideName, val, arr] of (r % 2 ? [["B", b, B], ["A", a, A]] : [["A", a, A], ["B", b, B]])) {
+        $("side").textContent = sideName; $("side").style.color = sideName === "A" ? "var(--a)" : "var(--b)";
+        $("prog").textContent = `${label} · round ${r + 1}/${R} · ${sideName}`;
+        arr.push(...await side(k, val, W, N));
+      }
+    }
+    if (stop) break;
+    const pick = (f) => (useGpu ? f[1] : f[0]);
+    const va = A.map(pick), vb = B.map(pick), ma = median(va), mb = median(vb), d = mb / ma - 1, [lo, hi] = boot95(va, vb);
+    const verdict = (lo > 0.01) ? ["▲ B slower", "v-slow"] : (hi < -0.01) ? ["▼ B faster", "v-fast"] : ["● no clear change", "v-same"];
+    results.push({ feature: k, label, a, b, metric: useGpu ? "gpu_ms" : "frame_ms", median_a: ma, median_b: mb, delta: d, ci95: [lo, hi], cpu_a: median(A.map((f) => f[2])), cpu_b: median(B.map((f) => f[2])), n: [va.length, vb.length] });
+    const pc = (x) => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + " %";
+    tb.insertAdjacentHTML("beforeend", `<tr><td>${label}</td><td class="num">${ma.toFixed(3)}</td><td class="num">${mb.toFixed(3)}</td><td class="num ${verdict[1]}">${pc(d)}</td><td class="mono" style="font-size:11.5px">${pc(lo)} to ${pc(hi)}</td><td class="${verdict[1]}">${verdict[0]}</td></tr>`);
+    sparkDraw(A, B, useGpu, label);
+    const PN = ["shadow", "cull", "scene", "bloom", "tone map", "splats"], pm = (arr, i) => median(arr.map((f) => f[3][i]).filter((x) => x >= 0));
+    const split = useGpu ? " · " + PN.map((n, i) => { const x = pm(A, i), y = pm(B, i); return (isNaN(x) && isNaN(y)) ? "" : `${n} ${isNaN(x) ? "–" : x.toFixed(2)}→${isNaN(y) ? "–" : y.toFixed(2)}`; }).filter(Boolean).join(", ") : "";
+    log(`${k}: A ${ma.toFixed(3)} ms, B ${mb.toFixed(3)} ms, ${pc(d)}${split}`);
+  }
+  base(); $("side").textContent = ""; $("prog").textContent = stop ? "stopped" : "done";
+  running = false; $("run").disabled = false; $("stop").disabled = true;
+}
+$("run").onclick = run; $("stop").onclick = () => (stop = true);
+$("copy").onclick = async () => { const j = JSON.stringify({ adapter: viewer?.adapter(), backend, ua: navigator.userAgent, canvas: [canvas.width, canvas.height], results }, null, 2); try { await navigator.clipboard.writeText(j); log("copied JSON"); } catch { log(j); } };
+async function boot() {
+  try {
+    const r = await startViewer(canvas, undefined); viewer = r.viewer; canvas = r.canvas; backend = r.backend;
+    const xml = await (await fetch("../x3d/scenes/26_abtest_city.x3d")).text();
+    const line = viewer.load_scene(xml); base();
+    $("api").textContent = `${r.backend === "webgpu" ? "WebGPU" : "WebGL2 fallback"} · ${viewer.adapter()} · ${line}`;
+    if (r.backend !== "webgpu") log("WebGL2: the budget turns off TAA, GTAO, HDR bloom, OIT and GPU culling, so those rows will show no change.");
+    $("run").disabled = false; window.bench = { get viewer() { return viewer; }, run, get results() { return results; } };
+    requestAnimationFrame(frame);
+    if (new URLSearchParams(location.search).has("auto")) run();
+  } catch (e) { $("api").textContent = "could not start x3d.wgpu: " + (e.message || e); }
+}
+addEventListener("resize", () => { if (!viewer) return; sizeCanvas(canvas); viewer.resize(canvas.width, canvas.height); });
+boot();
+</script>
+</body></html>

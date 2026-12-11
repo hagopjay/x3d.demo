@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04050b">
+<title>Light Organ, played by x3d.wgpu · X3D 4.0 KeySensor + Script + Sound</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#04050b;--text:#eef1f8;--mut:#8e98ae;--line:rgba(170,195,235,.15);--glass:rgba(8,11,22,.66);--gold:#e7c98d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--text);font:13px/1.45 Inter,system-ui,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.ui{position:fixed;z-index:3}
+#mast{left:22px;top:18px;pointer-events:none}
+#mast h1{margin:0;font:400 38px/1 'Instrument Serif',serif}#mast h1 i{color:var(--gold)}
+#mast .sub{color:var(--mut);font-size:12px;margin-top:6px;font-family:'JetBrains Mono',monospace}
+#panel{right:18px;top:18px;width:300px;padding:14px}
+#panel h3{margin:0 0 8px;font:600 10px Inter;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+#panel p{margin:6px 0;color:#c9d0e2}
+.btn{min-height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(40,50,80,.55);color:var(--text);font:600 13px Inter;cursor:pointer;margin:4px 6px 0 0}
+.btn[aria-pressed=true]{background:rgba(231,201,141,.18);border-color:rgba(231,201,141,.6)}
+.kbd{font:500 11.5px 'JetBrains Mono';color:var(--mut)}
+#gate{left:50%;top:50%;transform:translate(-50%,-50%);padding:24px 28px;text-align:center;max-width:460px}
+#gate h2{margin:0 0 6px;font:400 34px 'Instrument Serif',serif}
+#tele{left:22px;bottom:18px;font:500 11.5px 'JetBrains Mono';color:var(--mut)}
+a{color:var(--gold)}
+</style></head><body>
+<canvas id="cv" tabindex="0" aria-label="Light Organ X3D scene"></canvas>
+<div class="ui" id="mast"><h1>Light <i>Organ</i>, in x3d.wgpu</h1><div class="sub" id="api">starting…</div></div>
+<div class="ui glass" id="panel">
+  <h3>The X3D version</h3>
+  <p>The same 48-key, two-manual organ as one X3D 4.0 file: a <b>KeySensor</b> feeds an ECMAScript <b>Script</b> that maps the typing keyboard to keys and chords; each key dips, lights a glass pipe and a point light, and sounds an <b>OscillatorSource</b> through a Gain envelope. No page code plays notes: the renderer runs the scene, Web Audio plays the X3D sound graph.</p>
+  <p class="kbd">Z X C V B N M · Q W E R T Y U I O P · 1 chord mode</p>
+  <button class="btn" id="bSound" aria-pressed="false">Sound off</button><button class="btn" id="bView">Next view</button>
+  <p style="margin-top:10px"><a href="../light-organ/">The WebGPU instrument</a> · <a href="light-organ-v2.x3d" download>Download the .x3d</a></p>
+  <p class="kbd" id="loss"></p>
+</div>
+<div class="ui glass" id="gate"><h2>Click to begin</h2><p style="color:var(--mut);margin:0">Browsers start sound only after a click. Then play from your typing keyboard; drag to orbit, wheel to zoom.</p></div>
+<div class="ui" id="tele"></div>
+<script type="module">
+import { startViewer, attachOrbit, sizeCanvas } from "../x3d/boot.mjs";
+import { X3DSound } from "../x3d/sound.mjs";
+const $ = (id) => document.getElementById(id);
+let viewer = null, canvas = $("cv"), sound = null, t0 = performance.now(), views = [[0, 2.2, 0, 17.5, 0, 0.2], [-3, 1.2, 0, 10, -0.75, 0.05], [0, 0, 0, 16, 0, 1.25]], vi = 0;
+async function soundOn() {
+  if (sound || !viewer) return;
+  sound = new X3DSound(); await sound.ctx.resume();
+  try { await sound.load(viewer.sound_graph(), new URL("./", location.href).href); } catch (e) { console.warn(e); }
+  $("bSound").textContent = "Sound on"; $("bSound").setAttribute("aria-pressed", "true");
+}
+$("bSound").onclick = async () => {
+  if (sound) { sound.stop(); await sound.ctx.close(); sound = null; $("bSound").textContent = "Sound off"; $("bSound").setAttribute("aria-pressed", "false"); return; }
+  soundOn();
+};
+$("bView").onclick = () => { vi = (vi + 1) % views.length; viewer?.set_camera(...views[vi]); };
+$("gate").onclick = () => { $("gate").hidden = true; soundOn(); canvas.focus(); };
+for (const [type, down] of [["keydown", true], ["keyup", false]]) addEventListener(type, (e) => {
+  if (e.repeat || !viewer) return;
+  if (down && !$("gate").hidden) { $("gate").hidden = true; soundOn(); }
+  if (viewer.key(e.key, down)) e.preventDefault();
+});
+addEventListener("blur", () => { /* let held keys go */ });
+let f = 0, ft = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!viewer) return;
+  try { viewer.frame((now - t0) / 1000); if (sound) sound.update(viewer.sound_poses()); } catch (e) { console.warn(e); }
+  f++; if (now - ft > 500) { const s = viewer.stats(); $("tele").textContent = `${(f * 1000 / (now - ft)).toFixed(0)} fps · ${s[0]} draws · ${s[3]} lights · ${s[4]} particles`; f = 0; ft = now; }
+}
+async function boot() {
+  try {
+    const r = await startViewer(canvas); viewer = r.viewer; canvas = r.canvas; attachOrbit(canvas, () => viewer);
+    const xml = await (await fetch("light-organ-v2.x3d")).text();
+    const line = viewer.load_scene(xml);
+    for (const [k, v] of [["shadows", 1], ["tone_map", 1], ["bloom", 0.3], ["taa", 1], ["ao", 0.4]]) try { viewer.set_option(k, v); } catch { }
+    $("api").textContent = `x3d.wgpu · ${r.backend === "webgpu" ? "WebGPU" : "WebGL2 fallback"} · ${line}`;
+    const loss = viewer.losses(); $("loss").textContent = loss ? "Not drawn by this build: " + loss.replace(/\n/g, ", ") : "";
+    window.organ = { get viewer() { return viewer; }, line, loss };
+    requestAnimationFrame(loop);
+  } catch (e) { $("api").textContent = "could not start x3d.wgpu: " + (e.message || e); }
+}
+addEventListener("resize", () => { if (!viewer) return; sizeCanvas(canvas); viewer.resize(canvas.width, canvas.height); });
+boot();
+</script>
+</body></html>
