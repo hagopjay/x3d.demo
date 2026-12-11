@@ -811,3 +811,10 @@ Written for this site on top of v5 (v1 to v5 untouched). v5's content on v4's fl
 | file | sha256 | bytes |
 |---|---|---|
 | assets/blenderizer-live.jpg | 1419621b384f5bcaecc2533d653737269028fd8bab297b3e74cf6b40387f1ace | 67869 |
+
+## xgpu-arcade (v106)
+`xgpu-arcade` is a screenshot of `docs/demos/xgpu-arcade/v2/index.html` (1280 x 720, scaled to 960 x 540): headless Chrome 158 on SwiftShader. Own pages; the card images inside it are screenshots of the arcade's own demos.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/xgpu-arcade.jpg | eb72dccaa0ef4e61a0fc4554a67c8c696bc6a9306fe9a03306c79a74804deb8f | 88967 |
