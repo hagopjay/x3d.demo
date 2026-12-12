@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#020206">
+<link rel="icon" href="data:,">
+<meta property="og:title" content="Resonance · the x3d.wgpu flagship">
+<meta property="og:image" content="img/bloom.jpg">
+<title>Resonance · the x3d.wgpu flagship</title>
+<meta name="description" content="Resonance: one X3D 4.1 file, drawn by x3d.wgpu (Rust compiled to WebAssembly, WebGPU with a WebGL2 fallback). Every sound is an X3D sound node played through Web Audio, and the lights follow the scene's Analyser nodes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#020206;--text:#eef1f8;--mut:#8b94aa;--line:rgba(170,195,235,.14);--glass:rgba(6,8,18,.58);--gold:#e9cf98;--ac:#8fd8ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--text);font:13px/1.45 Inter,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.ui{position:fixed;z-index:3;transition:opacity .6s}
+body.hideui .ui.opt{opacity:0;pointer-events:none}
+body:not(.live) .ui.live{opacity:0;pointer-events:none}
+a{color:var(--ac)}
+button{font:inherit}
+
+/* the opening card */
+#intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,rgba(2,2,6,.25),rgba(2,2,6,.82) 70%);transition:opacity 1.2s}
+#intro.gone{opacity:0;pointer-events:none}
+#card{max-width:640px;padding:0 28px;text-align:center}
+#card .kick{font:500 11px/1 Inter;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+#card h1{margin:14px 0 6px;font:400 96px/0.95 'Instrument Serif',serif;letter-spacing:-.01em}
+#card h1 i{color:var(--gold)}
+#card p{color:#c4cad8;font-size:15px;margin:14px auto;max-width:560px}
+#card .fine{color:var(--mut);font-size:12px}
+#go{margin-top:20px;appearance:none;border:1px solid rgba(233,207,152,.6);background:linear-gradient(180deg,rgba(233,207,152,.25),rgba(233,207,152,.08));color:var(--text);border-radius:999px;padding:13px 30px;font:500 15px Inter;cursor:pointer;letter-spacing:.02em}
+#go:hover{background:linear-gradient(180deg,rgba(233,207,152,.38),rgba(233,207,152,.14))}
+#go[disabled]{opacity:.45;cursor:wait}
+#alt{display:flex;gap:18px;justify-content:center;margin-top:14px;font-size:12px}
+#alt button{background:none;border:0;color:var(--mut);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#status{margin-top:18px;font-size:11px;color:var(--mut);min-height:16px}
+#status.err{color:#ff9a8a}
+
+/* performance HUD */
+#mast{left:24px;top:20px;pointer-events:none}
+#mast .num{font:400 15px/1 'Instrument Serif',serif;color:var(--gold);letter-spacing:.2em}
+#mast .name{font:400 46px/1 'Instrument Serif',serif;margin-top:4px;text-shadow:0 0 28px rgba(140,200,255,.25)}
+#mast .what{color:var(--mut);font-size:12px;margin-top:6px;max-width:380px}
+#timeline{left:24px;right:24px;bottom:18px;height:24px;cursor:pointer}
+#timeline .track{position:absolute;left:0;right:0;top:11px;height:2px;background:rgba(255,255,255,.12);border-radius:2px}
+#timeline .fill{position:absolute;left:0;top:11px;height:2px;background:linear-gradient(90deg,var(--ac),var(--gold));border-radius:2px;width:0}
+#timeline .tick{position:absolute;top:4px;font:500 9px/1 Inter;letter-spacing:.12em;color:var(--mut);text-transform:uppercase;transform:translateX(2px);white-space:nowrap}
+#timeline .tick::before{content:"";position:absolute;left:-2px;top:3px;width:1px;height:14px;background:rgba(255,255,255,.25)}
+#timeline .tick.on{color:var(--text)}
+#ticker{left:24px;bottom:56px;width:380px;padding:10px 12px;font:11px/1.55 'JetBrains Mono',monospace;color:#aeb7cc;max-height:196px;overflow:hidden}
+#ticker h4,#graph h4{margin:0 0 6px;font:600 9px/1 Inter;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+#ticker .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ticker .l b{color:var(--text);font-weight:500}
+#ticker .l .t{color:#5f6880}
+#graph{right:18px;top:18px;width:300px;padding:12px 12px 8px;max-height:calc(100vh - 110px);overflow:auto;font-size:11.5px}
+#graph .sum{color:var(--mut);font-size:11px;margin-bottom:8px}
+#graph .root{margin:0 0 8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
+#graph .n{display:flex;align-items:center;gap:6px;padding:1px 0;white-space:nowrap;transition:color .3s}
+#graph .n .k{color:var(--mut)}
+#graph .n .d{color:var(--text);font-family:'JetBrains Mono',monospace;font-size:10.5px}
+#graph .n.hot .d{color:#fff;text-shadow:0 0 8px var(--ac)}
+#graph .n.hot .k{color:var(--ac)}
+#graph .meter{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.08);min-width:30px;overflow:hidden}
+#graph .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),#fff)}
+#graph .kids{padding-left:12px;border-left:1px dashed rgba(255,255,255,.1);margin-left:4px}
+#graph .rootline .d{color:var(--gold)}
+#stats{right:18px;bottom:52px;padding:8px 12px;font:10.5px/1.6 'JetBrains Mono',monospace;color:var(--mut);text-align:right}
+#stats b{color:var(--text);font-weight:500}
+#keys{left:50%;bottom:56px;transform:translateX(-50%);padding:8px 14px;font-size:11px;color:var(--mut);white-space:nowrap}
+#keys kbd,.kb kbd{font:500 10px 'JetBrains Mono';color:var(--text);border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:rgba(255,255,255,.05)}
+#note{left:50%;top:22px;transform:translateX(-50%);padding:7px 14px;font-size:12px;color:#d6dbe7;opacity:0;transition:opacity .5s;pointer-events:none;white-space:nowrap}
+#note.on{opacity:1}
+
+/* the end card and the instrument */
+#finale{left:50%;bottom:62px;transform:translateX(-50%);padding:16px 20px;text-align:center;width:min(640px,92vw);opacity:0;pointer-events:none;transition:opacity 1s}
+#finale.on{opacity:1;pointer-events:auto}
+#finale h3{margin:0;font:400 30px/1.1 'Instrument Serif',serif}
+#finale p{margin:6px 0 12px;color:var(--mut);font-size:12.5px}
+.btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);border-radius:999px;padding:7px 15px;font:500 12px Inter;cursor:pointer;margin:0 3px}
+.btn:hover{background:rgba(255,255,255,.1)}
+.btn.gold{border-color:rgba(233,207,152,.55);background:rgba(233,207,152,.16)}
+#play{left:50%;bottom:60px;transform:translateX(-50%);padding:12px 16px;width:min(760px,94vw);display:none}
+body.playing #play{display:block}
+body.playing #keys,body.playing #finale,body.playing #timeline{display:none}
+#play h4{margin:0 0 8px;font:600 9px/1 Inter;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);display:flex;justify-content:space-between}
+.kb{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:4px 0}
+.kb span{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:38px;padding:5px 4px;border:1px solid var(--line);border-radius:8px;font-size:10px;color:var(--mut);background:rgba(255,255,255,.025);transition:background .1s,border-color .1s}
+.kb span.down{background:rgba(143,216,255,.22);border-color:rgba(143,216,255,.7);color:var(--text)}
+@media (max-width:900px){#graph,#ticker{display:none}#card h1{font-size:68px}}
+</style></head>
+<body>
+<canvas id="cv" tabindex="0"></canvas>
+
+<div id="intro"><div id="card">
+  <div class="kick">x3d.wgpu · flagship</div>
+  <h1>Resonance</h1>
+  <p>A hall of light that is also an instrument. It is <b>one X3D 4.1 file</b>, drawn by the x3d.wgpu Rust renderer compiled to WebAssembly. Every sound you hear is an <b>X3D sound node</b> played through Web Audio, and every light follows the scene's own <b>Analyser</b> nodes.</p>
+  <p class="fine">About 2½ minutes. Headphones help: the singers circle your head (HRTF), and the hall's AcousticProperties make its echoes and reverb.</p>
+  <button id="go" disabled>Loading the renderer…</button>
+  <div id="alt"><button id="bSilent">Look around without sound</button><button id="bPlay">Play the organ yourself</button><a href="resonance.x3d" target="_blank" rel="noopener">Open the .x3d</a></div>
+  <div id="status" class="mono"></div>
+</div></div>
+
+<div id="mast" class="ui live opt"><div class="num" id="mNum"></div><div class="name" id="mName"></div><div class="what" id="mWhat"></div></div>
+<div id="note" class="ui glass"></div>
+<div id="ticker" class="ui glass live opt"><h4>Field events into the scene's sound nodes</h4><div id="tLines"></div></div>
+<div id="graph" class="ui glass opt"><h4>The scene's X3D sound graph</h4><div class="sum" id="gSum">Loads with the scene.</div><div id="gTree"></div></div>
+<div id="stats" class="ui glass opt"></div>
+<div id="keys" class="ui glass live opt"><kbd>Space</kbd> pause · <kbd>1</kbd>–<kbd>7</kbd> sections · <kbd>C</kbd> director camera · <kbd>G</kbd> graph · <kbd>H</kbd> hide · <kbd>T</kbd> path tracer · <kbd>P</kbd> play</div>
+<div id="timeline" class="ui live opt"><div class="track"></div><div class="fill" id="tFill"></div></div>
+<div id="finale" class="ui glass"><h3 id="fTitle">The hall, path traced</h3><p id="fText"></p>
+  <button class="btn gold" id="fPlay">Play the organ</button><button class="btn" id="fAgain">Hear it again</button><button class="btn" id="fFree">Fly around</button></div>
+<div id="play" class="ui glass"><h4><span>The organ: every key is a field event into the scene</span><span id="pState"></span></h4>
+  <div class="kb" id="kbLead"></div><div class="kb" id="kbChord"></div><div class="kb" id="kbDrum"></div></div>
+
+<script type="module">
+import { startViewer, attachOrbit, sizeCanvas } from "./x3d/boot.mjs";
+import { X3DSound } from "./x3d/sound.mjs";
+
+const $ = (id) => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const SCENE = new URL("resonance.x3d", location.href).href;
+
+// ─── the score ──────────────────────────────────────────────────────────────────────────────────────────────────
+const BPM = 120, BEAT = 60 / BPM, STEP = BEAT / 4, BAR = BEAT * 4;
+const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+const CH = { // pad voicings (four voices) and bass roots, MIDI
+  Dm: [[50, 57, 62, 65], 38], Bb: [[46, 53, 62, 65], 34], F: [[48, 53, 60, 69], 41], C: [[48, 55, 60, 64], 36],
+  Gm: [[43, 50, 58, 62], 43], A: [[45, 52, 61, 64], 33], Dadd9: [[50, 57, 64, 65], 38],
+};
+const BLOOM_MELODY = [[0, 69, 1.5], [1.5, 70, .5], [2, 69, 1], [3, 65, 1], [4, 67, 1.5], [5.5, 69, .5], [6, 67, 1], [7, 64, 1],
+  [8, 65, 1], [9, 64, .5], [9.5, 62, 2.5], [12, 69, .5], [12.5, 72, .5], [13, 74, 3], [16, 74, 1.5], [17.5, 72, .5], [18, 70, 1], [19, 69, 1],
+  [20, 67, 1.5], [21.5, 69, .5], [22, 70, 1], [23, 72, 1], [24, 72, 1], [25, 69, 1], [26, 73, 1], [27, 76, 1], [28, 74, 4]];
+const MIRROR_MELODY = [[0, 74, 2], [2, 69, 2], [4, 70, 2], [6, 65, 2], [8, 67, 2], [10, 70, 2], [12, 69, 4],
+  [16, 74, 2], [18, 76, 2], [20, 77, 3], [23, 76, 1], [24, 74, 2], [26, 73, 2], [28, 69, 4]];
+const ARP = [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 1, 3, 2, 4, 3, 1];
+const BASS_PULSE = [0, null, 0, null, 12, null, 0, null, 0, null, 0, null, 12, null, 0, null];
+const BASS_DRIVE = [0, null, null, 0, null, null, 12, null, 0, null, 0, null, 12, null, 7, null];
+
+// Each section: bars, chords (one per bar, repeating), and what plays. hue/spread drive the light palette.
+const SECTIONS = [
+  { num: "I", name: "Awakening", bars: 8, chords: ["Dm", "Bb", "F", "C"], hue: .62, spread: .10, light: .55, spots: 0,
+    what: "Eight detuned sawtooth OscillatorSources open through a BiquadFilter. A legacy Sound node strikes the bell." },
+  { num: "II", name: "Pulse", bars: 8, chords: ["Dm", "Bb", "F", "C"], hue: .55, spread: .16, light: .8, spots: .35, kick: 1, bass: BASS_PULSE, hats: 4,
+    what: "AudioClip kicks are struck by startTime events. The bass runs through a WaveShaper drive; the pad ducks under every kick." },
+  { num: "III", name: "Orbit", bars: 8, chords: ["Dm", "Bb", "F", "C"], hue: .74, spread: .22, light: .9, spots: .6, kick: 1, snare: 1, bass: BASS_PULSE, hats: 8, arp: 1, riserAt: 6,
+    what: "The arpeggio's SpatialSound rides a sphere round your head on an X3D clock. Its HRTF panner follows it every frame." },
+  { num: "IV", name: "Bloom", bars: 16, chords: ["Bb", "C", "Dm", "Dm", "Bb", "C", "F", "A"], hue: .08, spread: .55, light: 1.15, spots: 1, kick: 1, snare: 1, clap: 1, bass: BASS_DRIVE, hats: 16, arp: 1, lead: BLOOM_MELODY, fountain: 1, crash: 1,
+    what: "The lead is a PeriodicWave bell, fanned out by DEF/USE to two Delay nodes and a Convolver plate whose impulse is inline in the file." },
+  { num: "V", name: "Mirror", bars: 8, chords: ["Dm", "Bb", "Gm", "A"], hue: .5, spread: .12, light: .6, spots: .3, lead: MIRROR_MELODY, leadEcho: .75, bassLong: 1, riserAt: 6, kickFrom: 6,
+    what: "AcousticProperties on the stone floor and the pipes give each source its image-source echoes and the hall its 2.2 s reverb." },
+  { num: "VI", name: "Resonance", bars: 16, chords: ["Bb", "C", "Dm", "Dm", "Bb", "C", "F", "A"], up: 2, hue: 0, spread: 1, drift: .05, light: 1.3, spots: 1, kick: 1, snare: 1, clap: 1, bass: BASS_DRIVE, hats: 16, arp: 1, lead: BLOOM_MELODY, leadOct: 8, fountain: 1, crash: 1,
+    what: "Everything at once, a tone higher. About 140 field events a second reach the sound graph; the Analysers drive 130 lights and materials." },
+  { num: "VII", name: "Truth", bars: 6, chords: ["Dadd9"], up: 2, hue: .12, spread: .3, light: 1, spots: .4, coda: 1,
+    what: "The last chord rings in the hall while the GPU path tracer redraws the room as light really falls." },
+];
+let bar0 = 0;
+for (const s of SECTIONS) { s.start = bar0; bar0 += s.bars; }
+const TOTAL_BARS = bar0, SONG_SECONDS = TOTAL_BARS * BAR;
+
+// ─── state ──────────────────────────────────────────────────────────────────────────────────────────────────────
+let viewer = null, canvas = $("cv"), backend = "", sound = null, ctx = null, master = null, ear = null;
+let songT0 = null, nextStep = 0, paused = false, mode = "idle"; // idle | song | done | play | free
+let director = true, truthOn = false, truthAt = 0, loadedAt = performance.now();
+const kicks = [], snares = [], log = [];
+let fieldEvents = 0, fieldPerSec = 0, setCalls = 0, setPerSec = 0;
+const hot = new Map(); // DEF -> last time it took an event (performance.now)
+
+function note(text, ms = 2600) { const n = $("note"); n.textContent = text; n.classList.add("on"); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove("on"), ms); }
+function status(text, err) { $("status").textContent = text; $("status").className = "mono" + (err ? " err" : ""); }
+
+// ─── the instruments: every call is an X3D field event into a DEFed node ─────────────────────────────────────────
+const S = (def, field, value, t, o) => sound.set(def, field, value, t, o);
+let padBase = 0, bassCut = 380;
+function padChord(ch, t, up = 0) {
+  CH[ch][0].forEach((m, i) => { S(`Pad${i}a`, "frequency", hz(m + up), t, { glide: .06 }); S(`Pad${i}b`, "frequency", hz(m + up), t, { glide: .06 }); });
+}
+function padLevel(v, t, glide = .6) { padBase = v; S("PadAmp", "gain", v, t, { glide }); }
+function duck(t) { S("PadAmp", "gain", padBase * .35, t, { cancel: true, glide: .012 }); S("PadAmp", "gain", padBase, t + .05, { glide: .13 }); }
+function bass(m, t, dur, vel = .85) {
+  S("BassOsc", "frequency", hz(m), t); S("BassSub", "frequency", hz(m - 12), t);
+  S("BassAmp", "gain", vel, t, { cancel: true, glide: .004 }); S("BassAmp", "gain", vel * .55, t + .03, { glide: .09 }); S("BassAmp", "gain", 0, t + dur * .92, { glide: .03 });
+  S("BassFilter", "frequency", bassCut * 2.6, t, { cancel: true, glide: .004 }); S("BassFilter", "frequency", bassCut, t + .02, { glide: .08 });
+}
+function lead(m, t, dur, vel = .62) {
+  S("LeadOsc", "frequency", hz(m), t, { glide: .01 }); S("LeadAir", "frequency", hz(m + 12), t, { glide: .01 });
+  S("LeadAmp", "gain", vel, t, { cancel: true, glide: .006 }); S("LeadAmp", "gain", vel * .5, t + .06, { glide: .35 }); S("LeadAmp", "gain", 0, t + Math.max(.08, dur - .03), { glide: .08 });
+}
+function arp(m, t, vel = .42) {
+  S("ArpOsc", "frequency", hz(m), t); S("ArpSq", "frequency", hz(m), t);
+  S("ArpAmp", "gain", vel, t, { cancel: true, glide: .003 }); S("ArpAmp", "gain", 0, t + .012, { glide: .06 });
+}
+const strike = (def, t, o) => S(def, "startTime", t, t, o);
+function kick(t) { strike("Kick", t); kicks.push(t); duck(t); }
+function snare(t, g) { strike("Snare", t, g ? { gain: g } : undefined); snares.push(t); }
+function riser(t) { strike("Riser", t); S("RiserFilter", "frequency", 140, t, { cancel: true }); S("RiserFilter", "frequency", 7500, t, { ramp: 3.9 }); }
+function silence(t) {
+  for (const d of ["PadAmp", "BassAmp", "LeadAmp", "ArpAmp"]) S(d, "gain", 0, t, { cancel: true, glide: .05 });
+  padBase = 0;
+}
+
+function playStep(step, t) {
+  const barAll = Math.floor(step / 16), s = step % 16;
+  const sec = SECTIONS.find((x) => barAll >= x.start && barAll < x.start + x.bars);
+  if (!sec) return;
+  const bar = barAll - sec.start, up = sec.up || 0, ch = sec.chords[bar % sec.chords.length], [voices, root] = CH[ch];
+  const last = bar === sec.bars - 1;
+  if (s === 0) {
+    padChord(ch, t, up);
+    if (bar === 0) onSection(sec, t);
+    if (sec.coda) return;
+  }
+  if (sec.coda) return;
+  // drums
+  const kickOn = sec.kick || (sec.kickFrom !== undefined && bar >= sec.kickFrom);
+  if (kickOn && s % 4 === 0) kick(t);
+  if (sec.snare && (s === 4 || s === 12)) snare(t);
+  if (sec.clap && (s === 4 || s === 12)) strike("Clap", t);
+  if (sec.snare && last && s >= 12) snare(t, .25 + (s - 12) * .12); // the fill into the next section
+  if (sec.hats === 4 && bar >= 4 && s % 4 === 2) strike("Hat", t);
+  if (sec.hats === 8 && s % 2 === 0) strike("Hat", t, { gain: s % 4 === 2 ? 1 : .45 });
+  if (sec.hats === 16) strike("Hat", t, { gain: s % 4 === 2 ? 1 : s % 2 ? .3 : .55 });
+  // bass
+  if (sec.bass && sec.bass[s] !== null && sec.bass[s] !== undefined) bass(root + up + sec.bass[s], t, STEP * 1.8);
+  if (sec.bassLong && s === 0) bass(root + up, t, BAR * .95, .7);
+  // arpeggio: the chord's tones an octave up, plus the root two octaves up
+  if (sec.arp) { const tones = [...voices.map((m) => m + 12), voices[0] + 24]; arp(tones[ARP[s]] + up, t, s % 4 === 0 ? .5 : .34); }
+  // lead: the melody repeats every 8 bars
+  if (sec.lead) {
+    const beat = (bar % 8) * 4 + s / 4, oct = sec.leadOct !== undefined && bar >= sec.leadOct ? 12 : 0;
+    for (const [b, m, d] of sec.lead) if (Math.abs(b - beat) < 1e-6) lead(m + up + oct, t, d * BEAT);
+  }
+  if (sec.riserAt !== undefined && bar === sec.riserAt && s === 0) riser(t);
+}
+
+function onSection(sec, t) {
+  const i = SECTIONS.indexOf(sec), up = sec.up || 0;
+  const pad = [.5, .55, .5, .62, .48, .66, .6][i], cut = [1500, 1100, 1700, 2800, 700, 3400, 2200][i];
+  if (i === 0) { S("PadFilter", "frequency", 260, t, { cancel: true }); S("PadFilter", "frequency", cut, t, { ramp: BAR * 7 }); padBase = 0; S("PadAmp", "gain", 0, t, { cancel: true }); S("PadAmp", "gain", pad, t, { ramp: BAR * 3 }); padBase = pad; }
+  else { padLevel(pad, t, .8); S("PadFilter", "frequency", cut, t, { glide: 1.2 }); }
+  bassCut = [380, 380, 420, 520, 300, 600, 380][i];
+  S("ArpFilter", "frequency", [2400, 2400, 1800, 3200, 2000, 4200, 2000][i], t, { glide: .8 });
+  S("LeadEcho", "delayTime", sec.leadEcho || .375, t);
+  S("LeadEcho", "gain", sec.leadEcho ? .55 : .42, t, { glide: .2 });
+  if (sec.crash) strike("Crash", t);
+  if (i === 0) { strike("Bell", t + BEAT * 2, { gain: .8 }); strike("Bell", t + BAR * 4 + BEAT * 2, { gain: .6, pitch: hz(65) / hz(74) }); }
+  if (i === 4) strike("Bell", t, { gain: .7, pitch: hz(69) / hz(74) });
+  if (sec.coda) {
+    strike("Bell", t, { pitch: hz(74 + up) / hz(74) }); strike("Crash", t, { gain: .5 });
+    lead(86 + up, t, BAR * 3, .45); bass(38 + up, t, BAR * 4, .7);
+    S("PadFilter", "frequency", 2600, t, { glide: .5 }); S("PadFilter", "frequency", 500, t + BAR * 2, { glide: 3 });
+    S("PadAmp", "gain", .62, t, { cancel: true, glide: .1 }); S("PadAmp", "gain", 0, t + BAR * 2.5, { glide: 2.2 });
+    for (const d of ["ArpAmp"]) S(d, "gain", 0, t, { cancel: true, glide: .1 });
+  }
+  // the director and the HUD follow the score
+  const at = (t - ctx.currentTime) * 1000;
+  setTimeout(() => showSection(i), Math.max(0, at));
+}
+
+function showSection(i) {
+  const s = SECTIONS[i];
+  $("mNum").textContent = s.num; $("mName").textContent = s.name; $("mWhat").textContent = s.what;
+  document.querySelectorAll("#timeline .tick").forEach((e, k) => e.classList.toggle("on", k === i));
+}
+
+// The scheduler: field events go out a quarter second ahead, timed on the audio clock.
+function schedule() {
+  if (!ctx || songT0 === null || paused || mode !== "song") return;
+  const ahead = ctx.currentTime + .25;
+  while (nextStep < TOTAL_BARS * 16 && songT0 + nextStep * STEP < ahead) {
+    const t = songT0 + nextStep * STEP;
+    // a step that is already late (the tab was starved) is skipped rather than piled onto the next one,
+    // except a section's first step, which sets the section up
+    if (t > ctx.currentTime - .05 || nextStep % (16 * 4) === 0) playStep(nextStep, Math.max(t, ctx.currentTime));
+    nextStep++;
+  }
+}
+setInterval(schedule, 40);
+
+function songTime() { return ctx && songT0 !== null ? ctx.currentTime - songT0 : 0; }
+function sectionAt(t) { const b = t / BAR; return SECTIONS.findIndex((s) => b >= s.start && b < s.start + s.bars); }
+
+function seek(i) {
+  if (!ctx || mode !== "song") return;
+  setTruth(false);
+  const t = ctx.currentTime + .08;
+  silence(t);
+  songT0 = t - SECTIONS[i].start * BAR; nextStep = SECTIONS[i].start * 16;
+  kicks.length = 0; snares.length = 0;
+  if (i > 0) { const s = SECTIONS[i]; padLevel(.5, t, .3); }
+  $("finale").classList.remove("on");
+  director = true;
+}
+
+// ─── live link: the scene nodes the analysers drive (an SAI client's setValue, batched) ────────────────────────────
+const L = {};
+function handles(list) { return Int32Array.from(list.map((d) => viewer.handle(d))); }
+function link() {
+  const range = (p, n) => Array.from({ length: n }, (_, i) => p + i);
+  L.mat = [...range("BarM", 16).map((p, i) => `BarM${i}`), ...range("", 16).map((_, i) => `CapM${i}`), ...range("", 48).map((_, i) => `PipeM${i}`),
+    "RingM0", "RingM1", "RingM2", "HaloM", ...range("", 6).map((_, i) => `FloorRingM${i}`), "SatM0", "SatM1", "SatM2"];
+  L.lights = [...range("", 16).map((_, i) => `BarL${i}`), "SatL0", "SatL1", "SatL2", "CoreL", "Spot0", "Spot1", "Spot2", "Spot3"];
+  L.spots = ["Spot0", "Spot1", "Spot2", "Spot3"];
+  L.trs = [...range("", 16).map((_, i) => `BarT${i}`), "RingT0", "RingT1", "RingT2"];
+  L.hMat = handles(L.mat); L.hLights = handles(L.lights); L.hSpots = handles(L.spots); L.hTrs = handles(L.trs); L.hFount = handles(["FountainT"]);
+  L.emis = new Float32Array(L.mat.length * 3); L.inten = new Float32Array(L.lights.length); L.lcol = new Float32Array(L.lights.length * 3);
+  L.dir = new Float32Array(12); L.trsV = new Float32Array(L.trs.length * 10);
+  const missing = [...L.mat, ...L.lights, ...L.trs].filter((d) => viewer.handle(d) < 0);
+  if (missing.length) console.warn("live link: no handle for", missing);
+  L.fountain = -2;
+  L.spotLoc = [0, 1, 2, 3].map((k) => { const a = 2 * Math.PI * (k * 4 + 2) / 16; return [9.5 * Math.sin(a), 8.5, 9.5 * Math.cos(a)]; });
+}
+
+// ─── analysis ────────────────────────────────────────────────────────────────────────────────────────────────────
+const lv = { bars: new Float32Array(16), peaks: new Float32Array(16), pipes: new Float32Array(48), pad: 0, bass: 0, lead: 0, arp: 0, fx: 0, drum: 0, master: 0 };
+let fdb = null, td = null; const agc = new Float32Array(16).fill(-58), pipeDb = new Float32Array(48);
+function rms(an) {
+  if (!an) return 0;
+  if (!td || td.length !== an.fftSize) td = new Float32Array(an.fftSize);
+  an.getFloatTimeDomainData(td); let s = 0; for (let i = 0; i < td.length; i += 2) s += td[i] * td[i];
+  return Math.sqrt(s / (td.length / 2));
+}
+function analyse(dt) {
+  const fall = Math.pow(.86, dt * 60), slow = Math.pow(.93, dt * 60);
+  if (!ear) { // no sound: the hall breathes on its own
+    const t = performance.now() / 1000;
+    for (let i = 0; i < 16; i++) lv.bars[i] = .18 + .14 * Math.sin(t * .8 + i * .7);
+    for (let i = 0; i < 48; i++) lv.pipes[i] = Math.max(0, Math.sin(t * .5 + i * .37)) ** 6 * .6;
+    lv.pad = .1 + .05 * Math.sin(t); return;
+  }
+  if (!fdb) fdb = new Float32Array(ear.frequencyBinCount);
+  ear.getFloatFrequencyData(fdb);
+  const bw = ctx.sampleRate / ear.fftSize;
+  for (let b = 0; b < 16; b++) {
+    const lo = 45 * Math.pow(11000 / 45, b / 16), hi = 45 * Math.pow(11000 / 45, (b + 1) / 16);
+    let m = -200; for (let k = Math.floor(lo / bw); k <= Math.ceil(hi / bw); k++) m = Math.max(m, fdb[k]);
+    // each band keeps its own recent ceiling (slowly forgotten), so the treble pillars move as much as the bass ones
+    agc[b] = Math.max(m, agc[b] - dt * 3, -58);
+    const v = Math.pow(Math.min(1, Math.max(0, (m - agc[b] + 30) / 30)), 1.6) * Math.min(1, Math.max(0, (m + 95) / 25));
+    lv.bars[b] = Math.max(v, lv.bars[b] * fall);
+    lv.peaks[b] = Math.max(v, lv.peaks[b] * slow);
+  }
+  // a pipe glows when its own pitch stands out above the pitches around it (local contrast), so the chord's
+  // tones light and the harmonics in between stay dark
+  for (let n = 0; n < 48; n++) {
+    const k = Math.round(hz(38 + n) / bw); let m = -200;
+    for (let j = k - 1; j <= k + 1; j++) m = Math.max(m, fdb[j]);
+    pipeDb[n] = m;
+  }
+  for (let n = 0; n < 48; n++) {
+    let a = 0, c = 0; for (let j = Math.max(0, n - 5); j <= Math.min(47, n + 5); j++) if (j !== n) { a += pipeDb[j]; c++; }
+    const contrast = pipeDb[n] - a / c, loud = Math.min(1, Math.max(0, (pipeDb[n] + 70) / 30));
+    const v = Math.pow(Math.min(1, Math.max(0, (contrast - 3) / 14)), 1.3) * loud;
+    lv.pipes[n] = Math.max(v, lv.pipes[n] * fall);
+  }
+  const g = (d) => rms(sound.analyser(d));
+  const sm = (k, v, a = .5) => { lv[k] = Math.max(v, lv[k] * Math.pow(a, dt * 10)); };
+  sm("pad", g("PadEar") * 4); sm("bass", g("BassEar") * 3); sm("lead", g("LeadEar") * 6); sm("arp", g("ArpEar") * 6); sm("fx", g("FxEar") * 5); sm("drum", g("DrumEar") * 2.5, .3);
+  lv.master = rms(ear);
+}
+
+// ─── the light show ──────────────────────────────────────────────────────────────────────────────────────────────
+function hsv(h, s, v) { h = ((h % 1) + 1) % 1; const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), u = v * (1 - (1 - f) * s); return [[v, u, p], [q, v, p], [p, v, u], [p, q, v], [u, p, v], [v, p, q]][i % 6]; }
+const PC_HUE = (m) => (((m % 12) * 7) % 12) / 12; // the circle of fifths round the colour wheel
+let pal = { hue: .62, spread: .1, light: .5, spots: 0, drift: 0 }, palGoal = pal;
+function env(times, now, decay) { let v = 0; for (let i = times.length - 1; i >= 0 && i >= times.length - 6; i--) { const d = now - times[i]; if (d >= 0) v = Math.max(v, Math.exp(-d * decay)); } return v; }
+
+function drive(dt) {
+  if (!viewer || truthOn) return;
+  const now = ctx ? ctx.currentTime : performance.now() / 1000, st = songTime();
+  for (const k of ["hue", "spread", "light", "spots", "drift"]) pal[k] = (pal[k] ?? 0) + ((palGoal[k] ?? 0) - (pal[k] ?? 0)) * Math.min(1, dt * .8);
+  const kE = ctx ? env(kicks, now, 7) : 0, sE = ctx ? env(snares, now, 9) : 0;
+  const E = L.emis; let o = 0;
+  const put = (c, k) => { E[o++] = c[0] * k; E[o++] = c[1] * k; E[o++] = c[2] * k; };
+  const hueOf = (i) => pal.hue + (i / 16) * pal.spread + st * (pal.drift || 0);
+  for (let i = 0; i < 16; i++) put(hsv(hueOf(i), .8, 1), .12 + lv.bars[i] * 3.2 * pal.light);
+  for (let i = 0; i < 16; i++) put(hsv(hueOf(i), .5, 1), .1 + lv.peaks[i] * 4.5 * pal.light);
+  for (let n = 0; n < 48; n++) put(hsv(PC_HUE(38 + n), .75, 1), .015 + lv.pipes[n] * 3.4 * pal.light);
+  for (let k = 0; k < 3; k++) put(hsv(pal.hue + .5 + k * .08, .7, 1), .25 + lv.pad * 3.5 + kE * .6);
+  put(hsv(pal.hue + .55, .6, 1), .04 + lv.bass * .5 + kE * .25);
+  for (let k = 0; k < 6; k++) {
+    const R = 2.2 + k * 2; let b = 0;
+    for (let i = kicks.length - 1; i >= 0 && i >= kicks.length - 4; i--) { const d = now - kicks[i]; if (d < 0) continue; const r = d * 22; b = Math.max(b, Math.exp(-(((r - R) / 2.2) ** 2)) * Math.exp(-d * 1.2)); }
+    put(hsv(pal.hue + .05 * k, .7, 1), .035 + b * 2.6 + lv.pad * .1);
+  }
+  put([1, .78, .45], .3 + lv.lead * 6); put([.45, .95, 1], .3 + lv.arp * 6); put([.9, .5, 1], .3 + lv.fx * 6);
+  setCalls++; viewer.set_field(L.hMat, "emissiveColor", 3, E);
+  // lights
+  const I = L.inten, C = L.lcol;
+  for (let i = 0; i < 16; i++) { I[i] = (lv.bars[i] * 2.4 + .05) * pal.light; const c = hsv(hueOf(i), .7, 1); C.set(c, i * 3); }
+  I[16] = lv.lead * 9; C.set([1, .78, .45], 48); I[17] = lv.arp * 9; C.set([.45, .95, 1], 51); I[18] = lv.fx * 8; C.set([.9, .5, 1], 54);
+  I[19] = .35 + lv.pad * 2.2 + kE * 1.6; C.set(hsv(pal.hue + .55, .35, 1), 57);
+  for (let k = 0; k < 4; k++) { I[20 + k] = pal.spots * (5 + sE * 6 + kE * 2); C.set(hsv(pal.hue + .12 * k + .5, .55, 1), 60 + k * 3); }
+  setCalls += 2; viewer.set_field(L.hLights, "intensity", 1, I); viewer.set_field(L.hLights, "color", 3, C);
+  // searchlights sweep the floor
+  for (let k = 0; k < 4; k++) {
+    const a = st * .45 * (k % 2 ? -1 : 1) + k * Math.PI / 2, r = 4 + 3 * Math.sin(st * .3 + k), [x, y, z] = L.spotLoc[k];
+    const tx = r * Math.cos(a) - x, ty = -y, tz = r * Math.sin(a) - z, l = Math.hypot(tx, ty, tz);
+    L.dir[k * 3] = tx / l; L.dir[k * 3 + 1] = ty / l; L.dir[k * 3 + 2] = tz / l;
+  }
+  setCalls++; viewer.set_field(L.hSpots, "direction", 3, L.dir);
+  // pillars fill, rings breathe
+  const T = L.trsV;
+  for (let i = 0; i < 16; i++) T.set([0, .3, 0, 0, 0, 0, 1, 1, .04 + lv.bars[i] * 5.9, 1], i * 10);
+  for (let k = 0; k < 3; k++) { const s = 1 + lv.pad * .18 + kE * .06; T.set([0, 0, 0, 0, 0, 0, 1, s, s, s], (16 + k) * 10); }
+  setCalls++; viewer.set_trs(L.hTrs, T);
+  const sec = SECTIONS[sectionAt(st)], f = (mode === "song" && sec?.fountain) || (mode === "play" && groove) ? 1 : 0.001;
+  if (f !== L.fountain) { L.fountain = f; viewer.set_trs(L.hFount, Float32Array.of(0, 1.5, 0, 0, 0, 0, 1, f, f, f)); }
+  if (backend === "webgpu") {
+    try { viewer.set_option("bloom", .1 + kE * .07 + lv.pad * .05); viewer.set_option("exposure", 1.05 + kE * .12); } catch { /* old builds */ }
+  }
+}
+
+// ─── the director ────────────────────────────────────────────────────────────────────────────────────────────────
+// [target x, y, z, distance, yaw, pitch] at the start and end of each section.
+// The pipes stand on the back 225 degrees (radius 14); from further out than that the camera stays in the open front
+// (|yaw| < 1.1). yaw is continuous across sections; the follower unwraps it.
+const SHOTS = [
+  [[0, 4.5, 0, 36, -.5, .36], [0, 4, 0, 22, .2, .13]],
+  [[0, 4, 0, 22, .2, .13], [0, 3.6, 0, 15.5, .9, .2]],
+  [[0, 3.4, 0, 12, .9, .12], [0, 3.4, 0, 11, 3.6, .05]],
+  [[0, 3.6, 0, 10.5, 3.6, .1], [0, 4.2, 0, 12, 6.1, .34]],
+  [[0, 1.7, 0, 12.5, 6.3, -.05], [0, 1.6, 0, 12.5, 7.0, -.04]],
+  [[0, 5.5, 0, 28, 5.9, .52], [0, 3.8, 0, 15, 7.15, .12]],
+  [[0, 4.1, 0, 20, 6.55, .12], [0, 4.1, 0, 20.5, 6.45, .12]],
+];
+const cam = [0, 4.5, 0, 36, -.5, .36];
+const ease = (u) => u * u * (3 - 2 * u);
+function direct(dt) {
+  if (!viewer || !director || truthOn) return;
+  let goal;
+  if (mode === "song" || mode === "done") {
+    const st = Math.min(songTime(), SONG_SECONDS - .01), i = Math.max(0, sectionAt(st)), s = SECTIONS[i];
+    let u = (st / BAR - s.start) / s.bars; if (i === 6) u = Math.min(1, u * 3);
+    const [a, b] = SHOTS[i]; goal = a.map((v, k) => v + (b[k] - v) * ease(Math.min(1, Math.max(0, u))));
+    if (mode === "done") goal = SHOTS[6][1];
+  } else { // idle and play: a slow orbit
+    const t = performance.now() / 1000;
+    goal = [0, 4, 0, mode === "idle" ? 26 : 21, t * .05 + .2, mode === "idle" ? .16 : .14];
+  }
+  // a damped follow, so section joins never jump; the yaw goal is unwrapped to the nearest turn
+  while (goal[4] - cam[4] > Math.PI) goal[4] -= 2 * Math.PI;
+  while (goal[4] - cam[4] < -Math.PI) goal[4] += 2 * Math.PI;
+  const k = 1 - Math.exp(-dt * 2.2);
+  for (let j = 0; j < 6; j++) cam[j] += (goal[j] - cam[j]) * k;
+  viewer.set_camera(...cam);
+}
+
+// The still the path tracer draws at the end: the camera on its last mark and the hall lit by the last chord
+// (E, B, F♯, G: the coda's E minor add 9), whatever the analysers caught in the frame before.
+function beautyPose() {
+  cam.splice(0, 6, ...SHOTS[6][1]); viewer.set_camera(...cam);
+  const chord = new Set([4, 11, 6, 7]);
+  for (let i = 0; i < 16; i++) { lv.bars[i] = .35 + .4 * Math.pow(Math.sin(Math.PI * (i + .5) / 16), 2); lv.peaks[i] = lv.bars[i] + .1; }
+  for (let n = 0; n < 48; n++) lv.pipes[n] = chord.has((38 + n) % 12) ? .55 + .25 * (n < 24) : 0;
+  lv.pad = .45; lv.bass = .3; lv.lead = .12; lv.arp = .08; lv.fx = .06;
+  kicks.length = 0; snares.length = 0;
+  palGoal = pal = { ...SECTIONS[6] };
+  drive(0);
+}
+
+// ─── truth mode ──────────────────────────────────────────────────────────────────────────────────────────────────
+function setTruth(on) {
+  if (!viewer) return;
+  if (!on) { if (truthOn) viewer.set_truth(false); truthOn = false; return; }
+  if (mode === "song" || mode === "done") { beautyPose(); }
+  const why = viewer.set_truth(true);
+  if (why) { note("Path tracer: " + why); truthOn = false; return; }
+  truthOn = true; truthAt = performance.now();
+}
+
+// ─── the sound graph panel, built from Viewer.sound_graph() ───────────────────────────────────────────────────────
+const meters = [];
+function buildGraph(json) {
+  const graphs = JSON.parse(json), kinds = new Set(); let count = 0;
+  const box = $("gTree"); box.innerHTML = "";
+  const nodeEl = (n, depth) => {
+    count++; kinds.add(n.kind);
+    const wrap = document.createElement("div");
+    const line = document.createElement("div"); line.className = "n" + (depth === 0 ? " rootline" : "");
+    const fieldsTxt = n.kind === "OscillatorSource" ? (n.fields.type || (n.inputs.find((i) => i.kind === "PeriodicWave")?.fields.type) || "") : "";
+    line.innerHTML = `<span class="k">${n.kind}</span><span class="d">${n.def ? (n.fields.USE ? "USE " : "") + n.def : ""}</span><span class="k">${fieldsTxt.replace(/"/g, "").toLowerCase()}</span>`;
+    if (n.def) line.dataset.def = n.def;
+    if (n.kind === "Analyser" || depth === 0) { const m = document.createElement("span"); m.className = "meter"; m.innerHTML = "<i></i>"; line.appendChild(m); meters.push({ el: m.firstChild, def: n.def, kind: n.kind }); }
+    wrap.appendChild(line);
+    const kids = n.inputs.filter((i) => i.kind !== "PeriodicWave");
+    if (kids.length) {
+      const k = document.createElement("div"); k.className = "kids";
+      // eight pad oscillators read better folded into one line
+      const oscs = kids.filter((i) => i.kind === "OscillatorSource" && /^Pad/.test(i.def || ""));
+      for (const c of kids) { if (oscs.length > 2 && oscs.includes(c) && c !== oscs[0]) { count++; continue; } k.appendChild(nodeEl(c, depth + 1)); }
+      if (oscs.length > 2) { const last = k.querySelector(`[data-def="${oscs[0].def}"] .d`); if (last) last.textContent = `Pad0a … Pad3b  ×${oscs.length}`; }
+      wrap.appendChild(k);
+    }
+    return wrap;
+  };
+  for (const g of graphs) { const r = document.createElement("div"); r.className = "root"; r.appendChild(nodeEl(g.root, 0)); box.appendChild(r); }
+  const all = new Set(); let total = 0; const walk = (x) => { total++; all.add(x.kind); x.inputs.forEach(walk); }; graphs.forEach((g) => walk(g.root));
+  $("gSum").textContent = `${graphs.length} graphs · ${total} sound nodes · ${all.size} node types, straight from the .x3d`;
+}
+function paintGraph() {
+  const now = performance.now();
+  document.querySelectorAll("#graph .n[data-def]").forEach((e) => { const d = e.dataset.def; const h = hot.get(d) || hot.get(d.replace(/^Pad0a$/, "Pad")); e.classList.toggle("hot", !!h && now - h < 140); });
+  for (const m of meters) {
+    let v = 0;
+    if (m.kind === "Analyser" && sound) v = rms(sound.analyser(m.def)) * 5;
+    else if (m.def) { const map = { PadVoice: lv.pad, BassVoice: lv.bass, LeadVoice: lv.lead, ArpVoice: lv.arp, RiserVoice: lv.fx, DrumVoice: lv.drum }; v = map[m.def] ?? 0; }
+    m.el.style.width = Math.min(100, v * 100).toFixed(0) + "%";
+  }
+}
+
+// ─── ticker ──────────────────────────────────────────────────────────────────────────────────────────────────────
+const pending = [];
+function onField(def, field, value, t) {
+  fieldEvents++;
+  let i = pending.length; while (i > 0 && pending[i - 1][0] > t) i--; // keep it in time order
+  pending.splice(i, 0, [t, def, field, value]);
+  if (pending.length > 600) pending.splice(0, pending.length - 600);
+}
+function paintTicker() {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  while (pending.length && pending[0][0] <= now) {
+    const [t, def, field, value] = pending.shift(); hot.set(def, performance.now());
+    if (/Pad\d[ab]/.test(def)) hot.set("Pad0a", performance.now());
+    log.push([t, def, field, value]);
+  }
+  if (log.length > 9) log.splice(0, log.length - 9);
+  $("tLines").innerHTML = log.map(([t, d, f, v]) => {
+    const st = (t - (songT0 ?? 0)).toFixed(3).padStart(7, " ");
+    const val = f === "startTime" ? "now" : f === "frequency" ? `${v.toFixed(2)} Hz` : (+v).toFixed(3);
+    return `<div class="l"><span class="t">${st}</span>  <b>${d}</b>.${f} ← ${val}</div>`;
+  }).join("");
+}
+
+// ─── the organ you play ──────────────────────────────────────────────────────────────────────────────────────────
+const LEAD_KEYS = "asdfghjkl;'".split(""), LEAD_NOTES = [62, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79];
+const CHORD_KEYS = "zxcvbnm".split(""), CHORD_NAMES = ["Dm", "Bb", "F", "C", "Gm", "A", "Dadd9"];
+const DRUM_KEYS = { q: ["Kick", "kick"], w: ["Snare", "snare"], e: ["Hat", "hat"], r: ["Clap", "clap"], y: ["Crash", "crash"], u: ["Bell", "bell"], i: ["Riser", "riser"] };
+let groove = null;
+function buildKeys() {
+  $("kbLead").innerHTML = LEAD_KEYS.map((k, i) => `<span data-k="${k}"><kbd>${k.toUpperCase()}</kbd>${["D", "E", "F", "G", "A", "B♭", "C", "D", "E", "F", "G"][i]}</span>`).join("");
+  $("kbChord").innerHTML = CHORD_KEYS.map((k, i) => `<span data-k="${k}"><kbd>${k.toUpperCase()}</kbd>${CHORD_NAMES[i].replace("b", "♭").replace("add9", "⁹")}</span>`).join("");
+  $("kbDrum").innerHTML = Object.entries(DRUM_KEYS).map(([k, [, n]]) => `<span data-k="${k}"><kbd>${k.toUpperCase()}</kbd>${n}</span>`).join("") + `<span data-k=" "><kbd>Space</kbd>groove</span>`;
+}
+function keyLight(k, on) { document.querySelectorAll(`.kb span[data-k="${CSS.escape(k)}"]`).forEach((e) => e.classList.toggle("down", on)); }
+function playKey(k, down) {
+  const t = ctx.currentTime + .005;
+  const li = LEAD_KEYS.indexOf(k), ci = CHORD_KEYS.indexOf(k);
+  if (li >= 0) { if (down) { S("LeadOsc", "frequency", hz(LEAD_NOTES[li]), t, { glide: .015 }); S("LeadAir", "frequency", hz(LEAD_NOTES[li] + 12), t, { glide: .015 }); S("LeadAmp", "gain", .6, t, { cancel: true, glide: .006 }); S("LeadAmp", "gain", .34, t + .06, { glide: .3 }); } else S("LeadAmp", "gain", 0, t, { cancel: true, glide: .08 }); }
+  if (ci >= 0) { if (down) { padChord(CHORD_NAMES[ci], t); padLevel(.6, t, .08); S("PadFilter", "frequency", 2400, t, { glide: .3 }); playChord = CHORD_NAMES[ci]; } else { padLevel(0, t, .5); } }
+  if (DRUM_KEYS[k] && down) { const d = DRUM_KEYS[k][0]; if (d === "Riser") riser(t); else strike(d, t); if (d === "Kick") { kicks.push(t); } if (d === "Snare") snares.push(t); }
+  if (k === " " && down) toggleGroove();
+}
+let playChord = "Dm";
+function toggleGroove() {
+  if (groove) { clearInterval(groove.id); groove = null; $("pState").textContent = "groove off"; return; }
+  const g = { step: 0, t0: ctx.currentTime + .1 }; groove = g; $("pState").textContent = "groove on · Space stops it";
+  g.id = setInterval(() => {
+    while (g.t0 + g.step * STEP < ctx.currentTime + .2) {
+      const t = g.t0 + g.step * STEP, s = g.step % 16;
+      if (s % 4 === 0) kick(t);
+      if (s === 4 || s === 12) { snare(t); strike("Clap", t); }
+      strike("Hat", t, { gain: s % 4 === 2 ? .9 : .3 });
+      const [voices, root] = CH[playChord]; if (BASS_DRIVE[s] !== null) bass(root + BASS_DRIVE[s], t, STEP * 1.8);
+      const tones = [...voices.map((m) => m + 12), voices[0] + 24]; arp(tones[ARP[s]], t, .3);
+      g.step++;
+    }
+  }, 40);
+}
+
+// ─── modes ───────────────────────────────────────────────────────────────────────────────────────────────────────
+async function startAudio() {
+  if (ctx) return true;
+  try {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "playback" });
+    await ctx.resume();
+    const bus = new GainNode(ctx, { gain: .75 }), lim = new DynamicsCompressorNode(ctx, { threshold: -6, knee: 4, ratio: 16, attack: .002, release: .2 });
+    ear = new AnalyserNode(ctx, { fftSize: 8192, smoothingTimeConstant: .55 });
+    bus.connect(lim).connect(ear).connect(ctx.destination);
+    master = bus;
+    sound = new X3DSound(ctx, bus);
+    sound.onfield = onField;
+    const notes = await sound.load(viewer.sound_graph(), SCENE);
+    sound.setRoom(viewer.sound_room());
+    if (notes.length) console.warn("sound:", notes);
+    for (const d of ["PadAmp", "BassAmp", "LeadAmp", "ArpAmp"]) S(d, "gain", 0, ctx.currentTime);
+    return true;
+  } catch (e) { console.error(e); status("Sound could not start: " + e.message, true); ctx = null; return false; }
+}
+async function begin() {
+  $("go").disabled = true; $("go").textContent = "Tuning the hall…";
+  if (!(await startAudio())) return;
+  $("intro").classList.add("gone"); document.body.classList.add("live");
+  mode = "song"; songT0 = ctx.currentTime + .35; nextStep = 0; kicks.length = 0; snares.length = 0;
+  const s0 = +(Q.get("section") || 0); if (s0 > 0) { songT0 -= SECTIONS[s0].start * BAR; nextStep = SECTIONS[s0].start * 16; }
+  director = true; canvas.focus();
+}
+async function enterPlay() {
+  if (!(await startAudio())) return;
+  setTruth(false);
+  $("intro").classList.add("gone"); $("finale").classList.remove("on");
+  document.body.classList.add("live", "playing");
+  if (mode === "song") silence(ctx.currentTime + .02);
+  mode = "play"; director = true;
+  showSection(0); $("mNum").textContent = "♪"; $("mName").textContent = "Your turn"; $("mWhat").textContent = "Keys strike the same DEFed nodes the score does. Watch the field events and the graph light up.";
+  note("A–' lead · Z–M chords · Q W E R Y U I drums · Space groove", 5000);
+}
+function finish() {
+  mode = "done";
+  if (!truthOn && backend === "webgpu" && !Q.has("notruth")) setTruth(true);
+  const spp = backend === "webgpu";
+  $("fTitle").textContent = spp ? "The hall, path traced" : "Resonance";
+  $("fText").textContent = spp ? "The GPU path tracer is redrawing the last frame with real light transport (mirror orb, glass, every point light), denoised. Samples keep adding up while you watch." : "On this browser x3d.wgpu runs on WebGL2, so the path tracer (compute shaders) stays off. Open it in a WebGPU browser for the photoreal finale.";
+  $("finale").classList.add("on");
+}
+
+// ─── frame loop ──────────────────────────────────────────────────────────────────────────────────────────────────
+let last = performance.now(), frames = 0, fpsT = performance.now(), fps = 0, pathsEvery = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!viewer) return;
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  schedule();
+  if (!paused) analyse(dt);
+  if (mode === "song") {
+    const st = songTime(), i = sectionAt(st);
+    palGoal = i >= 0 ? SECTIONS[i] : palGoal;
+    $("tFill").style.width = (100 * Math.min(1, st / SONG_SECONDS)).toFixed(2) + "%";
+    if (i === 6 && !truthOn && st > (SECTIONS[6].start + 1.6) * BAR && backend === "webgpu" && !Q.has("notruth")) setTruth(true);
+    if (st > SONG_SECONDS + 1.5) finish();
+  } else if (mode === "play") palGoal = { hue: .6 + .1 * Math.sin(now / 9000), spread: .5, light: 1.05, spots: .5, drift: .01 };
+  else if (mode === "idle") palGoal = { hue: .62, spread: .2, light: .6, spots: 0 };
+  if (!paused) { drive(dt); direct(dt); }
+  try {
+    viewer.frame((now - loadedAt) / 1000);
+    if (sound) { const paths = (pathsEvery++ % 3 === 0) ? viewer.sound_paths() : null; sound.update(viewer.sound_poses(), paths); }
+  } catch (e) { console.warn(e); }
+  frames++;
+  if (now - fpsT > 500) {
+    fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
+    fieldPerSec = fieldEvents * 2; fieldEvents = 0; setPerSec = setCalls * 2; setCalls = 0;
+    const s = viewer.stats(), ti = truthOn ? viewer.truth_info() : [];
+    $("stats").innerHTML = `<b>${backend === "webgpu" ? "WebGPU" : "WebGL2"}</b> · x3d.wgpu wasm<br><b>${fps.toFixed(0)}</b> fps · <b>${s[0]}</b> draws · <b>${s[3]}</b> lights${s[4] ? ` · <b>${(s[4] / 1000).toFixed(1)}k</b> particles` : ""}${s[6] >= 0 ? ` · GPU <b>${s[6].toFixed(1)}</b> ms` : ""}<br><b>${fieldPerSec}</b> sound field events/s · <b>${setPerSec}</b> scene edits/s${ti.length ? `<br>path tracer <b>${ti[0]}</b> spp · ${ti[1]}×${ti[2]}` : ""}`;
+  }
+  paintTicker(); if (frames % 2 === 0) paintGraph();
+}
+
+// ─── input ───────────────────────────────────────────────────────────────────────────────────────────────────────
+const held = new Set();
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (mode === "play" && ctx) {
+    if (held.has(k)) return; held.add(k); keyLight(k, true);
+    if (LEAD_KEYS.includes(k) || CHORD_KEYS.includes(k) || DRUM_KEYS[k] || k === " ") { playKey(k, true); e.preventDefault(); return; }
+  }
+  if (k === " " && ctx && mode === "song") { e.preventDefault(); paused = !paused; paused ? ctx.suspend() : ctx.resume(); note(paused ? "Paused" : "Playing"); }
+  else if (/^[1-7]$/.test(k) && mode === "song") seek(+k - 1);
+  else if (k === "c") { director = !director; note(director ? "Director camera" : "Free camera: drag to orbit"); }
+  else if (k === "g") $("graph").classList.toggle("opt") || $("graph").style.setProperty("display", $("graph").style.display === "none" ? "" : "none");
+  else if (k === "h") document.body.classList.toggle("hideui");
+  else if (k === "t") { setTruth(!truthOn); note(truthOn ? "Path tracer on: samples add up while the camera rests" : "Rasterizer"); }
+  else if (k === "p") enterPlay();
+  else if (k === "Escape" && mode === "play") { document.body.classList.remove("playing"); mode = "free"; }
+});
+addEventListener("keyup", (e) => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  held.delete(k); keyLight(k, false);
+  if (mode === "play" && ctx && (LEAD_KEYS.includes(k) || CHORD_KEYS.includes(k))) playKey(k, false);
+});
+$("go").onclick = begin;
+$("bSilent").onclick = () => { $("intro").classList.add("gone"); mode = "free"; director = true; note("Drag to orbit · scroll to zoom · T path tracer · P play", 4000); };
+$("bPlay").onclick = enterPlay;
+$("fPlay").onclick = enterPlay;
+$("fAgain").onclick = () => { setTruth(false); $("finale").classList.remove("on"); mode = "song"; songT0 = ctx.currentTime + .3; nextStep = 0; kicks.length = 0; director = true; };
+$("fFree").onclick = () => { setTruth(false); $("finale").classList.remove("on"); director = false; mode = "free"; note("Drag to orbit · scroll to zoom · T path tracer · P play"); };
+$("timeline").addEventListener("click", (e) => { const r = e.currentTarget.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, b = u * TOTAL_BARS; const i = SECTIONS.findIndex((s) => b >= s.start && b < s.start + s.bars); if (i >= 0) seek(i); });
+for (const [i, s] of SECTIONS.entries()) { const t = document.createElement("div"); t.className = "tick"; t.style.left = (100 * s.start / TOTAL_BARS) + "%"; t.textContent = `${s.num} ${s.name}`; $("timeline").appendChild(t); }
+buildKeys();
+
+// ─── start ───────────────────────────────────────────────────────────────────────────────────────────────────────
+async function boot() {
+  try {
+    status("Starting x3d.wgpu (WebAssembly)…");
+    const r = await startViewer(canvas, Q.get("backend") || "auto");
+    viewer = r.viewer; canvas = r.canvas; backend = r.backend;
+    attachOrbit(canvas, () => viewer);
+    canvas.addEventListener("pointerdown", () => { if (director && mode !== "idle") { director = false; note("Free camera · C hands it back to the director"); } });
+    addEventListener("resize", () => { sizeCanvas(canvas); viewer?.resize(canvas.width, canvas.height); });
+    status("Reading resonance.x3d…");
+    const xml = await (await fetch(SCENE)).text();
+    const line = viewer.load_scene(xml);
+    link(); buildGraph(viewer.sound_graph());
+    for (const [k, v] of [["tone_map", 1], ["bloom", .12], ["exposure", 1.05], ["shadows", 1], ["taa", 1], ["ao", .5]]) { try { viewer.set_option(k, v); } catch { /* not on this backend */ } }
+    viewer.set_camera(...cam);
+    status(`${backend === "webgpu" ? "WebGPU" : "WebGL2 (no WebGPU here: no bloom or path tracer)"} · ${line}`);
+    $("go").disabled = false; $("go").textContent = "Begin  ▸  sound on";
+    requestAnimationFrame(loop);
+    if (Q.get("autoplay") === "1") begin();
+    if (Q.get("play") === "1") enterPlay();
+  } catch (e) {
+    console.error(e);
+    status("x3d.wgpu could not start here: " + (e.notes ? e.notes.join(" | ") : e.message), true);
+    $("go").textContent = "This browser has neither WebGPU nor WebGL2";
+  }
+}
+boot();
+
+// For automated checks: what the page and the audio are doing.
+window.resonance = { get viewer() { return viewer; }, get ctx() { return ctx; }, get sound() { return sound; }, lv, get mode() { return mode; }, get truth() { return truthOn; },
+  songTime, sectionAt, SECTIONS, seek, setTruth, begin, enterPlay, get backend() { return backend; }, get ear() { return ear; }, rms, cam,
+  capture() { viewer.frame((performance.now() - loadedAt) / 1000); return canvas.toDataURL("image/png"); } };
+</script>
+</body></html>

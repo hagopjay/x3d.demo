@@ -818,3 +818,10 @@ Written for this site on top of v5 (v1 to v5 untouched). v5's content on v4's fl
 | file | sha256 | bytes |
 |---|---|---|
 | assets/xgpu-arcade.jpg | eb72dccaa0ef4e61a0fc4554a67c8c696bc6a9306fe9a03306c79a74804deb8f | 88967 |
+
+## xgpu-resonance (v107)
+`xgpu-resonance` is a frame of `docs/demos/xgpu-arcade/resonance/index.html` in its fourth section (Bloom), captured from its WebGPU canvas at 960 x 540 in headless Chrome 158 on SwiftShader. Own scene, score and synthesised samples (CC0).
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/xgpu-resonance.jpg | 7adb4caa3f0808955d3560e84e24c80a45fed6e77313036f4768c4b6c2eb79bd | 78119 |
