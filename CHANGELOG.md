@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v107 (2026-12-12)
+- New card for Demo 97, Resonance (`docs/demos/xgpu-arcade/resonance/`): the x3d.wgpu flagship, one X3D 4.1 file whose 73 sound nodes (14 types, 8 graphs) play a two-and-a-half-minute piece through Web Audio while its Analyser nodes drive the lights, ending on the GPU path tracer, then a play mode. Its `x3d/pkg` is x3d.wgpu branch `demos/resonance` (main 22ea8c7 + the arcade web fixes and truth binding + live Sound fields + `Viewer::set_field`). I checked it headless on SwiftShader only; the card says real GPUs, Safari and phones are not measured. Image `assets/xgpu-resonance.jpg` is a frame of the page's fourth section (Bloom) captured from its WebGPU canvas at 960 x 540.
+
 ## v106 (2026-12-11)
 - New card for Demo 96, x3d.wgpu arcade (`docs/demos/xgpu-arcade/v2/`): x3d.wgpu Live v2 (all 50 repository scenes, Truth mode on the GPU path tracer), the Light Organ as a WebGPU instrument and as one X3D file in x3d.wgpu, a live A/B bench and a sample native abtest report, beside the v1 games and Web of Worlds studios. I checked it headless on SwiftShader only; the card says real GPUs, Safari, Firefox and phones are not measured. Image `assets/xgpu-arcade.jpg` is a 1280 x 720 screenshot of the gallery, scaled to 960 x 540.
 
