@@ -183,7 +183,7 @@ let frames = 0, fpsT = performance.now(), last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   if (!viewer) return;
-  try { viewer.frame((now - t0) / 1000); if (sound) sound.update(viewer.sound_poses()); } catch (e) { console.warn(e); }
+  try { viewer.frame((now - t0) / 1000); if (sound) sound.update(viewer.sound_poses(), null, viewer.sound_events()); } catch (e) { console.warn(e); }
   hist.push(now - last); last = now; if (hist.length > 150) hist.shift();
   frames++;
   if (now - fpsT > 500) {
