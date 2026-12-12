@@ -444,7 +444,7 @@ const AU={ctx:null,
  frame(cam,fw){if(!this.ctx)return;const L=this.ctx.listener,t=this.ctx.currentTime;
   if(L.positionX){L.positionX.setTargetAtTime(cam.x,t,.03);L.positionY.setTargetAtTime(cam.y,t,.03);L.positionZ.setTargetAtTime(cam.z,t,.03);L.forwardX.setTargetAtTime(fw.x,t,.03);L.forwardY.setTargetAtTime(fw.y,t,.03);L.forwardZ.setTargetAtTime(fw.z,t,.03);L.upX.value=0;L.upY.value=1;L.upZ.value=0}else{L.setPosition(cam.x,cam.y,cam.z);L.setOrientation(fw.x,fw.y,fw.z,0,1,0)}
   this.eng.forEach((e,i)=>{const tk=G.tanks[i],on=tk&&tk.alive&&G.on&&!G.paused,s=on?Math.abs(tk.spd):0;e.g.gain.setTargetAtTime(on?.05+s*.006:0,t,.08);e.o.frequency.setTargetAtTime(38+s*2.4,t,.08);e.o2.frequency.setTargetAtTime(19+s*1.2,t,.08);e.lp.frequency.setTargetAtTime(200+s*22,t,.08);if(tk){e.p.positionX.setTargetAtTime(tk.x,t,.03);e.p.positionZ.setTargetAtTime(tk.z,t,.03)}})},
- music:false,mt:0,step:0,
+ music:true,mt:0,step:0,
  seq(){if(!this.ctx||!this.music)return;const c=this.ctx,spb=60/124/4;while(this.mt<c.currentTime+.2){const s=this.step++%32,t=this.mt;const bass=[45,45,57,45,48,48,60,48,43,43,55,43,40,40,52,47];const n=bass[(s>>1)%16];
   if(s%2===0){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=440*Math.pow(2,(n-69)/12);const fl=c.createBiquadFilter();fl.type='lowpass';fl.Q.value=8;fl.frequency.setValueAtTime(1600,t);fl.frequency.exponentialRampToValueAtTime(180,t+.18);const g=c.createGain();this.env(g,t,.005,.09,.2);o.connect(fl).connect(g).connect(this.m);o.start(t);o.stop(t+.25)}
   if(s%4===2)this.noise(this.m,t,.05,'highpass',8000,6000,.06);if(s%8===0)this.tone(this.m,t,'sine',110,40,.25,.35);this.mt+=spb}}};
@@ -633,7 +633,7 @@ function endMatch(){if(G.over)return;G.over=true;const rk=[...G.tanks].sort((a,b
 let pick={mode:'ffa'};
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-pressed',x===b));pick.mode=b.dataset.m});
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));G.skill=+b.dataset.s});
-function start(){AU.init();G.cmd=$('cmdT').checked&&!!sample;G.on=true;G.paused=false;setupMatch(pick.mode);$('menu').hidden=true;$('end').hidden=true;$('resume').hidden=true;$('cv').focus();
+function start(){AU.init();if(AU.ctx&&AU.music&&AU.mt<AU.ctx.currentTime)AU.mt=AU.ctx.currentTime+.05;G.cmd=$('cmdT').checked&&!!sample;G.on=true;G.paused=false;setupMatch(pick.mode);$('menu').hidden=true;$('end').hidden=true;$('resume').hidden=true;$('cv').focus();
  if(G.cmd){CMD.event='the match just started';commanderAsk()}
  feed(G.watch?'Spectating: C switches tank, V switches camera':'Go. Shells ricochet once, so mind the walls')}
 $('start').onclick=start;$('again').onclick=start;$('resume').onclick=()=>pause(false);

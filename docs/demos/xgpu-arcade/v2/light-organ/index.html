@@ -116,11 +116,12 @@ select{background:#0d1222;color:var(--text);border:1px solid var(--line);border-
 
 <div id="err" class="glass"></div>
 
+<div id="audioWarn" style="display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;padding:8px 14px;border-radius:10px;background:#2a1408e6;border:1px solid #ff9a4a66;color:#ffd2a8;font:12px/1.4 Inter,system-ui,sans-serif;pointer-events:none">Sound is paused by the browser: click anywhere or press a key. On a Mac, also check the tab is not muted.</div>
 <div id="gate"><div class="card glass">
   <h2>Light <i>Organ</i></h2>
   <p>Forty-eight keys on two manuals, a rank of glass pipes that fill with light, and a chord constellation that draws the harmony you play.</p>
   <p class="mono" style="font-size:11px">Z X C V B N M · Q W E R T Y U I O P · Space = sustain · 1 = chords · Tab = voice</p>
-  <div class="go">Press any key or click to begin</div>
+  <div class="go">Click to hear the demo song, or press a key to play</div>
 </div></div>
 
 <script>
@@ -313,6 +314,9 @@ function voiceOn(midi, vel=0.8, delay=0, dur=null){
   if(A.ctx && A.ctx.state==='running'){
     const when=A.ctx.currentTime+delay+0.004;
     v.audio=buildVoice(midi, vel, when); v.when=when;
+  } else if(A.ctx){
+    // The context is still waking up (first key, or Safari after a pause): sound the note once it runs.
+    A.ctx.resume().then(()=>{ if(!v.audio && v.tOff===null && voices.includes(v)){ const when=A.ctx.currentTime+0.004; v.audio=buildVoice(midi, vel, when); v.when=when; } audioBadge(); }, ()=>{});
   }
   voices.push(v);
   // voice stealing: oldest releasing first, then oldest
@@ -488,8 +492,23 @@ const QS=new URLSearchParams(location.search);
 const SKIP=(QS.get('skip')||'').split(',');
 function start(){
   if(!S.started){ S.started=true; document.getElementById('gate').classList.add('gone'); }
-  initAudio(); if(A.ctx.state!=='running') A.ctx.resume();
+  initAudio(); unlockAudio();
 }
+// Safari (macOS and iOS) can leave a context 'suspended' or 'interrupted' after the first gesture, and
+// resume() is async everywhere: resume on every gesture, play one silent sample (WebKit's unlock), and
+// say so on screen while the browser still holds sound back.
+function unlockAudio(){
+  const c=A.ctx; if(!c) return;
+  if(c.state!=='running'){ try{ c.resume().then(audioBadge, audioBadge); }catch(e){} }
+  if(!A.unlocked){ A.unlocked=true; try{ const b=c.createBuffer(1,1,c.sampleRate), s=c.createBufferSource(); s.buffer=b; s.connect(c.destination); s.start(0); }catch(e){} }
+  audioBadge();
+}
+function audioBadge(){
+  const el=document.getElementById('audioWarn'); if(!el||!A.ctx) return;
+  el.style.display = A.ctx.state==='running' ? 'none' : 'block';
+}
+for(const ev of ['pointerdown','touchend','keydown']) addEventListener(ev, ()=>{ if(A.ctx) unlockAudio(); }, {capture:true, passive:true});
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && A.ctx) unlockAudio(); });
 addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'){ if(!(e.code in NOTE_KEYS)) return; e.target.blur(); }
   if(e.metaKey||e.ctrlKey) return;
@@ -1339,7 +1358,7 @@ function onMove(e){ if(!orbit.drag) return; orbit.yaw-= (e.clientX-orbit.lx)*0.0
 function onUp(e){ if(ptrKey){ releaseNote(ptrKey); ptrKey=null; } orbit.drag=false; }
 for(const id of ['gpu','c2d']){ const c=$(id); c.addEventListener('pointerdown',onDown); c.addEventListener('pointermove',onMove); c.addEventListener('pointerup',onUp); c.addEventListener('pointercancel',onUp);
   c.addEventListener('wheel',e=>{e.preventDefault(); orbit.dist=Math.max(0.45,Math.min(1.8,orbit.dist*Math.exp(e.deltaY*0.001)));},{passive:false}); }
-$('gate').addEventListener('pointerdown',()=>start());
+$('gate').addEventListener('pointerdown',()=>{ const first=!S.started; start(); if(first&&!S.demo) setTimeout(runDemo, 250); });
 
 // ---------------------------------------------------------------- HUD per frame
 let hintGone=false, lastChord='', fpsAcc=0, fpsN=0, fpsT=0;

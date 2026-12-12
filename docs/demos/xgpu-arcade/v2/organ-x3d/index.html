@@ -65,7 +65,7 @@ let f = 0, ft = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   if (!viewer) return;
-  try { viewer.frame((now - t0) / 1000); if (sound) sound.update(viewer.sound_poses()); } catch (e) { console.warn(e); }
+  try { viewer.frame((now - t0) / 1000); if (sound) sound.update(viewer.sound_poses(), null, viewer.sound_events()); } catch (e) { console.warn(e); }
   f++; if (now - ft > 500) { const s = viewer.stats(); $("tele").textContent = `${(f * 1000 / (now - ft)).toFixed(0)} fps · ${s[0]} draws · ${s[3]} lights · ${s[4]} particles`; f = 0; ft = now; }
 }
 async function boot() {
