@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KHR extensions teardown</title>
+<meta name="claude:search" content="A dark, information-dense reference that tears down the Khronos glTF KHR_ extensions: every material, texture, geometry, scene, interactivity and splatting extension with its parameters, tips, pitfalls, engine support and X3D 4 mapping. It opens on a drawn cross-section of the glTF material layer stack and ends with a field guide to the KHR_ extensions of Vulkan, OpenXR, EGL, OpenGL ES, WebGL, SPIR-V, KTX and ANARI. Searchable and filterable, like a spec cheat sheet or field manual.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field manual for renderer engineers; exact, dense, calm, no hype.
+   IDEA: a spec teardown, the way a lab cuts a coated material in half to show its layers.
+   PICTURE: a live cross-section of the glTF material layer stack with a light ray refracting through it.
+   COLOUR and TYPE: ink #06222e night ground in both themes, ice #dff1f7 text, hot pink #ff2e7e for gaps; Space Grotesk + Inter + JetBrains Mono for code.
+   LAYOUT: finding and figures over the cross-section, then a filterable catalog, support matrix, X3D mapping, roadmap, wider Khronos. */
+:root{color-scheme:dark;--bg:#06222e;--bg2:#0a2c3a;--bg3:#0f3747;--ink:#dff1f7;--mut:#8fb3c0;--dim:#5b8493;--line:rgba(223,241,247,.13);--ice:#7fd8f0;--pink:#ff2e7e;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ice)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:19px;line-height:1.2}
+p{margin:0 0 12px;max-width:70ch}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mut);font-size:17px;margin-top:14px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:var(--mono);font-size:.86em}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,48px);align-items:start}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:26px}
+.figs div{background:var(--bg);padding:14px 16px}
+.figs b{display:block;font:500 clamp(28px,3.4vw,40px)/1 "Space Grotesk",sans-serif}
+.figs span{color:var(--mut);font-size:13px}
+.stackfig{min-height:460px;background:var(--bg2);border:1px solid var(--line);border-radius:6px}
+.figcap{color:var(--mut);font-size:13px;margin-top:8px}
+nav.toc{position:relative;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+nav.toc .scroll{display:flex;gap:4px;padding:6px max(5vw,16px);white-space:nowrap}
+nav.toc a{color:var(--mut);text-decoration:none;padding:10px 12px;border-radius:4px;font-size:14px}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--ink);background:var(--bg3)}
+.alt{background:var(--bg2)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.box{border:1px solid var(--line);border-radius:6px;padding:16px;background:var(--bg)}
+.alt .box{background:var(--bg2)}
+.box h3{margin-bottom:6px}
+.mut{color:var(--mut)}.small{font-size:13px}
+.pill{display:inline-block;font-size:12px;line-height:1;padding:5px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.st-r{background:var(--ice);color:#06222e;border-color:var(--ice)}
+.st-c{border-color:var(--pink);color:var(--pink)}
+.st-d{border-style:dashed}
+.st-a{text-decoration:line-through}
+.x-done{background:rgba(127,216,240,.14);color:var(--ice);border-color:transparent}
+.x-gap{background:rgba(255,46,126,.15);color:#ff7aab;border-color:transparent}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+.tools input{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px;flex:1 1 220px;max-width:360px}
+button{font:500 14px Inter,sans-serif;color:var(--mut);background:transparent;border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+button:hover{color:var(--ink);border-color:var(--mut)}
+button[aria-pressed=true]{color:#06222e;background:var(--ink);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:6px;background:var(--bg2);padding:18px;display:flex;flex-direction:column;gap:10px;scroll-margin-top:80px}
+.card:target{border-color:var(--pink)}
+.card header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card h3{font-family:var(--mono);font-size:16px;font-weight:500;margin-right:auto;overflow-wrap:anywhere}
+.card .p{color:var(--ink);margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td code{color:var(--ice)}
+.kv td:first-child{white-space:nowrap}
+.tw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tw h4{margin:0 0 4px;font:600 13px Inter,sans-serif;color:var(--mut)}
+.tw ul{margin:0;padding-left:18px;font-size:14px}
+.tw li{margin-bottom:4px}
+.tw .bad h4{color:#ff7aab}
+.map{border-top:1px solid var(--line);padding-top:10px;font-size:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.map b{font-weight:600;color:var(--mut);font-size:13px}
+.empty{padding:30px;border:1px dashed var(--line);border-radius:6px;color:var(--mut);display:none}
+.mx td,.mx th{text-align:center;white-space:nowrap}.mx td:first-child,.mx th:first-child{text-align:left}
+.mx td:first-child a{color:var(--ink);text-decoration:none;font-family:var(--mono);font-size:13px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}
+.d2{background:var(--ice)}.d1{background:transparent;border:2px solid var(--ice)}.d0{background:transparent;border:1px dashed var(--dim)}
+.dg{background:var(--pink)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin:10px 0}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+pre{background:#041a23;border:1px solid var(--line);border-radius:6px;padding:14px;font:13px/1.5 var(--mono);color:var(--ink);margin:6px 0 0}
+.copy{min-height:36px;padding:4px 10px;font-size:13px}
+.bar{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ice)}
+.road li{margin-bottom:12px}.road b{font-family:var(--mono);font-weight:500;color:var(--ice)}
+.api h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.api ul{margin:8px 0 0;padding-left:0;list-style:none;font-size:14px}
+.api li{padding:6px 0;border-top:1px solid var(--line)}
+.api li code{color:var(--ice)}
+.flow{min-height:260px}
+footer{color:var(--mut);font-size:13px}
+footer a{color:var(--mut)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tw{grid-template-columns:minmax(0,1fr)}.stackfig{min-height:520px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap hero">
+ <div>
+  <h1>glTF's KHR_ layer is now a full material model, a scene runtime and a splat format</h1>
+  <p class="lede">Twenty-six extensions are ratified, from <code>KHR_materials_ior</code> to <code>KHR_interactivity</code> and <code>KHR_gaussian_splatting</code>. Most of the material set describes one layered BSDF, drawn on the right. This page tears down each extension: what it is for, its exact parameters, how engines treat it, where it breaks, and how it lands in X3D 4 and x3d.wgpu.</p>
+  <div class="figs">
+   <div><b>26</b><span>ratified in the Khronos registry (23 KHR_, 3 EXT_)</span></div>
+   <div><b>1</b><span>release candidate: diffuse transmission</span></div>
+   <div><b>8</b><span>in development: physics, audio, video, procedurals…</span></div>
+   <div><b>5 of 12</b><span>material extensions x3d.wgpu covers today (factors only)</span></div>
+  </div>
+  <p class="figcap">Registry status read from the KhronosGroup/glTF extensions README, December 2026.</p>
+ </div>
+ <div>
+  <div class="fig stackfig"><svg id="stack" role="img" aria-label="Cross-section of the glTF material layer stack, from clearcoat on top down to volume and diffuse transmission"></svg></div>
+  <p class="figcap">The layer stack, top to bottom, as the glTF PBR model composes it. Select a layer to jump to its teardown.</p>
+ </div>
+</div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="scroll">
+ <a href="#naming">Naming and lifecycle</a><a href="#catalog">Extension catalog</a><a href="#support">Engine support</a><a href="#x3d">X3D 4 mapping</a><a href="#interactivity">Interactivity deep dive</a><a href="#geometry">Compression choices</a><a href="#roadmap">x3d.wgpu roadmap</a><a href="#khronos">Wider Khronos KHR_</a><a href="#sources">Sources</a>
+</div></nav>
+
+<section class="band alt" id="naming"><div class="wrap">
+ <h2>The prefix tells you who stands behind it</h2>
+ <p class="mut">A glTF extension name is <code>PREFIX_scope_feature</code>. The prefix is a promise about governance, not quality, and the lifecycle decides whether you can depend on the JSON shape.</p>
+ <div class="cols" style="margin-top:16px">
+  <div class="box"><h3><code>KHR_</code></h3><p class="small mut">Ratified (or headed for ratification) by the Khronos 3D Formats Working Group. Covered by the Khronos IP framework, has a JSON schema, sample assets and conformance expectations. Safe to ship once ratified.</p></div>
+  <div class="box"><h3><code>EXT_</code></h3><p class="small mut">Multi-vendor. Several companies agree; Khronos may later ratify it as-is (meshopt, WebP and GPU instancing kept their <code>EXT_</code> names after ratification).</p></div>
+  <div class="box"><h3>Vendor: <code>MSFT_ ADOBE_ CESIUM_ NV_ …</code></h3><p class="small mut">One vendor's private contract. Often the prototype for a later <code>KHR_</code> (Adobe's material work fed the PBR next extensions; <code>MSFT_lod</code> is still widely used).</p></div>
+  <div class="box"><h3>Lifecycle</h3><p class="small mut">Proposal → initial draft → review draft → release candidate → ratified → (superseded and archived). JSON may change until release candidate; after ratification only clarifications land. Put draft extensions in <code>extensionsUsed</code>, never in <code>extensionsRequired</code>.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="catalog"><div class="wrap">
+ <h2>Every glTF KHR_ extension, torn down</h2>
+ <p class="mut">Parameters list the JSON property, type, default and what it actually does. Texture channel notes matter: several extensions are designed to pack into one RGBA image.</p>
+ <div class="tools">
+  <input id="q" type="search" placeholder="Search name, parameter or note" aria-label="Search extensions">
+  <div id="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+ </div>
+ <div class="cat" id="cat"></div>
+ <div class="empty" id="empty">No extension matches. Clear the search or pick All.</div>
+</div></section>
+
+<section class="band alt" id="support"><div class="wrap">
+ <h2>Babylon.js implements the most; three.js leaves runtime extensions to plugins</h2>
+ <p class="mut">Loader support at a glance. The x3d.wgpu column reflects what this project's renderer covers so far.</p>
+ <div class="legend"><span><i class="dot d2"></i> native</span><span><i class="dot d1"></i> partial, plugin or via converter</span><span><i class="dot d0"></i> none known</span><span><i class="dot dg"></i> x3d.wgpu gap to close</span></div>
+ <div class="scroll"><table class="mx" id="mx"></table></div>
+ <p class="small mut" style="margin-top:10px">This is a best-knowledge snapshot from release notes, not a per-cell test. Check the exact version you ship: three.js r17x, Babylon.js 8.x, Blender 4.x/5.x glTF I/O, OpenUSD 25.x with UsdPreviewSurface, OpenPBR or the 3DGS particle-field schema.</p>
+</div></section>
+
+<section class="band" id="x3d"><div class="wrap">
+ <h2>X3D 4 already has the runtime; it is missing the material layers</h2>
+ <p class="mut">X3D 4.0 brought <code>PhysicalMaterial</code> and <code>UnlitMaterial</code> to parity with core glTF PBR. Everything above core PBR has no standard field, so it travels as metadata or a vendor extension node. Runtime behaviour is the reverse: ROUTEs, interpolators and sensors have covered what <code>KHR_animation_pointer</code> and <code>KHR_interactivity</code> add since VRML97.</p>
+ <div class="cols" style="margin-top:18px">
+  <div class="box"><h3>Texture transforms do not line up</h3><p class="small mut">glTF composes <code>T·R·S</code> about the UV origin with V pointing down the image. X3D <code>TextureTransform</code> is <code>-C·S·R·C·T</code> with a center and inverted translation sense, and X3D's t axis runs up. Converting field by field is wrong for any rotated case. Compute the glTF 3×3, pre-multiply a V flip, and emit <code>TextureTransformMatrix3D</code>.</p></div>
+  <div class="box"><h3>Light units differ</h3><p class="small mut">glTF lights are photometric: lux for directional, candela for point and spot, inverse-square falloff windowed by <code>range</code>. X3D <code>intensity</code> is 0 to 1 with <code>attenuation 1 0 0</code> by default. Set <code>attenuation 0 0 1</code>, map <code>range</code> to <code>radius</code>, and keep the raw value in metadata so a round trip is lossless.</p></div>
+  <div class="box"><h3>Emission is clamped</h3><p class="small mut">X3D <code>emissiveColor</code> is an SFColor in 0 to 1, so <code>KHR_materials_emissive_strength</code> cannot be folded in. Metadata is the right carrier, which is how x3d.wgpu does it now. Same for <code>specularColorFactor</code>, which glTF allows above 1.</p></div>
+  <div class="box"><h3>Spot cones are a direct match</h3><p class="small mut"><code>innerConeAngle</code> maps to <code>beamWidth</code> and <code>outerConeAngle</code> to <code>cutOffAngle</code>. Both point down local -Z, as X3D's default <code>direction 0 0 -1</code> does. glTF lights are always global in scope; set <code>global TRUE</code>.</p></div>
+ </div>
+ <div class="scroll" style="margin-top:22px"><table class="stack" id="x3dt"></table></div>
+</div></section>
+
+<section class="band alt" id="interactivity"><div class="wrap">
+ <h2>KHR_interactivity is a typed, sandboxed graph, not a script</h2>
+ <div class="hero" style="grid-template-columns:minmax(0,6fr) minmax(0,5fr);margin-top:8px">
+  <div>
+   <div class="fig flow" style="background:var(--bg);border:1px solid var(--line);border-radius:6px"><svg id="flow" role="img" aria-label="Behaviour graph: event onSelect triggers flow branch, which runs pointer interpolate on a material color or animation start"></svg></div>
+   <p class="figcap">A tap toggles a lamp: <code>event/onSelect</code> → <code>flow/branch</code> on a variable → <code>pointer/interpolate</code> on <code>emissiveStrength</code>.</p>
+  </div>
+  <div>
+   <p>A behaviour graph has <b>declarations</b> (which node types it uses), <b>variables</b>, custom <b>events</b> and <b>nodes</b>. Nodes connect two ways: <b>flow</b> sockets carry execution order, <b>value</b> sockets carry typed data (bool, int, float, float2 to float4x4). There are no loops that can run forever unbounded, no file or network access and no strings to eval, which is why viewers can run untrusted assets.</p>
+   <p>The node families are <code>event/*</code> (onStart, onTick, send, receive), <code>flow/*</code> (sequence, branch, switch, for, while, doN, multiGate, waitAll, throttle, setDelay), <code>math/*</code> (scalar, vector, matrix, quaternion, comparisons), <code>variable/*</code>, <code>pointer/*</code> (get, set, interpolate over the same JSON pointers as <code>KHR_animation_pointer</code>), <code>animation/*</code> (start, stop, stopAt) and <code>debug/log</code>. Picking and hovering live in <code>KHR_node_selectability</code> and <code>KHR_node_hoverability</code>, which add <code>event/onSelect</code>, <code>event/onHoverIn</code> and <code>event/onHoverOut</code>.</p>
+   <p class="mut small">For x3d.wgpu the mapping is mechanical: TouchSensor.touchTime → onSelect, isOver → onHoverIn/Out, TimeSensor.fraction_changed → onTick, BooleanFilter/IntegerSequencer → flow/branch and flow/switch, interpolators plus ROUTE → pointer/interpolate. ProximitySensor, VisibilitySensor, KeySensor and Script have no graph equivalent; export them as custom events or drop them with a warning.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="geometry"><div class="wrap">
+ <h2>Pick meshopt plus quantization unless you need Draco's ratio on static meshes</h2>
+ <div class="scroll"><table class="stack" id="cmp"></table></div>
+ <p class="small mut" style="margin-top:10px">Ratios depend heavily on the asset; treat the qualitative grades as a guide and measure with <code>gltfpack</code> and <code>gltf-transform</code> on your own content. Texture weight usually dwarfs geometry: <code>KHR_texture_basisu</code> often saves more VRAM than any mesh codec saves bytes.</p>
+</div></section>
+
+<section class="band alt" id="roadmap"><div class="wrap">
+ <h2>x3d.wgpu: close transmission first, it unlocks three more extensions</h2>
+ <p class="mut">Order chosen by dependency, not difficulty. Volume, dispersion and diffuse transmission all need the transmission framebuffer; textures for the five finished extensions share one binding scheme.</p>
+ <div class="cols" style="margin-top:16px">
+  <div class="box"><h3>Covered</h3><div class="bar" style="margin:10px 0"><i style="width:42%"></i></div><p class="small mut">ior, specular, clearcoat, sheen and emissive_strength as MetadataSet factors. 5 of 12 material extensions.</p></div>
+  <div class="box"><h3>Gaps</h3><p class="small mut">transmission, volume, iridescence, anisotropy, dispersion, diffuse_transmission, unlit status unknown, and every extension texture slot.</p></div>
+ </div>
+ <ol class="road" style="margin-top:20px;padding-left:20px">
+  <li><b>Extension textures.</b> Give every <code>*Texture</code> property the same treatment as core textures: texCoord set, <code>KHR_texture_transform</code>, and the channel the spec names. Metadata cannot reference a texture node, so either add one vendor node (for example a <code>PhysicalMaterialExtensions</code> node with SFNode texture fields) or carry URLs in <code>MetadataString</code> and resolve them in the loader. The node route survives editing tools; the string route survives any X3D validator.</li>
+  <li><b>Transmission.</b> Render opaques to an HDR colour target, generate mips, then shade transmissive surfaces by sampling it at the refracted screen position with LOD chosen from roughness. In wgpu that is one extra render pass and a mip-generation compute pass per frame. Transmissive objects will not see each other; that matches three.js and Babylon.</li>
+  <li><b>Volume.</b> Same pass, plus refraction offset from <code>thickness</code> scaled by the node's world scale and Beer-Lambert attenuation <code>attenuationColor^(d/attenuationDistance)</code>.</li>
+  <li><b>Dispersion.</b> Sample the transmission target three times with per-channel ior from the Abbe number. Cheap once volume exists.</li>
+  <li><b>Anisotropy.</b> Needs tangents: use the mesh TANGENT attribute or generate MikkTSpace on load. Anisotropic GGX for the specular lobe and a bent reflection vector for IBL.</li>
+  <li><b>Iridescence.</b> Thin-film Fresnel (Belcour and Barla 2017) replaces F in the dielectric and metal lobes. Precompute nothing at first; the analytic evaluation is a few dozen ALU ops.</li>
+ </ol>
+ <div class="codehead"><span class="small mut">One possible metadata shape for transmission and volume; match it to the names your ior and sheen sets already use.</span><button class="copy" data-c="meta">Copy</button></div>
+ <pre id="meta">&lt;PhysicalMaterial baseColor='1 1 1' metallic='0' roughness='0.05'&gt;
+  &lt;MetadataSet containerField='metadata' name='glTF_extensions'&gt;
+    &lt;MetadataSet containerField='value' name='KHR_materials_transmission'&gt;
+      &lt;MetadataFloat containerField='value' name='transmissionFactor' value='1'/&gt;
+    &lt;/MetadataSet&gt;
+    &lt;MetadataSet containerField='value' name='KHR_materials_volume'&gt;
+      &lt;MetadataFloat containerField='value' name='thicknessFactor' value='0.02'/&gt;
+      &lt;MetadataFloat containerField='value' name='attenuationDistance' value='0.5'/&gt;
+      &lt;MetadataFloat containerField='value' name='attenuationColor' value='0.9 0.6 0.4'/&gt;
+    &lt;/MetadataSet&gt;
+  &lt;/MetadataSet&gt;
+&lt;/PhysicalMaterial&gt;</pre>
+</div></section>
+
+<section class="band" id="khronos"><div class="wrap">
+ <h2>Beyond glTF, KHR_ means the same thing in every Khronos API</h2>
+ <p class="mut">Across Vulkan, OpenXR, EGL, OpenGL ES, SPIR-V and ANARI, a <code>KHR</code> extension is one the whole working group ratified, usually the last stop before promotion to core. These are the ones that matter for a WebGPU-class renderer, XR, and NVIDIA ray tracing work.</p>
+ <div class="cols" id="apis" style="margin-top:18px"></div>
+</div></section>
+
+<footer class="band alt" id="sources"><div class="wrap">
+ <h2 style="font-size:22px">Sources</h2>
+ <p>Ratification status: <a href="https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md">KhronosGroup/glTF extensions README</a>. Interactivity: <a href="https://www.khronos.org/news/press/gltf-interactivity-extension-submitted-for-ratification">Khronos press release</a>. Gaussian splats: <a href="https://www.ogc.org/blog-article/ogc-khronos-and-geospatial-leaders-add-3d-gaussian-splats-to-the-gltf-asset-standard/">OGC and Khronos announcement</a>, <a href="https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/glb/">PlayCanvas GLB splat notes</a>. Parameters follow the ratified JSON schemas. Engine support and the wider Khronos list are a December 2026 snapshot; verify against the version you ship.</p>
+</div></footer>
+
+<script>
+{
+const D=[
+// id, group, status, purpose, params, tips, pitfalls, x3d, x3dwgpu, support[three,babylon,blender,usd]
+{id:'KHR_materials_ior',g:'Materials',s:'r',p:'Sets the dielectric index of refraction, which fixes specular reflectance at normal incidence (F0) and the bend of refracted light.',k:[['ior','number','1.5','F0 = ((ior−1)/(ior+1))². 1.5 gives the core default F0 0.04.']],t:['Water 1.33, glass 1.5, sapphire 1.77, diamond 2.42.','Pair with transmission for refraction; on its own it only changes highlight strength.'],w:['Has no effect on metals: their F0 is baseColor.','Exporters that bake F0 into specular and also write ior double count it.'],x:'No PhysicalMaterial field. Carried as MetadataFloat.',xs:['done','Metadata factor'],e:[2,2,2,2]},
+{id:'KHR_materials_specular',g:'Materials',s:'r',p:'Art-directable strength and tint of the dielectric specular lobe, for legacy specular-workflow assets and coloured highlights.',k:[['specularFactor','number','1','Scales F0 and F90 of the dielectric lobe.'],['specularTexture','textureInfo','—','Alpha channel multiplies specularFactor.'],['specularColorFactor','number[3]','[1,1,1]','Tints F0. Values above 1 are allowed.'],['specularColorTexture','textureInfo','—','RGB, sRGB encoded.']],t:['specularTexture (A) and specularColorTexture (RGB) are designed to share one RGBA image.','Blender maps it to Specular IOR Level and Specular Tint.'],w:['specularColorFactor above 1 breaks X3D SFColor; keep it in metadata.','Pre-2022 drafts had different energy math; re-export very old assets.'],x:'No field. Metadata; clamp nothing.',xs:['done','Factors only, no textures'],e:[2,2,2,1]},
+{id:'KHR_materials_clearcoat',g:'Materials',s:'r',p:'A thin clear lacquer on top of the base: car paint, varnished wood, coated plastic.',k:[['clearcoatFactor','number','0','Coat strength.'],['clearcoatTexture','textureInfo','—','R channel × factor.'],['clearcoatRoughnessFactor','number','0','Coat roughness.'],['clearcoatRoughnessTexture','textureInfo','—','G channel × factor.'],['clearcoatNormalTexture','normalTextureInfo','—','Independent normal for the coat (orange peel, scratches).']],t:['Coat and roughness textures can share one image (R and G).','The coat has a fixed ior of 1.5; it does not use KHR_materials_ior.'],w:['The base must be darkened by the coat\'s Fresnel; skipping that adds energy.','Many engines ignore clearcoatNormalTexture scale; check before relying on it.'],x:'No field. UsdPreviewSurface has clearcoat and clearcoatRoughness.',xs:['done','Factors only, no coat normal'],e:[2,2,2,2]},
+{id:'KHR_materials_sheen',g:'Materials',s:'r',p:'A retro-reflective fuzz lobe for cloth, velvet and dusty surfaces, using the Charlie distribution.',k:[['sheenColorFactor','number[3]','[0,0,0]','Black means off.'],['sheenColorTexture','textureInfo','—','RGB, sRGB.'],['sheenRoughnessFactor','number','0','Fibre spread.'],['sheenRoughnessTexture','textureInfo','—','A channel.']],t:['Pack sheen colour (RGB) and roughness (A) in one RGBA texture.','Use an albedo-scaling LUT to darken the base under sheen.'],w:['Without albedo scaling, sheen adds light and fabric glows at grazing angles.','Default colour is black: an empty extension object does nothing.'],x:'No field. Metadata.',xs:['done','Factors only'],e:[2,2,2,1]},
+{id:'KHR_materials_transmission',g:'Materials',s:'r',p:'Physically based see-through: light passes through the surface with Fresnel-correct reflections, unlike alpha blending.',k:[['transmissionFactor','number','0','Fraction of light transmitted.'],['transmissionTexture','textureInfo','—','R channel × factor.']],t:['Keep alphaMode OPAQUE; transmission is not transparency.','Without KHR_materials_volume the surface is thin-walled: no refraction offset.'],w:['Needs the scene behind the object: an opaque pre-pass into a mipmapped texture.','Transmissive objects usually cannot see one another.','metallic 1 transmits nothing.'],x:'PhysicalMaterial.transparency is alpha, not transmission. Metadata.',xs:['gap','Missing: needs transmission pass'],e:[2,2,2,1]},
+{id:'KHR_materials_volume',g:'Materials',s:'r',p:'Turns a closed mesh into a solid medium: refraction through thickness and coloured absorption.',k:[['thicknessFactor','number','0','Thickness in local units; scaled by node scale. 0 means thin-walled.'],['thicknessTexture','textureInfo','—','G channel, usually baked.'],['attenuationDistance','number','+∞','Distance at which light reaches attenuationColor.'],['attenuationColor','number[3]','[1,1,1]','Beer-Lambert colour.']],t:['Requires transmission or diffuse_transmission to show anything.','Bake thickness from the mesh (ray-cast inward) for convincing glass.'],w:['The mesh must be closed and double-sided off, or refraction looks wrong.','Thickness is in mesh space: non-uniform node scale distorts it.'],x:'No field. Metadata.',xs:['gap','Missing'],e:[2,2,2,1]},
+{id:'KHR_materials_dispersion',g:'Materials',s:'r',p:'Wavelength-dependent ior: the rainbow fringes in cut gems and prisms.',k:[['dispersion','number','0','20 / Abbe number (Vd). Crown glass ≈ 0.3.']],t:['Only meaningful with volume and transmission.','Three samples (R, G, B) with offset ior is a good real-time approximation.'],w:['Triples transmission sampling cost.','Engines without volume silently ignore it.'],x:'No field. Metadata.',xs:['gap','Missing'],e:[2,2,1,0]},
+{id:'KHR_materials_iridescence',g:'Materials',s:'r',p:'Thin-film interference: soap bubbles, oil slicks, beetle shells, coated lenses.',k:[['iridescenceFactor','number','0','Strength.'],['iridescenceTexture','textureInfo','—','R channel.'],['iridescenceIor','number','1.3','Film ior.'],['iridescenceThicknessMinimum','number','100','nm.'],['iridescenceThicknessMaximum','number','400','nm.'],['iridescenceThicknessTexture','textureInfo','—','G channel lerps min to max.']],t:['Pack factor (R) and thickness (G) in one texture.','Belcour and Barla 2017 evaluates in a few dozen ALU ops.'],w:['With no thickness texture the film uses the maximum thickness, not the midpoint.','Applies to metals too; the colour shift surprises artists.'],x:'No field. Metadata.',xs:['gap','Missing'],e:[2,2,1,1]},
+{id:'KHR_materials_anisotropy',g:'Materials',s:'r',p:'Stretched highlights for brushed metal, hair-like and vinyl-grooved surfaces.',k:[['anisotropyStrength','number','0','0 to 1.'],['anisotropyRotation','number','0','Radians, counter-clockwise from the tangent.'],['anisotropyTexture','textureInfo','—','RG direction in tangent space (−1..1), B strength.']],t:['Supply TANGENT or generate MikkTSpace; anisotropy is defined against it.','Bend the IBL reflection vector too, not just the analytic lobe.'],w:['Engines that generate tangents differently show rotated streaks.','Direction texture is linear data, not sRGB.'],x:'No field. Metadata.',xs:['gap','Missing: needs tangents'],e:[2,2,2,1]},
+{id:'KHR_materials_emissive_strength',g:'Materials',s:'r',p:'An HDR multiplier on emissive, because emissiveFactor is clamped to 1.',k:[['emissiveStrength','number','1','Multiplies emissiveFactor × emissiveTexture.']],t:['Drive bloom and light-panel looks without lights.','Animate it with KHR_animation_pointer for glowing UI.'],w:['Output depends on exposure and tone mapping; agree on both with artists.','Does not light other objects.'],x:'emissiveColor is clamped 0..1. Metadata.',xs:['done','Metadata factor'],e:[2,2,2,1]},
+{id:'KHR_materials_diffuse_transmission',g:'Materials',s:'c',p:'Light scattered through thin, diffuse things: leaves, paper, lampshades, fabric backlit by the sun.',k:[['diffuseTransmissionFactor','number','0','Fraction of diffuse light sent to the back side.'],['diffuseTransmissionTexture','textureInfo','—','A channel.'],['diffuseTransmissionColorFactor','number[3]','[1,1,1]','Tint of the transmitted light.'],['diffuseTransmissionColorTexture','textureInfo','—','RGB, sRGB.']],t:['Cheap: a Lambert lobe evaluated with the flipped normal.','With volume it approximates subsurface scattering until KHR_materials_subsurface lands.'],w:['Release candidate: JSON is frozen in practice but not yet ratified.'],x:'No field. Metadata.',xs:['gap','Missing'],e:[0,2,1,0]},
+{id:'KHR_materials_unlit',g:'Materials',s:'r',p:'Constant shading: baseColor only, for photogrammetry with baked light, UI and stylised art.',k:[['(none)','object','{}','Presence is the flag.']],t:['Set metallic 0 and roughness ~0.9 as a fallback for viewers that ignore it.'],w:['Vertex colours still multiply baseColor.'],x:'UnlitMaterial (X3D 4.0): direct match.',xs:['na','Maps to UnlitMaterial'],e:[2,2,2,1]},
+{id:'KHR_materials_variants',g:'Materials',s:'r',p:'Several material sets in one file: colourways for product configurators.',k:[['variants (root)','{name}[]','—','The named variants.'],['mappings (primitive)','{material, variants[]}[]','—','Which material each primitive uses per variant.']],t:['Shared geometry, so ten colourways cost ten materials, not ten meshes.','USD variantSets are the natural target.'],w:['Primitives not in a mapping keep their default material.','Viewers need UI to expose variants; many load only the default.'],x:'No direct node. Switch over Appearances, or a Script swapping Shape.appearance.',xs:['na','Not tracked'],e:[1,2,2,2]},
+{id:'KHR_texture_transform',g:'Textures',s:'r',p:'Offset, rotate and scale UVs per texture reference: atlases, tiling, decals.',k:[['offset','number[2]','[0,0]','Applied last.'],['rotation','number','0','Radians, counter-clockwise in UV space.'],['scale','number[2]','[1,1]','Applied first.'],['texCoord','integer','—','Overrides textureInfo.texCoord.']],t:['Matrix is T·R·S; build it once per texture and pass a mat3.','Lets one atlas serve many materials, cutting draw calls.'],w:['Converting to X3D TextureTransform field by field is wrong when rotated; emit TextureTransformMatrix3D.','glTF V runs down the image; X3D t runs up.'],x:'TextureTransformMatrix3D with a V flip.',xs:['na','Needed for extension textures'],e:[2,2,2,1]},
+{id:'KHR_texture_basisu',g:'Textures',s:'r',p:'KTX 2.0 textures with Basis Universal supercompression that transcode to BC7, ASTC or ETC2 at load and stay compressed in VRAM.',k:[['source','integer','—','Index of an image with mimeType image/ktx2.']],t:['ETC1S for colour (small, lower quality); UASTC plus Zstd for normals and hero assets.','Keep texture.source as a PNG/JPEG fallback when you must.'],w:['Dimensions should be multiples of 4; power of two for mips on old GPUs.','Mark sRGB vs linear correctly in the KTX2 data format descriptor.','Transcoder is a WASM module to ship.'],x:'X3D has no KTX2 node; transcode or load via ImageTexture url with a renderer extension.',xs:['na','Not tracked'],e:[2,2,1,0]},
+{id:'EXT_texture_webp',g:'Textures',s:'r',p:'WebP images with a PNG/JPEG fallback: smaller files, but decoded to full RGBA in VRAM.',k:[['source','integer','—','Index of a WebP image.']],t:['Good for download size; use basisu when VRAM is the constraint.'],w:['Ratified with its EXT_ name intact.'],x:'ImageTexture with a .webp url where the browser decodes it.',xs:['na','Not tracked'],e:[2,2,2,0]},
+{id:'KHR_mesh_quantization',g:'Geometry',s:'r',p:'Lets vertex attributes use 8/16-bit integer types, dequantized by the node transform.',k:[['(none)','—','—','Widens allowed component types for POSITION, NORMAL, TANGENT, TEXCOORD.']],t:['Pair with EXT_meshopt_compression; gltfpack does both.','Halves vertex memory on GPU, not just file size.'],w:['Raycasts and physics need the dequantizing node matrix applied.','Must be in extensionsRequired: the file is invalid without it.'],x:'X3D coordinates are float; dequantize on import.',xs:['na','Decode on import'],e:[2,2,2,0]},
+{id:'KHR_draco_mesh_compression',g:'Geometry',s:'r',p:'Google Draco entropy-coded geometry: the highest ratio for static meshes.',k:[['bufferView','integer','—','Compressed payload.'],['attributes','{name: id}','—','Maps glTF attributes to Draco attribute ids.']],t:['Accessors keep count, min and max but drop their bufferView.','Best on dense scanned and CAD meshes.'],w:['Decoder is a few hundred KB of WASM and CPU-bound.','Reorders vertices; morph targets and external references can break.','No animation data compression.'],x:'Decode to IndexedTriangleSet on import.',xs:['na','Decode on import'],e:[2,2,2,0]},
+{id:'EXT_meshopt_compression',g:'Geometry',s:'r',p:'meshoptimizer codecs on bufferViews: decodes at GB/s, compresses animation and morph data too.',k:[['buffer, byteOffset, byteLength','—','—','Compressed source.'],['mode','string','—','ATTRIBUTES, TRIANGLES or INDICES.'],['filter','string','NONE','OCTAHEDRAL, QUATERNION, EXPONENTIAL.']],t:['Compresses further with gzip or Brotli on the wire.','Preserves vertex order.'],w:['Ratified under its EXT_ name.'],x:'Decode on import.',xs:['na','Decode on import'],e:[2,2,0,0]},
+{id:'EXT_mesh_gpu_instancing',g:'Geometry',s:'r',p:'Per-node instance attributes so one mesh renders thousands of times in a draw call.',k:[['attributes','{TRANSLATION, ROTATION, SCALE, _CUSTOM}','—','Accessors, one element per instance.']],t:['Ideal for vegetation, crowds, bolts on a CAD model.'],w:['Instances are not separate nodes: no per-instance picking without IDs.'],x:'No standard node. DEF/USE (no batching) or X_ITE InstancedShape.',xs:['na','Not tracked'],e:[2,2,2,1]},
+{id:'KHR_lights_punctual',g:'Scene',s:'r',p:'Directional, point and spot lights in physical units.',k:[['type','string','—','directional, point, spot.'],['color','number[3]','[1,1,1]','Linear RGB.'],['intensity','number','1','Lux (directional) or candela (point, spot).'],['range','number','∞','Cut-off distance with smooth window.'],['spot.innerConeAngle','number','0','Radians.'],['spot.outerConeAngle','number','π/4','Radians.']],t:['Lights point down local -Z; orient them with the node.','Combine with image-based lighting; glTF has no IBL extension ratified.'],w:['Blender watts convert to candela with an 683/4π factor that exporters apply differently.','No shadows or area lights in the spec.'],x:'DirectionalLight, PointLight, SpotLight. Set attenuation 0 0 1, global TRUE.',xs:['na','X3D lights already supported'],e:[2,2,2,2]},
+{id:'KHR_animation_pointer',g:'Scene',s:'r',p:'Animates any animatable property by JSON pointer: material colours, light intensity, camera FOV, texture transforms.',k:[['target.path','string','"pointer"','Replaces translation/rotation/scale/weights.'],['pointer','string','—','e.g. /materials/0/pbrMetallicRoughness/baseColorFactor']],t:['The same pointer strings drive KHR_interactivity pointer/* nodes.'],w:['Omit target.node when using a pointer.','Only properties the spec marks animatable are valid.'],x:'Native: interpolator → ROUTE → node.field.',xs:['na','Native via ROUTE'],e:[1,2,2,1]},
+{id:'KHR_interactivity',g:'Runtime',s:'r',p:'Portable behaviour graphs: events, flow control, math and pointer access, safe to run from untrusted files.',k:[['declarations','{op}[]','—','Node types used.'],['variables','{type, value}[]','—','Typed graph state.'],['events','{id, values}[]','—','Custom send/receive.'],['nodes','{declaration, configuration, values, flows}[]','—','The graph.']],t:['Build graphs in a visual editor (Babylon\'s or the Khronos authoring tools), not by hand.'],w:['Engines may implement a subset; test the nodes you use.','No string handling, networking or DOM: it is not a script replacement.'],x:'Sensors, ROUTEs, sequencers and interpolators. Scripts have no equivalent.',xs:['gap','Planned: sensors → graph'],e:[1,2,0,0]},
+{id:'KHR_node_visibility',g:'Runtime',s:'r',p:'A visible flag on nodes, inherited by children and animatable.',k:[['visible','boolean','true','Hides the node and its subtree.']],t:['Animate it with KHR_animation_pointer for show/hide without scaling to zero.'],w:['Hidden nodes still exist for physics and picking unless those also check it.'],x:'X3D 4 visible field on Shape and grouping nodes: direct.',xs:['na','Native'],e:[1,2,1,2]},
+{id:'KHR_node_selectability',g:'Runtime',s:'r',p:'Marks nodes pickable and adds the event/onSelect graph node.',k:[['selectable','boolean','true','Inherited.']],t:['Use false on decoration to cut ray-cast cost.'],w:['Selection ray semantics are engine-defined for XR controllers.'],x:'TouchSensor sibling plus enabled.',xs:['na','Maps to TouchSensor'],e:[0,2,0,0]},
+{id:'KHR_node_hoverability',g:'Runtime',s:'r',p:'Marks nodes hoverable and adds event/onHoverIn and onHoverOut.',k:[['hoverable','boolean','true','Inherited.']],t:['Pairs with selectability for UI affordances.'],w:['Touch screens have no hover; design for both.'],x:'TouchSensor.isOver.',xs:['na','Maps to isOver'],e:[0,2,0,0]},
+{id:'KHR_xmp_json_ld',g:'Metadata',s:'r',p:'Rights and provenance metadata (Dublin Core and others) as XMP in JSON-LD, attachable to asset, scene, node, mesh, material, image or animation.',k:[['packets (root)','object[]','—','JSON-LD XMP packets.'],['packet (object)','integer','—','Index into packets.']],t:['Carry licence and author per object, so kitbashed scenes keep attribution.'],w:['Replaces the archived KHR_xmp; convert old files.'],x:'head meta plus MetadataSet.',xs:['na','Metadata'],e:[0,2,1,1]},
+{id:'KHR_gaussian_splatting',g:'Splats',s:'r',p:'3D Gaussian splats as a POINTS primitive, so radiance-field captures travel in glTF.',k:[['POSITION','VEC3','—','Splat centres.'],['…:ROTATION','VEC4','—','Quaternion, xyzw.'],['…:SCALE','VEC3','—','Linear-space axis sizes.'],['…:OPACITY','SCALAR','—','Sigmoid already applied.'],['…:SH_DEGREE_d_COEF_n','VEC3','—','Spherical harmonic RGB.'],['kernel','string','"ellipse"','Splat footprint.']],t:['COLOR_0 gives viewers without splat support a point-cloud fallback.','Compression is a companion extension (SPZ based), still in draft.'],w:['Sorting and projection hints are often ignored by engines.','Large: millions of splats × 59 floats with full SH.'],x:'No X3D node. Prototype with PointSet plus a custom shader.',xs:['na','Not tracked'],e:[1,1,0,1]},
+{id:'KHR_physics_rigid_bodies',g:'In development',s:'d',p:'Rigid bodies, joints and materials for physics simulation.',k:[['motion, collider, trigger, joint','object','—','Review draft; shape may change.']],t:['Pairs with KHR_collision_shapes.'],w:['Draft: do not put in extensionsRequired.'],x:'X3D RigidBodyPhysics component: RigidBody, CollidableShape, joints.',xs:['na','X3D physics exists'],e:[0,1,1,1]},
+{id:'KHR_collision_shapes',g:'In development',s:'d',p:'Shared collision geometry: sphere, box, capsule, cylinder, convex, trimesh.',k:[['shapes','object[]','—','Review draft.']],t:[],w:['Draft.'],x:'CollidableShape and CollisionCollection.',xs:['na','X3D physics exists'],e:[0,1,1,1]},
+{id:'KHR_audio_graph',g:'In development',s:'d',p:'Spatial audio as a node graph, in the Web Audio API mould.',k:[['sources, emitters, graph','object','—','Proposal stage.']],t:[],w:['Proposal: expect churn.'],x:'X3D 4 Sound component already adopts Web Audio nodes (AudioClip, Gain, BiquadFilter, SpatialSound).',xs:['na','X3D 4 audio exists'],e:[0,0,0,0]},
+{id:'KHR_texture_video',g:'In development',s:'d',p:'Video as a texture source.',k:[['source','—','—','Initial draft.']],t:[],w:['Draft.'],x:'MovieTexture.',xs:['na','—'],e:[0,0,0,0]},
+{id:'KHR_texture_procedurals',g:'In development',s:'d',p:'Procedural texture graphs, aligned with MaterialX; EXT_texture_procedurals_mx_1_39 is the MaterialX 1.39 binding.',k:[['procedurals','graph','—','Initial draft.']],t:[],w:['Draft.'],x:'ShaderPart or ComposedShader.',xs:['na','—'],e:[0,0,0,1]},
+{id:'KHR_materials_subsurface',g:'In development',s:'d',p:'True subsurface scattering for skin, wax, marble.',k:[['—','—','—','Initial draft.']],t:[],w:['Draft.'],x:'None.',xs:['na','—'],e:[0,0,0,1]},
+{id:'KHR_accessor_float64',g:'In development',s:'d',p:'Double-precision accessors for geospatial and CAD coordinates.',k:[['componentType','5130','—','Review draft.']],t:[],w:['Most GPUs still need rebasing to float32 at render time.'],x:'X3D already has SFVec3d / MFVec3d and GeoCoordinate.',xs:['na','—'],e:[0,0,0,1]},
+{id:'KHR_materials_pbrSpecularGlossiness',g:'Archived',s:'a',p:'The old specular/glossiness workflow. Superseded by specular plus ior.',k:[['diffuseFactor, specularFactor, glossinessFactor','—','—','Archived.']],t:['Convert with gltf-transform metalrough.'],w:['Do not author new content with it.'],x:'Closest to X3D Material (Phong).',xs:['na','—'],e:[1,2,1,0]},
+{id:'KHR_techniques_webgl',g:'Archived',s:'a',p:'Embedded GLSL techniques. Archived as unportable.',k:[],t:[],w:['Will not run on WebGPU or Vulkan.'],x:'ComposedShader.',xs:['na','—'],e:[0,0,0,0]},
+{id:'KHR_xmp',g:'Archived',s:'a',p:'First XMP metadata attempt. Replaced by KHR_xmp_json_ld.',k:[],t:[],w:[],x:'—',xs:['na','—'],e:[0,1,0,0]}
+];
+const SN={r:'Ratified',c:'Release candidate',d:'In development',a:'Archived'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const groups=['All','Materials','Textures','Geometry','Scene','Runtime','Metadata','Splats','In development','Archived'];
+let grp='All';try{grp=localStorage.getItem('khr-grp')||'All'}catch(e){}
+if(!groups.includes(grp))grp='All';
+const chips=document.getElementById('chips'),cat=document.getElementById('cat'),q=document.getElementById('q'),empty=document.getElementById('empty');
+const xsPill=x=>x[0]==='done'?`<span class="pill x-done">x3d.wgpu: ${esc(x[1])}</span>`:x[0]==='gap'?`<span class="pill x-gap">x3d.wgpu: ${esc(x[1])}</span>`:`<span class="pill">x3d.wgpu: ${esc(x[1])}</span>`;
+const card=d=>`<article class="card" id="${d.id}" data-g="${esc(d.g)}"><header><h3>${esc(d.id)}</h3><span class="pill st-${d.s}">${SN[d.s]}</span><span class="pill">${esc(d.g)}</span></header>
+<p class="p">${esc(d.p)}</p>
+${d.k.length?`<div class="scroll"><table class="kv stack"><thead><tr><th>Property</th><th>Type</th><th>Default</th><th>Meaning</th></tr></thead><tbody>${d.k.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td><code>${esc(r[2])}</code></td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>`:''}
+${d.t.length||d.w.length?`<div class="tw">${d.t.length?`<div><h4>In practice</h4><ul>${d.t.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<div></div>'}${d.w.length?`<div class="bad"><h4>Watch out</h4><ul>${d.w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}</div>`:''}
+<div class="map"><b>X3D 4</b><span>${esc(d.x)}</span></div><div>${xsPill(d.xs)}</div></article>`;
+function render(){
+ const t=q.value.trim().toLowerCase();
+ chips.innerHTML=groups.map(g=>`<button type="button" aria-pressed="${g===grp}" data-g="${g}">${g}</button>`).join('');
+ const list=D.filter(d=>(grp==='All'||d.g===grp)&&(!t||JSON.stringify(d).toLowerCase().includes(t)));
+ cat.innerHTML=list.map(card).join('');
+ empty.style.display=list.length?'none':'block';
+}
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;grp=b.dataset.g;try{localStorage.setItem('khr-grp',grp)}catch(e){}render()});
+q.addEventListener('input',render);
+render();
+
+// support matrix
+const cell=v=>`<i class="dot d${v}" title="${['none known','partial','native'][v]}"></i>`;
+const mxRows=D.filter(d=>d.s==='r'||d.s==='c');
+document.getElementById('mx').innerHTML=`<thead><tr><th>Extension</th><th>three.js</th><th>Babylon.js</th><th>Blender I/O</th><th>USD</th><th>x3d.wgpu</th></tr></thead><tbody>${mxRows.map(d=>`<tr><td><a href="#${d.id}">${esc(d.id)}</a></td>${d.e.map(cell).join('')}<td>${d.xs[0]==='done'?cell(2):d.xs[0]==='gap'?'<i class="dot dg" title="gap"></i>':'<span class="small mut">'+esc(d.xs[1])+'</span>'}</td></tr>`).join('')}</tbody>`;
+
+// X3D mapping table
+const XM=[['Core PBR (pbrMetallicRoughness)','PhysicalMaterial: baseColor, metallic, roughness, emissiveColor, *Texture, occlusion, normal','Direct since X3D 4.0'],['alphaMode / alphaCutoff','Appearance.alphaMode, alphaCutoff','Direct (X3D 4.0)'],['doubleSided','IndexedTriangleSet.solid FALSE','Inverted flag'],['KHR_materials_unlit','UnlitMaterial','Direct'],['ior, specular, clearcoat, sheen, emissive_strength','MetadataSet on PhysicalMaterial','x3d.wgpu: done'],['transmission, volume, dispersion, iridescence, anisotropy, diffuse_transmission','MetadataSet (factors) plus a texture carrier','x3d.wgpu: gap'],['KHR_texture_transform','TextureTransformMatrix3D with V flip','Avoid TextureTransform'],['KHR_lights_punctual','DirectionalLight, PointLight, SpotLight','Units differ'],['KHR_materials_variants','Switch over Appearance, or Script','Indirect'],['KHR_animation_pointer','Interpolators + ROUTE','Native'],['KHR_interactivity','Sensors, sequencers, filters, ROUTE','Mostly native; Script has no twin'],['KHR_node_visibility','visible field (X3D 4)','Direct'],['KHR_node_selectability / hoverability','TouchSensor (enabled, isOver, touchTime)','Direct'],['EXT_mesh_gpu_instancing','DEF/USE or X_ITE InstancedShape','No standard node'],['KHR_draco, EXT_meshopt, KHR_mesh_quantization','Decode to IndexedTriangleSet','Import-time only'],['KHR_xmp_json_ld','head meta, MetadataSet','Lossy unless kept as JSON string'],['KHR_physics_rigid_bodies (draft)','RigidBodyPhysics component','X3D ahead'],['KHR_audio_graph (draft)','Sound component (Web Audio nodes)','X3D ahead'],['KHR_gaussian_splatting','None; PointSet + shader prototype','Gap in the X3D spec']];
+document.getElementById('x3dt').innerHTML=`<thead><tr><th>glTF</th><th>X3D 4</th><th>Fit</th></tr></thead><tbody>${XM.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody>`;
+
+// compression comparison
+const CM=[['KHR_draco_mesh_compression','Highest on static meshes','Slow (WASM, CPU)','No','No','Reorders','Scans, CAD, archival'],['EXT_meshopt_compression','High, better with gzip/Brotli','Very fast','Yes','Yes','Preserves','Web delivery, animated and skinned'],['KHR_mesh_quantization','~2× on vertex data','Free (GPU dequantizes)','Yes','Yes','Preserves','Everything; combine with meshopt'],['KHR_texture_basisu','4–8× VRAM vs RGBA8','Fast transcode','—','—','—','Texture-heavy scenes, mobile']];
+document.getElementById('cmp').innerHTML=`<thead><tr><th>Extension</th><th>Size win</th><th>Decode</th><th>Animation</th><th>Morph targets</th><th>Vertex order</th><th>Use for</th></tr></thead><tbody>${CM.map(r=>`<tr>${r.map((c,i)=>`<td>${i?esc(c):'<code>'+esc(c)+'</code>'}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+// wider Khronos
+const AP=[['Vulkan','VK_KHR_',[['swapchain','Presentation; every renderer needs it. wgpu builds on it.'],['dynamic_rendering, synchronization2','No VkRenderPass objects, saner barriers. Core in 1.3.'],['push_descriptor, maintenance5/6, dynamic_rendering_local_read','Promoted to core in Vulkan 1.4.'],['acceleration_structure, ray_tracing_pipeline, ray_query','Hardware ray tracing. wgpu exposes ray_query experimentally.'],['cooperative_matrix, shader_float16_int8','Tensor-core matrix ops for ML inference in shaders.'],['video_decode_h264/h265/av1, video_encode_*','GPU video codecs; feed KHR_texture_video style pipelines.'],['buffer_device_address, timeline_semaphore','GPU pointers and async sync. Core in 1.2.']]],
+['OpenXR','XR_KHR_',[['vulkan_enable2, D3D12_enable, opengl_es_enable','Bind a graphics API to an XR session.'],['composition_layer_depth','Submit depth for reprojection and occlusion.'],['composition_layer_cylinder, equirect2','Crisp UI and 360° media layers, composited at display rate.'],['visibility_mask','Skip shading pixels the lenses never show.']]],
+['EGL and OpenGL ES','EGL_KHR_ / GL_KHR_',[['EGL_KHR_image_base, fence_sync, wait_sync','Zero-copy sharing of buffers between APIs and processes.'],['EGL_KHR_platform_gbm, surfaceless_context','Headless rendering on Linux servers.'],['GL_KHR_debug','Debug output, labels and groups.'],['GL_KHR_texture_compression_astc_ldr/hdr','ASTC, the usual KTX2 transcode target on mobile.'],['GL_KHR_parallel_shader_compile','Non-blocking shader compiles.']]],
+['WebGL','KHR_',[['KHR_parallel_shader_compile','The only KHR_-prefixed WebGL extension; poll COMPLETION_STATUS to avoid load hitches. Everything else is WEBGL_, EXT_ or OES_.']]],
+['SPIR-V','SPV_KHR_',[['ray_tracing, ray_query','Shader side of Vulkan ray tracing.'],['cooperative_matrix','Matrix types for ML kernels.'],['vulkan_memory_model, float_controls2','Defined memory ordering and precise float behaviour.']]],
+['KTX 2.0','KHR_DF',[['KHR data format descriptor','Self-describing texel layout and transfer function inside every KTX2 file, the container behind KHR_texture_basisu.']]],
+['ANARI','KHR_',[['KHR_GEOMETRY_*, KHR_CAMERA_*, KHR_MATERIAL_PHYSICALLY_BASED','Feature names for the analytic rendering API; NVIDIA VisRTX and others implement them. Its physically based material mirrors glTF PBR.']]]];
+document.getElementById('apis').innerHTML=AP.map(a=>`<div class="box api"><h3><span>${esc(a[0])}</span><code class="small mut">${esc(a[1])}</code></h3><ul>${a[2].map(i=>`<li><code>${esc(i[0])}</code><br><span class="mut">${esc(i[1])}</span></li>`).join('')}</ul></div>`).join('');
+
+// copy
+document.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const t=document.getElementById(b.dataset.c).textContent;navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}).catch(()=>{b.textContent='Select and copy'})});
+
+// layer stack picture
+const L=[['KHR_materials_clearcoat','clearcoat','lacquer coat',.07,'#bfe9f5'],['KHR_materials_sheen','sheen','fibre fuzz',.08,'#3d6b7a'],['KHR_materials_iridescence','iridescence','thin film',.05,'film'],['KHR_materials_specular','specular + ior','dielectric Fresnel',.04,'#7fd8f0'],['KHR_materials_anisotropy','anisotropy','brushed base',.15,'#2c5a6a'],['KHR_materials_emissive_strength','emissive','HDR glow',.06,'#ff2e7e'],['KHR_materials_transmission','transmission + volume','refracting medium',.27,'vol'],['KHR_materials_diffuse_transmission','diffuse transmission','backlit scatter',.11,'#1a4656']];
+const s=document.getElementById('stack');let ns='http://www.w3.org/2000/svg';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(){
+ const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+ const narrow=W<520,pad=16,top=54,bot=H-24,lw=narrow?0:Math.min(250,W*.4);
+ const x0=pad,x1=W-pad-(narrow?0:lw+10);let y=top;const total=bot-top;
+ let out=`<defs><linearGradient id="film" x1="0" x2="1"><stop offset="0" stop-color="#ff2e7e"/><stop offset=".25" stop-color="#ffd166"/><stop offset=".5" stop-color="#7cf0b4"/><stop offset=".75" stop-color="#7fd8f0"/><stop offset="1" stop-color="#a98bff"/></linearGradient>
+ <linearGradient id="vol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c6f86" stop-opacity=".75"/><stop offset="1" stop-color="#0b3a48" stop-opacity=".95"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#ff2e7e" stop-opacity=".9"/><stop offset="1" stop-color="#ff2e7e" stop-opacity="0"/></radialGradient></defs>`;
+ out+=`<text x="${x0}" y="24" fill="#8fb3c0" font-size="12" font-family="Inter">incident light</text>`;
+ const ys=[];
+ L.forEach((l,i)=>{const h=l[3]*total;ys.push([y,h]);
+  const fill=l[4]==='film'?'url(#film)':l[4]==='vol'?'url(#vol)':l[4];
+  out+=`<g class="lay" data-id="${l[0]}" style="cursor:pointer" tabindex="0" role="link" aria-label="${l[1]}"><rect x="${x0}" y="${y}" width="${x1-x0}" height="${h}" fill="${fill}" ${i===5?'opacity=".35"':''}/>`;
+  out+=`<rect x="${x0}" y="${y}" width="${x1-x0}" height="1.5" fill="#dff1f7" opacity=".35"/>`;
+  if(i===1)for(let x=x0+6;x<x1;x+=7)out+=`<line x1="${x}" y1="${y+h}" x2="${x+2}" y2="${y+2}" stroke="#9cc7d4" stroke-width="1" opacity=".7"/>`;
+  if(i===4)for(let k=1;k<6;k++)out+=`<line x1="${x0}" y1="${y+k*h/6}" x2="${x1}" y2="${y+k*h/6}" stroke="#4f8496" stroke-width="1"/>`;
+  if(i===5)for(let k=0;k<6;k++){const cx=x0+(k+.5)*(x1-x0)/6;out+=`<circle cx="${cx}" cy="${y+h/2}" r="${h*.9}" fill="url(#glow)" opacity=".55"/>`}
+  if(i===7)for(let k=0;k<26;k++){const cx=x0+((k*37)%100)/100*(x1-x0),cy=y+4+((k*53)%100)/100*(h-8);out+=`<circle cx="${cx}" cy="${cy}" r="1.6" fill="#7fd8f0" opacity=".5"/>`}
+  if(!narrow){const ly=y+h/2;out+=`<line x1="${x1}" y1="${ly}" x2="${x1+10}" y2="${ly}" stroke="#5b8493"/><text x="${x1+16}" y="${ly-2}" fill="#dff1f7" font-size="13" font-family="JetBrains Mono">${l[1]}</text><text x="${x1+16}" y="${ly+13}" fill="#8fb3c0" font-size="12" font-family="Inter">${l[2]}</text>`}
+  else{out+=`<text x="${x0+8}" y="${y+Math.min(h-4,15)}" fill="${i===0||i===3?'#06222e':'#dff1f7'}" font-size="12" font-family="JetBrains Mono" style="paint-order:stroke" stroke="${i===0||i===3?'none':'#06222e'}" stroke-width="3">${l[1]}</text>`}
+  out+=`</g>`;y+=h;});
+ // ray: in at top, reflect at clearcoat, refract through stack, disperse in volume
+ const cx=x0+(x1-x0)*.42,yTop=ys[0][0],vY=ys[6][0],vB=ys[6][0]+ys[6][1];
+ const sx=x0+(x1-x0)*.08;
+ out+=`<path d="M${sx} 34 L${cx} ${yTop}" stroke="#fff" stroke-width="2.5" fill="none" class="ray"/>`;
+ out+=`<path d="M${cx} ${yTop} L${cx+(cx-sx)*.8} 40" stroke="#dff1f7" stroke-width="1.5" stroke-dasharray="4 4" fill="none" opacity=".8"/>`;
+ const mx=cx+(x1-x0)*.06;
+ out+=`<path d="M${cx} ${yTop} L${mx} ${vY}" stroke="#fff" stroke-width="2" fill="none" opacity=".9"/>`;
+ [['#ff2e7e',.13],['#7cf0b4',.17],['#7fd8f0',.21]].forEach(c=>{out+=`<path d="M${mx} ${vY} L${mx+(x1-x0)*c[1]} ${vB}" stroke="${c[0]}" stroke-width="1.6" fill="none"/>`});
+ if(!narrow)out+=`<text x="${x1-6}" y="${vB-8}" text-anchor="end" fill="#dff1f7" font-size="12" font-family="Inter">dispersion splits the ray</text>`;
+ out+=`<text x="${cx+(cx-sx)*.8+6}" y="44" fill="#8fb3c0" font-size="12" font-family="Inter">${narrow?'':'coat reflection'}</text>`;
+ s.innerHTML=out;
+}
+const ro=new ResizeObserver(draw);ro.observe(s);draw();
+const go=id=>{grp='All';q.value='';render();location.hash=id;document.getElementById(id)?.scrollIntoView({behavior:reduce?'auto':'smooth'})};
+s.addEventListener('click',e=>{const g=e.target.closest('.lay');if(g)go(g.dataset.id)});
+s.addEventListener('keydown',e=>{const g=e.target.closest('.lay');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id)}});
+if(!reduce){const st=document.createElement('style');st.textContent='.ray{stroke-dasharray:6 6;animation:r 1.4s linear infinite}@keyframes r{to{stroke-dashoffset:-24}}';document.head.appendChild(st)}
+
+// flow graph
+const f=document.getElementById('flow');
+function drawFlow(){
+ const W=f.clientWidth,H=f.clientHeight;if(!W||!H)return;const n=W<520;
+ const N=[['event/onSelect','node: lamp',.04,.18,'#ff2e7e'],['flow/branch','cond: isOn',.37,.18,'#7fd8f0'],['pointer/interpolate','emissiveStrength → 8',.68,.06,'#7fd8f0'],['pointer/interpolate','emissiveStrength → 0',.68,.42,'#7fd8f0'],['variable/get','isOn : bool',.37,.62,'#8fb3c0']];
+ const bw=n?W*.3:Math.min(180,W*.28),bh=n?46:54;let o='';
+ const P=k=>[N[k][2]*W,N[k][3]*H];
+ const link=(a,b,c,dash,fromBottom)=>{const [ax,ay]=P(a),[bx,by]=P(b);const sx=fromBottom?ax+bw/2:ax+bw,sy=fromBottom?ay:ay+bh/2,ex=fromBottom?bx+bw/2:bx,ey=fromBottom?by+bh:by+bh/2;o+=`<path d="M${sx} ${sy} C${fromBottom?sx:sx+40} ${fromBottom?sy-30:sy} ${fromBottom?ex:ex-40} ${fromBottom?ey+30:ey} ${ex} ${ey}" stroke="${c}" stroke-width="2" fill="none" ${dash?'stroke-dasharray="4 4"':''}/>`};
+ link(0,1,'#dff1f7');link(1,2,'#dff1f7');link(1,3,'#dff1f7');link(4,1,'#8fb3c0',1,1);
+ N.forEach((d,i)=>{const [x,y]=P(i);o+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="6" fill="#0a2c3a" stroke="${d[4]}"/><text x="${x+10}" y="${y+20}" fill="#dff1f7" font-size="${n?11:13}" font-family="JetBrains Mono">${d[0]}</text><text x="${x+10}" y="${y+(n?36:40)}" fill="#8fb3c0" font-size="${n?10:12}" font-family="Inter">${d[1]}</text>`});
+ if(!n)o+=`<text x="${W-12}" y="${H-12}" text-anchor="end" fill="#8fb3c0" font-size="12" font-family="Inter">solid: flow · dashed: value</text>`;
+ f.innerHTML=o;
+}
+const ro2=new ResizeObserver(drawFlow);ro2.observe(f);drawFlow();
+if(location.hash&&document.getElementById(location.hash.slice(1)))document.getElementById(location.hash.slice(1)).scrollIntoView();
+}
+</script>
+</body>
+</html>

@@ -169,6 +169,17 @@ footer{margin-top:30px;color:var(--dim);font-size:12px}
 </article>
 
 <article class="c" data-k="show wow">
+  <a class="th" href="shader-atlas/"><img src="img/shader-atlas.jpg" alt="Shader Atlas panel over the stadium: the live compile route from TSL through ANGLE to Vulkan, compiler counts and a shader X-ray"><div class="badge"><span class="b-new">NEW</span><span class="b-three">three.js WebGPU</span><span>v9</span></div></a>
+  <div class="bd">
+    <h2>Agent Studio: Shader Atlas <small>v9 · Web of Worlds</small></h2>
+    <p>The full v8 stadium plus a Shaders panel that measures, in your browser, how its shaders reach your GPU: the real compile route (WGSL through Tint, Naga or WebKit, or GLSL through ANGLE), every module and pipeline as it compiles with p50 and p95 times, a shader X-ray for any object, a peek at ANGLE's translation, and a WGSL compute lab with subgroups. Companion to the <a href="../../gpu-masterclass/v1/">GPU shader ecosystem masterclass</a>.</p>
+    <div class="tags"><span>compile route</span><span>pipeline timings</span><span>shader X-ray</span><span>ANGLE peek</span><span>subgroupAdd</span></div>
+    <div class="ctl">S shaders · T portal tour · ? keys</div>
+    <div class="go"><a class="btn" href="shader-atlas/">Open</a><span class="mono">234 KB</span></div>
+  </div>
+</article>
+
+<article class="c" data-k="show wow">
   <a class="th" href="stadium/"><img src="img/stadium.jpg" alt="Stadium edition: cannon shot over a lit pitch"><div class="badge"><span class="b-three">three.js WebGPU</span><span>v8</span></div></a>
   <div class="bd">
     <h2>Agent Studio: Stadium <small>v8 showpiece</small></h2>
@@ -223,12 +234,13 @@ footer{margin-top:30px;color:var(--dim);font-size:12px}
 <table>
   <tr><th>Page</th><th>Renderer</th><th>Scene data</th><th>Needs</th></tr>
   <tr><td>Lantern Drift, x3d.wgpu Live</td><td class="mono">x3d.wgpu (Rust → wasm), wgpu WebGPU or WebGL2</td><td>X3D 4.0 XML parsed by x3d-scene</td><td>WebGPU for TAA, GTAO, HDR bloom, GPU culling; WebGL2 runs the rest</td></tr>
-  <tr><td>Phosphor Treads, Rain Delay, Agent Studio v5, v6, Arena (v7), Stadium (v8)</td><td class="mono">three.js r171 WebGPURenderer (jsDelivr)</td><td>X3D 4.0 documents in the page</td><td>WebGPU, else three.js's WebGL2 backend (labelled)</td></tr>
+  <tr><td>Phosphor Treads, Rain Delay, Agent Studio v5, v6, Arena (v7), Stadium (v8), Shader Atlas (v9)</td><td class="mono">three.js r171 WebGPURenderer (jsDelivr)</td><td>X3D 4.0 documents in the page</td><td>WebGPU, else three.js's WebGL2 backend (labelled)</td></tr>
   <tr><td>Field Study</td><td class="mono">hand-written WebGPU + WGSL</td><td>exports X3D</td><td>WebGPU, else a labelled Canvas 2D preview</td></tr>
 </table>
 
 <h3>Notes</h3>
 <div class="notes">
+  <div class="note"><b>Read alongside.</b> <a href="../../gpu-masterclass/v1/">GPU shader ecosystem masterclass</a> (Naga, Tint, ANGLE and the rest of the shader stack), <a href="../../khr-teardown/v1/">KHR extensions teardown</a> (the glTF material extensions x3d.wgpu draws), and the <a href="../../xgpu-coverage/v1/">x3d.wgpu X3D 4.0 coverage report</a> (all 260 nodes, scored).</div>
   <div class="note"><b>Browsers.</b> Chrome and Edge 113+ have WebGPU on Windows, macOS and ChromeOS; Safari 26 and Firefox 141+ on Windows ship it too. Elsewhere every page falls back to WebGL2 and says so in its status chip.</div>
   <div class="note"><b>Claude features.</b> The tank game's Claude commander and the racer's Claude race engineer need the page open as a claude.ai artifact; here they stay off and the games run on their scripts.</div>
   <div class="note"><b>Build.</b> The wasm is x3d.wgpu <span class="mono">nodes/ecmascript</span> at <span class="mono">1427ba9</span> (main <span class="mono">b7cc7cf</span> + ECMAScript Scripts), <span class="mono">web/build.sh</span>, rustc 1.97.0, wasm-bindgen 0.2.130, profile <span class="mono">web</span>. 13.7 MB, served compressed by Pages; Boa makes up much of it.</div>

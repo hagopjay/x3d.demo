@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU shader ecosystem masterclass</title>
+<meta name="claude:search" content="A long-form technical masterclass on the GPU shader toolchain: Naga, Tint, SPIRV-Cross, DXC, glslang, Slang, WESL, ANGLE, Dawn, wgpu, MoltenVK, the SPIR-V, DXIL and AIR intermediate formats, WebGPU against WebGL, Vulkan, Metal and D3D12, ray tracing, engines, asset formats and browser ML stacks. It has hand-drawn compile-pipeline diagrams and an interactive route finder that shows which tools translate one shader language into another. Reads like a newspaper explainer with red accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e7edf0);--mute:light-dark(#4b5560,#a5b3bb);--red:light-dark(#e3120b,#ff5b4f);--slate:light-dark(#2e6f8e,#82bcd6);--panel:light-dark(#e3ecf0,#182730);--rule:light-dark(#cdd8de,#2b3c46);--code:light-dark(#f3f6f8,#0b1317)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;border:1px solid var(--rule);font-size:13.5px;line-height:1.5;margin:14px 0}
+pre code{background:none;padding:0;font-size:inherit}
+a{color:var(--slate);text-underline-offset:2px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5.2vw,52px);letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.6vw,38px);margin:0 0 14px}
+h3{font-size:22px;margin:26px 0 8px}
+p{margin:0 0 14px;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;margin-bottom:18px}
+header{padding:30px 0 10px;border-bottom:1px solid var(--rule)}
+.dek{font-size:19px;line-height:1.5;color:var(--ink);max-width:62ch;margin:14px 0 8px}
+.dek b{color:var(--red)}
+.by{color:var(--mute);font-size:14px}
+nav{border-bottom:1px solid var(--rule);background:var(--bg);z-index:5}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav .scroll{display:flex;gap:4px;padding:8px 0;white-space:nowrap;scrollbar-width:thin}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:8px 10px;border-radius:4px}
+nav a:hover,nav a:focus-visible{background:var(--panel)}
+section{padding:46px 0 30px;border-bottom:1px solid var(--rule)}
+figure{margin:20px 0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:80ch}
+svg{display:block;width:100%;height:auto;color:var(--ink);font-family:Inter,system-ui,sans-serif}
+svg text{fill:currentColor}
+.bx{fill:var(--panel);stroke:var(--rule);stroke-width:1}
+.hl{fill:var(--panel);stroke:var(--red);stroke-width:2.2}
+.ln{stroke:currentColor;stroke-opacity:.55;stroke-width:1.4;fill:none}
+.lr{stroke:var(--red);stroke-width:2.2;fill:none}
+.mk{fill:currentColor;fill-opacity:.7}.mr{fill:var(--red)}
+.t1{font-size:13.5px;font-weight:600}.t2{font-size:11.5px;fill-opacity:.75}
+.lb{font-size:12px;font-weight:600;fill:var(--slate)!important}
+.el{font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;font-weight:500}
+.elr{fill:var(--red)!important}
+.hero-fig{background:var(--panel);margin:22px -20px 0;padding:18px 20px 16px}
+@media(min-width:1280px){.hero-fig{margin-inline:0;border-radius:6px}}
+.hero-fig .bx{fill:var(--bg)}.hero-fig .hl{fill:var(--bg)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.x{background:var(--panel);padding:16px 18px;border-radius:6px;margin:18px 0}
+.x h4{margin:0 0 6px;font-size:15px;color:var(--red)}
+.x p:last-child,.x ul:last-child{margin-bottom:0}
+.x ul{margin:0;padding-left:18px}.x li{margin:4px 0}
+.card{border-top:3px solid var(--ink);padding-top:10px}
+.card h3{margin-top:0}
+.card .who{font-size:13px;color:var(--mute);margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;border-bottom:2px solid var(--ink);white-space:nowrap}
+td b{font-weight:600}
+.wide{min-width:820px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin:10px 0 16px}
+.chain .who{flex:0 0 100%;font-weight:600;font-size:14.5px}
+.st{background:var(--panel);border:1px solid var(--rule);padding:5px 10px;border-radius:4px;font-size:14px}
+.st.r{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.ar{color:var(--mute);font-size:13px;padding:0 2px}
+.ar i{font-style:normal;display:block;font-size:11.5px;line-height:1.1;text-align:center;color:var(--slate)}
+.stack-rows{display:grid;gap:6px;margin:16px 0}
+.sr{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,220px);gap:14px;align-items:center;background:var(--panel);padding:10px 14px;border-radius:4px}
+.sr b{font-family:"Source Serif 4",serif;font-size:17px}
+.sr span{font-size:14px;color:var(--mute)}
+.sr em{font-style:normal;font-size:13.5px;font-weight:600;color:var(--red)}
+@media(max-width:700px){.sr{grid-template-columns:minmax(0,1fr)}.sr em{order:-1}}
+.tl{display:grid;gap:0;margin:16px 0;border-left:2px solid var(--ink)}
+.tl div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:8px 0 8px 14px;position:relative}
+.tl div::before{content:"";position:absolute;left:-6px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.tl div.r::before{background:var(--red);border-color:var(--red)}
+.tl b{font-variant-numeric:tabular-nums}
+.finder{background:var(--panel);padding:18px;border-radius:6px;margin:20px 0}
+.finder .row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.finder label{display:grid;gap:4px;font-size:13.5px;font-weight:600}
+select,button{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:4px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+button{cursor:pointer;font-weight:600;font-size:14px}
+button:hover{border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.presets button{min-height:38px;padding:6px 10px;font-weight:500}
+.presets button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+#paths{margin-top:14px}
+#paths .chain{background:var(--bg);padding:10px 12px;border-radius:4px;margin:8px 0}
+#paths .none{color:var(--mute);font-size:14px}
+.big{font-family:"Source Serif 4",serif;font-size:40px;font-weight:700;line-height:1;color:var(--red)}
+.kf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:18px 0 6px}
+.kf div{border-top:1px solid var(--rule);padding-top:10px;font-size:14px;color:var(--mute)}
+.kf div b{display:block;color:var(--ink);font-size:15px;margin-top:4px}
+@media(max-width:760px){.kf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.todo{counter-reset:t;list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}
+.todo li{counter-increment:t;display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px;background:var(--panel);border-radius:4px}
+.todo li::before{content:counter(t);font-family:"Source Serif 4",serif;font-size:26px;font-weight:700;color:var(--red);line-height:1}
+.todo b{display:block}
+.src{font-size:14px;columns:2;column-gap:28px}
+.src li{margin:3px 0;break-inside:avoid}
+@media(max-width:700px){.src{columns:1}}
+footer{padding:26px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header><div class="wrap">
+<span class="tab">Masterclass</span>
+<h1>One WGSL file, four compilers, two of them yours</h1>
+<p class="dek">Every shader xgpu ships is written once in WGSL and then rewritten up to three more times before a GPU runs it. <b>Naga does that rewriting on native and on the WebGL2 fallback; in a WebGPU browser, the browser's own compiler does it.</b> Everything else in this ecosystem is either a different route to the same silicon or a source you may need to import.</p>
+<p class="by">Status checked against release notes and specs as of 12 December 2026. wgpu and Naga are at 31.0.</p>
+<figure class="hero-fig">
+<svg viewBox="0 0 1000 430" role="img" aria-label="xgpu's one WGSL source fans out into four compile routes: Naga to MSL to the Metal compiler on a Mac; Naga to SPIR-V to lavapipe in CI; the browser's own compiler under WebGPU; and Naga in wasm to GLSL ES to ANGLE under WebGL2.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="mk"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="mr"/></marker></defs>
+<rect x="14" y="184" width="128" height="62" rx="5" class="hl"/>
+<text x="78" y="210" text-anchor="middle" class="t1">scene.wgsl</text><text x="78" y="230" text-anchor="middle" class="t2">one source</text>
+<path d="M142 205 C165 205,165 78,188 78" class="lr" marker-end="url(#ar)"/>
+<path d="M142 210 C165 210,165 178,188 178" class="lr" marker-end="url(#ar)"/>
+<path d="M142 220 C165 220,165 278,188 278" class="ln" marker-end="url(#a)"/>
+<path d="M142 226 C165 226,165 378,188 378" class="lr" marker-end="url(#ar)"/>
+<g id="lanes"></g>
+</svg>
+<figcaption>Red outlines are where Naga runs inside xgpu. On the WebGPU lane xgpu hands WGSL text to the browser, so Chrome's Tint, Firefox's Naga or Safari's own WebKit compiler does the work instead.</figcaption>
+</figure>
+</div></header>
+
+<nav aria-label="Sections"><div class="wrap scroll">
+<a href="#map">The map</a><a href="#naga">Naga</a><a href="#tint">Tint &amp; Dawn</a><a href="#cross">SPIRV-Cross</a><a href="#spirv-side">glslang &amp; friends</a><a href="#microsoft">DXC &amp; FXC</a><a href="#apple">Metal side</a><a href="#slang">Slang</a><a href="#compose">WESL &amp; naga_oil</a><a href="#web">Browsers</a><a href="#dawn-wgpu">Dawn vs wgpu</a><a href="#history">gfx-rs history</a><a href="#irs">IRs</a><a href="#apis">APIs</a><a href="#rt">Compute &amp; RT</a><a href="#engines">Engines</a><a href="#assets">Assets</a><a href="#ml">ML stacks</a><a href="#finder">Route finder</a><a href="#next">For xgpu</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="map">
+<h2>The map: eight layers between a scene file and a GPU</h2>
+<p>Most confusion in this space comes from mixing layers. glTF and X3D are data, not code. WGSL is a language, not an API. SPIR-V is a binary program format, not a language you write. Naga is a translator, not a driver. Put each name on its layer and the ecosystem stops looking like alphabet soup.</p>
+<div class="stack-rows" id="stack"></div>
+<p>The two layers you control in xgpu are the <b>shading language</b> (WGSL) and the <b>translator</b> (Naga, via wgpu). The API layer is chosen for you by platform. The driver layer is where the real optimisation happens: Naga deliberately does almost none, because every driver below it runs a full LLVM-class or vendor optimiser anyway.</p>
+</section>
+
+<section id="naga">
+<h2>Naga: a pure-Rust translator with one IR in the middle</h2>
+<p>Naga is wgpu's shader translator. It reads WGSL, SPIR-V or GLSL into a single in-memory representation, validates that representation hard, and writes out whatever the backend needs. It lives inside the wgpu repository and shares its version numbers, so wgpu 31 depends on naga 31. It has no C++ or LLVM dependency, which is why it compiles to wasm cleanly and why xgpu's web build can carry it.</p>
+<figure>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Naga architecture: three frontends feed one arena-based IR module, which a validator checks before six backends write SPIR-V, MSL, HLSL, GLSL, WGSL or Graphviz output.">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="mk"/></marker><marker id="br" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="mr"/></marker></defs>
+<text x="20" y="22" class="lb">Frontends</text><text x="290" y="22" class="lb">One IR</text><text x="540" y="22" class="lb">Validate</text><text x="730" y="22" class="lb">Backends</text>
+<rect x="20" y="40" width="160" height="52" rx="4" class="hl"/><text x="100" y="62" text-anchor="middle" class="t1">wgsl-in</text><text x="100" y="80" text-anchor="middle" class="t2">xgpu's source</text>
+<rect x="20" y="124" width="160" height="52" rx="4" class="bx"/><text x="100" y="146" text-anchor="middle" class="t1">spv-in</text><text x="100" y="164" text-anchor="middle" class="t2">SPIR-V binaries</text>
+<rect x="20" y="208" width="160" height="52" rx="4" class="bx"/><text x="100" y="230" text-anchor="middle" class="t1">glsl-in</text><text x="100" y="248" text-anchor="middle" class="t2">Vulkan-style GLSL 4.40+</text>
+<path d="M180 66 L286 130" class="lr" marker-end="url(#br)"/><path d="M180 150 L286 150" class="ln" marker-end="url(#b)"/><path d="M180 234 L286 170" class="ln" marker-end="url(#b)"/>
+<rect x="290" y="88" width="210" height="124" rx="5" class="hl"/>
+<text x="395" y="112" text-anchor="middle" class="t1">naga::Module</text>
+<text x="395" y="134" text-anchor="middle" class="t2">types · constants · overrides</text>
+<text x="395" y="152" text-anchor="middle" class="t2">global variables · functions</text>
+<text x="395" y="170" text-anchor="middle" class="t2">entry points</text>
+<text x="395" y="194" text-anchor="middle" class="t2">expression arenas + statement blocks</text>
+<text x="395" y="240" text-anchor="middle" class="t2">proc: typifier · layouter · const eval</text>
+<path d="M500 150 L536 150" class="lr" marker-end="url(#br)"/>
+<rect x="540" y="110" width="150" height="80" rx="4" class="hl"/><text x="615" y="136" text-anchor="middle" class="t1">Validator</text><text x="615" y="154" text-anchor="middle" class="t2">types, layouts,</text><text x="615" y="170" text-anchor="middle" class="t2">uniformity, capabilities</text>
+<g id="nagaOut"></g>
+</svg>
+<figcaption>Naga's shape. Every route through it passes the validator, which is why a shader that Naga accepts on one backend is accepted on all of them, barring a backend-specific capability.</figcaption>
+</figure>
+<div class="grid2">
+<div>
+<h3>How the IR is built</h3>
+<p>A <code>Module</code> owns arenas of types, constants and global variables, addressed by typed <code>Handle&lt;T&gt;</code> indices rather than pointers. Inside a function, expressions live in their own arena and statements form nested <code>Block</code>s with only structured control flow (<code>If</code>, <code>Switch</code>, <code>Loop</code> with <code>continuing</code>, <code>Break</code>, <code>Return</code>, <code>Kill</code>). There is no goto, which matches WGSL and is why SPIR-V input must be structured too.</p>
+<p>An <code>Emit</code> statement marks when a range of expressions is evaluated, which is how Naga keeps expression trees while still respecting side-effect order. Backends walk the tree and decide what to name and what to inline.</p>
+<h3>What the validator checks</h3>
+<p>Type correctness, memory layout rules for uniform and storage buffers, that derivatives and barriers sit in uniform control flow (the same uniformity analysis WGSL requires of browsers), and that every feature used is in the allowed <code>Capabilities</code> set. Its output, <code>ModuleInfo</code>, is required by every backend.</p>
+</div>
+<div>
+<h3>What Naga does not do</h3>
+<p>It does not optimise beyond constant evaluation, override substitution and dead-code compaction. It does not cache: wgpu re-translates when a pipeline is created, which is one reason pipeline creation is the expensive call. Experimental areas are behind wgpu features: <code>EXPERIMENTAL_RAY_QUERY</code> (ray queries only; full ray-tracing pipelines are still in development) and <code>EXPERIMENTAL_MESH_SHADER</code> (WGSL front end in progress, SPIR-V and HLSL output in progress, MSL output planned).</p>
+<h3>Try it from the command line</h3>
+<pre><code>cargo install naga-cli
+naga scene.wgsl scene.metal            # MSL
+naga scene.wgsl scene.spv              # SPIR-V
+naga scene.wgsl scene.frag --profile es300 --entry-point fs_main
+naga scene.wgsl scene.hlsl --shader-model 60
+naga scene.spv  back.wgsl              # SPIR-V back to WGSL</code></pre>
+</div>
+</div>
+<div class="x"><h4>For xgpu</h4><ul>
+<li>Naga is the compiler on three of xgpu's four lanes: native Metal on your Mac, Vulkan on lavapipe in CI, and GLSL ES 3.00 on the WebGL2 fallback.</li>
+<li>On the WebGL2 lane Naga runs inside your wasm, so any WGSL feature without a GLSL ES 3.00 equivalent (storage buffers in vertex stages, compute, storage textures) fails at pipeline creation, not at build time. Gate those features on <code>DownlevelFlags</code> and keep a fallback path.</li>
+<li>Run <code>naga-cli</code> over every shader permutation in CI with all four outputs (<code>.spv</code>, <code>.metal</code>, <code>es300</code>, <code>.hlsl</code>). It catches backend-only failures on a Linux runner that never touches Metal or D3D.</li>
+</ul></div>
+</section>
+
+<section id="tint">
+<h2>Tint and Dawn: Chrome's compiler is the strictest reader you have</h2>
+<p>Tint is the WGSL compiler inside Dawn, Google's C++ WebGPU implementation that ships in Chrome and Edge. Same job as Naga, different codebase: it reads WGSL (and SPIR-V for tooling), lowers through its own Tint IR, and writes HLSL, MSL, SPIR-V or GLSL. Because Chrome is the largest WebGPU audience, Tint's reading of the WGSL spec is the one most of your web users meet.</p>
+<div class="grid2"><div>
+<h3>What it does that Naga does differently</h3>
+<p><b>Robustness transforms.</b> Browsers must make out-of-bounds accesses safe. Tint inserts index clamping and buffer-length checks before handing code to the driver; this is a browser responsibility, so native wgpu leaves more of it to the backend and to its own bounds rules.</p>
+<p><b>Feature tracking.</b> New WGSL language extensions land in Tint first and appear in Chrome's release notes: <code>subgroups</code>, <code>subgroup_size_control</code>, <code>texture_and_sampler_let</code>, and in Chrome 153–154 <code>buffer_view</code> and <code>swizzle_assignment</code>. Check <code>navigator.gpu.wgslLanguageFeatures</code> at runtime rather than assuming.</p>
+<p><b>D3D path.</b> On Windows, Tint emits HLSL and Chrome compiles it with DXC (it moved off FXC in 2024), so DXC is part of Chrome's WebGPU stack.</p>
+</div><div>
+<h3>Dawn outside the browser</h3>
+<p>Dawn is usable natively through the standard <code>webgpu.h</code> C header, the same header that <code>wgpu-native</code> implements. Dawn now ships <code>webgpu_cpp.h</code> so that C++ code written against Dawn can run on other <code>webgpu.h</code> implementations. Dawn also has a <b>compatibility mode</b> for OpenGL ES 3.1 and D3D11-class devices, and requires macOS 13 or newer as of Chrome 154.</p>
+<p>For WGSL authors, the practical upshot is a second, independent validator. If Tint and Naga both accept a shader, it is very likely to be spec-clean.</p>
+</div></div>
+<div class="x"><h4>For xgpu</h4><ul>
+<li>Your WebGPU build is compiled by Tint for most visitors. A shader that only passes Naga is not tested for the web. Add Tint (Dawn's <code>tint</code> executable, or just a headless Chrome run) to CI as a second WGSL reader.</li>
+<li>Error messages differ between the two. Surface <code>GPUShaderModule.getCompilationInfo()</code> in xgpu's web debug overlay so a user report includes Tint's message.</li>
+</ul></div>
+</section>
+
+<section id="cross">
+<h2>SPIRV-Cross: the translator the industry used before Naga</h2>
+<p>SPIRV-Cross is a Khronos C++ library that reads SPIR-V and writes readable GLSL, ESSL, MSL or HLSL, plus a reflection API that tells you every binding, push constant and vertex input in a module. It started at ARM and became the de facto bridge from Vulkan-style SPIR-V to every other API.</p>
+<div class="grid3">
+<div class="card"><h3>Who uses it</h3><p>MoltenVK, to run Vulkan's SPIR-V on Metal. Godot's Metal backend. bgfx's shader tool. Filament's material compiler. Early wgpu, before Naga replaced it in 2021.</p></div>
+<div class="card"><h3>Why it is good</h3><p>Years of driver workarounds, very complete MSL output including argument buffers, and output that a human can read and debug. Reflection is often the real reason teams adopt it.</p></div>
+<div class="card"><h3>Why wgpu left</h3><p>A C++ dependency in a Rust crate, slow builds, no wasm story, and a SPIR-V-first pipeline when wgpu wanted WGSL-first. Naga was started in 2020 to remove it and the C++ shaderc dependency together.</p></div>
+</div>
+<div class="x"><h4>For xgpu</h4><p>You do not need SPIRV-Cross. It matters only in two cases: if you ever run xgpu's Vulkan backend on a Mac through MoltenVK (then your SPIR-V goes through SPIRV-Cross, not Naga's MSL writer), and as a reference when Naga's MSL for some construct looks wrong: <code>spirv-cross --msl</code> on the same SPIR-V gives you a second opinion.</p></div>
+</section>
+
+<section id="spirv-side">
+<h2>glslang, shaderc and SPIRV-Tools: the SPIR-V factory</h2>
+<p>If WGSL is the web's front door, SPIR-V is the back room where most native toolchains meet. Four tools do nearly all the work there.</p>
+<table class="stack"><thead><tr><th>Tool</th><th>Owner</th><th>Does</th><th>Use it for</th></tr></thead><tbody>
+<tr><td><b>glslang</b></td><td>Khronos</td><td>Reference GLSL and ESSL front end; emits SPIR-V. Also parses some HLSL.</td><td>Turning GLSL (including X3D <code>ComposedShader</code> sources) into SPIR-V that Naga can read.</td></tr>
+<tr><td><b>shaderc</b></td><td>Google</td><td>Wraps glslang and SPIRV-Tools with includes, macros and a stable API. CLI is <code>glslc</code>.</td><td>Build scripts; it behaves like a C compiler driver.</td></tr>
+<tr><td><b>SPIRV-Tools</b></td><td>Khronos</td><td><code>spirv-val</code>, <code>spirv-opt</code>, <code>spirv-dis</code>/<code>-as</code>, <code>spirv-link</code>, <code>spirv-reduce</code>, <code>spirv-fuzz</code>.</td><td>Validating Naga's SPIR-V output in CI; shrinking a crashing shader to a minimal repro.</td></tr>
+<tr><td><b>DXC −spirv</b></td><td>Microsoft, Google</td><td>DXC's SPIR-V backend: HLSL to SPIR-V.</td><td>Bringing HLSL shaders into a Vulkan or Naga pipeline.</td></tr>
+</tbody></table>
+<pre><code># validate every SPIR-V module Naga writes, against Vulkan 1.1 rules
+naga shader.wgsl out.spv &amp;&amp; spirv-val --target-env vulkan1.1 out.spv
+# turn a GLSL fragment shader into WGSL via SPIR-V
+glslangValidator -V -S frag legacy.frag -o legacy.spv &amp;&amp; naga legacy.spv legacy.wgsl</code></pre>
+<div class="x"><h4>For xgpu</h4><p><code>spirv-val</code> on Naga's output is the cheapest correctness check you can add to the lavapipe CI job: lavapipe is permissive and may run SPIR-V that a stricter vendor driver rejects.</p></div>
+</section>
+
+<section id="microsoft">
+<h2>DXC, FXC and the coming SPIR-V turn in DirectX</h2>
+<div class="grid2"><div>
+<p><b>FXC</b> (<code>d3dcompiler_47.dll</code>) is the legacy HLSL compiler for Shader Model 5.1 and below. It emits DXBC, is slow on large shaders, and is no longer developed, but every Windows machine has it.</p>
+<p><b>DXC</b> is the modern one: an open-source fork of LLVM and Clang that emits DXIL for Shader Model 6.x (wave intrinsics, 16-bit types, ray tracing, mesh shaders, dynamic resources) and SPIR-V on request.</p>
+<p><b>Upstream Clang</b> is gaining HLSL support so that DXC's old LLVM fork can eventually retire. In September 2024 Microsoft said DirectX will adopt SPIR-V as its interchange format from Shader Model 7, after a multi-year transition. That would put SPIR-V under every major native API except Metal.</p>
+</div><div>
+<div class="x" style="margin-top:0"><h4>For xgpu</h4><ul>
+<li>wgpu's DX12 backend lets you pick FXC, a dynamically loaded DXC, or a statically linked DXC. Pick DXC: FXC cannot do Shader Model 6 features and can take seconds on big PBR shaders.</li>
+<li>The <code>WGPU_DX12_COMPILER</code> environment variable switches compilers at runtime, which is the quickest way to tell whether a Windows bug is Naga's HLSL or the compiler.</li>
+<li>Not urgent for a Mac-first project, but a Windows user of the native build will hit this path.</li>
+</ul></div>
+</div></div>
+</section>
+
+<section id="apple">
+<h2>The Metal side: MSL, AIR, the shader converter and MoltenVK</h2>
+<p>Metal Shading Language is a C++14-based language. Apple's <code>metal</code> compiler turns it into AIR, an LLVM-based IR, packed into a <code>.metallib</code>; the driver then compiles AIR to the GPU's ISA. An app can ship metallibs, or hand MSL text to <code>newLibraryWithSource</code> at runtime, which is what wgpu does with Naga's output.</p>
+<div class="chain"><span class="who">xgpu on your Mac today</span><span class="st r">WGSL</span><span class="ar">→<i>Naga</i></span><span class="st r">MSL text</span><span class="ar">→<i>runtime</i></span><span class="st">Metal compiler</span><span class="ar">→</span><span class="st">AIR</span><span class="ar">→<i>driver</i></span><span class="st">Apple GPU ISA</span></div>
+<div class="chain"><span class="who">A D3D12 game ported with Apple's tools</span><span class="st">HLSL</span><span class="ar">→<i>DXC</i></span><span class="st">DXIL</span><span class="ar">→<i>Metal shader converter</i></span><span class="st">metallib</span><span class="ar">→</span><span class="st">Apple GPU ISA</span></div>
+<div class="chain"><span class="who">A Vulkan app on a Mac</span><span class="st">SPIR-V</span><span class="ar">→<i>MoltenVK (SPIRV-Cross)</i></span><span class="st">MSL</span><span class="ar">→</span><span class="st">Metal compiler</span><span class="ar">→</span><span class="st">Apple GPU ISA</span></div>
+<div class="grid2"><div>
+<p><b>Metal shader converter</b> (introduced 2023, used by the Game Porting Toolkit) converts DXIL straight to Metal IR, skipping source text. It covers ray tracing and mesh shaders, but it is a binary-to-binary path for HLSL shops, not something WGSL code needs.</p>
+</div><div>
+<p><b>MoltenVK</b> layers Vulkan on Metal with SPIRV-Cross inside. LunarG's Mesa-based <b>KosmicKrisp</b> driver, announced in 2025, is a second Vulkan-on-Metal option. Either lets wgpu's Vulkan backend run on macOS, but the Metal backend is shorter and better tested.</p>
+</div></div>
+<div class="x"><h4>For xgpu</h4><ul>
+<li>Runtime MSL compilation is the first-frame hitch on your Mac. Warm up the common pipelines at load, behind a progress bar, so the Metal compiler runs before the user moves.</li>
+<li>Capture a frame in Xcode's Metal debugger to read Naga's generated MSL next to your WGSL; it is the fastest way to debug a Mac-only artefact.</li>
+<li>Your CI on lavapipe never exercises the MSL path. A macOS runner with <code>xcrun metal -c</code> over Naga's MSL output would close that gap without a GPU.</li>
+</ul></div>
+</section>
+
+<section id="slang">
+<h2>Slang: the language that targets everything, now at Khronos</h2>
+<p>Slang began at NVIDIA Research and moved to a Khronos initiative in November 2024. It is HLSL-compatible but adds real modules, generics, interfaces and automatic differentiation. One <code>slangc</code> emits SPIR-V, DXIL, HLSL, GLSL, MSL, WGSL, CUDA and CPU code, and it compiles to wasm, so a Slang playground can produce WGSL in a browser.</p>
+<div class="grid2"><div>
+<h3>Why people adopt it</h3>
+<p>Large HLSL codebases get modules and generics without rewriting. Neural-graphics work gets automatic derivatives of shader code, so a material or a small MLP can be trained by gradient descent and then run as an ordinary shader. That is the most distinctive thing about Slang and the reason it shows up in ML-adjacent graphics.</p>
+</div><div>
+<h3>The cost</h3>
+<p>Another compiler in the build, and its WGSL output then goes through Naga or Tint anyway, so you translate twice. Debugging means reading generated WGSL. For a project that already writes WGSL by hand, it earns its place only for features WGSL lacks: autodiff, or sharing code with an HLSL or CUDA codebase.</p>
+</div></div>
+<div class="x"><h4>For xgpu</h4><p>Watch, don't adopt yet. If x3d.ai grows neural materials or learned denoisers for the path tracer, Slang with autodiff to WGSL is the cleanest way to write them once for native and web.</p></div>
+</section>
+
+<section id="compose">
+<h2>WESL and naga_oil: composing WGSL without a preprocessor mess</h2>
+<p>WGSL has no <code>#include</code> and no <code>#ifdef</code> on purpose. Real renderers need both, because one lighting model ends up in dozens of permutations. Two tools fill the gap.</p>
+<div class="grid2">
+<div class="card"><h3>naga_oil</h3><div class="who">Bevy · Rust · works on Naga modules</div><p>Adds <code>#import</code>, <code>#define_import_path</code>, <code>#ifdef</code> shader defs and overridable functions. It composes modules at the Naga IR level, so every import is validated, and emits a single module for wgpu.</p></div>
+<div class="card"><h3>WESL</h3><div class="who">Community standard · Rust and JS linkers</div><p>"WGSL Extended": <code>import</code> statements with real module paths, <code>@if</code> conditional compilation on declarations, and packages from Cargo or npm. The linker outputs plain WGSL, so any WebGPU implementation can run the result. Bevy has experimental WESL support.</p></div>
+</div>
+<pre><code>// lighting.wesl
+import package::brdf::{ ggx, smith };
+@if(x3d_physical) fn shade(m: Material, l: Light) -&gt; vec3f { return ggx(m, l) * smith(m, l); }
+@if(!x3d_physical) fn shade(m: Material, l: Light) -&gt; vec3f { return phong(m, l); }</code></pre>
+<div class="x"><h4>For xgpu</h4><p>X3D gives you a natural permutation axis: <code>Material</code> vs <code>PhysicalMaterial</code> vs <code>UnlitMaterial</code>, fog on or off, texture transforms, number of lights, shadows. Moving that branching into WESL <code>@if</code> (or naga_oil defs) and linking at build time means each permutation is a real, validated WGSL module you can push through the CI checks above, instead of strings glued at runtime.</p></div>
+</section>
+
+<section id="web">
+<h2>In the browser: three WebGPU compilers, and ANGLE under WebGL</h2>
+<p>As of late 2025 WebGPU ships in all major browsers: Chrome and Edge on Windows, macOS, ChromeOS and Android 12+; Firefox 141 on Windows and Firefox 145 on Apple Silicon Macs; Safari 26 on macOS, iOS, iPadOS and visionOS. Linux remains in progress in Chrome and Firefox. Each browser brings its own shader compiler.</p>
+<div class="chain"><span class="who">Chrome, Edge</span><span class="st">JS / wasm</span><span class="ar">→</span><span class="st">Blink</span><span class="ar">→<i>Dawn wire IPC</i></span><span class="st">GPU process: Dawn</span><span class="ar">→</span><span class="st r">Tint</span><span class="ar">→</span><span class="st">HLSL→DXC · MSL · SPIR-V</span><span class="ar">→</span><span class="st">driver</span></div>
+<div class="chain"><span class="who">Firefox</span><span class="st">JS / wasm</span><span class="ar">→</span><span class="st">Gecko</span><span class="ar">→<i>IPC</i></span><span class="st">GPU process: wgpu-core</span><span class="ar">→</span><span class="st r">Naga</span><span class="ar">→</span><span class="st">HLSL · MSL</span><span class="ar">→</span><span class="st">driver</span></div>
+<div class="chain"><span class="who">Safari</span><span class="st">JS / wasm</span><span class="ar">→</span><span class="st">WebKit</span><span class="ar">→<i>IPC</i></span><span class="st">GPU process: WebGPU on Metal</span><span class="ar">→</span><span class="st r">WebKit's WGSL compiler</span><span class="ar">→</span><span class="st">MSL</span><span class="ar">→</span><span class="st">Metal</span></div>
+<div class="chain"><span class="who">Any browser, WebGL2</span><span class="st">GLSL ES 3.00</span><span class="ar">→</span><span class="st">ANGLE</span><span class="ar">→</span><span class="st">MSL (Safari, Chrome on Mac) · HLSL (Windows) · SPIR-V or GLSL (others)</span><span class="ar">→</span><span class="st">driver</span></div>
+<div class="grid2"><div>
+<h3>Why WGSL exists at all</h3>
+<p>The W3C group considered taking SPIR-V directly and decided in 2020 on a text language with SPIR-V-like semantics. A text format is easier to validate safely in a browser, gives every vendor an equal starting point, and avoids tying the web to one consortium's binary. WGSL is a W3C Candidate Recommendation, with new features added as named extensions.</p>
+</div><div>
+<h3>ANGLE</h3>
+<p>ANGLE is Google's OpenGL ES implementation on top of D3D11, Vulkan, Metal or desktop GL. Chrome uses it for WebGL everywhere, Safari has used its Metal backend since 2021, and Firefox uses it on Windows. Its shader translator turns GLSL ES into the host language, so WebGL shaders are always translated at least once.</p>
+</div></div>
+<div class="x"><h4>For xgpu</h4><ul>
+<li>xgpu's WebGL2 fallback on your Mac goes WGSL → Naga (in wasm) → GLSL ES 3.00 → ANGLE → MSL → Metal compiler: three translations before a pixel. When something breaks only on the fallback, read <code>WEBGL_debug_renderer_info</code>; the string names ANGLE's backend.</li>
+<li>Test the WebGPU build in Chrome, Firefox and Safari: those are three independent WGSL compilers, which is free differential testing of your shaders.</li>
+</ul></div>
+</section>
+
+<section id="dawn-wgpu">
+<h2>Dawn and wgpu: two implementations of one standard</h2>
+<div class="scroll"><table class="wide"><thead><tr><th></th><th>Dawn</th><th>wgpu</th></tr></thead><tbody>
+<tr><td><b>Language</b></td><td>C++</td><td>Rust</td></tr>
+<tr><td><b>Browser</b></td><td>Chrome, Edge (and other Chromium)</td><td>Firefox; also used by Servo and Deno</td></tr>
+<tr><td><b>Shader compiler</b></td><td>Tint</td><td>Naga</td></tr>
+<tr><td><b>Native C API</b></td><td><code>webgpu.h</code>, plus <code>webgpu_cpp.h</code></td><td><code>webgpu.h</code> through <code>wgpu-native</code>; idiomatic Rust API otherwise</td></tr>
+<tr><td><b>Backends</b></td><td>D3D12, Vulkan, Metal; D3D11 and OpenGL ES in compatibility mode</td><td>Vulkan, Metal, DX12 first-class; OpenGL 3.3 / GLES 3.0 best effort; on wasm it targets the browser's WebGPU or WebGL2</td></tr>
+<tr><td><b>On the web</b></td><td>Emscripten bindings call the browser's WebGPU</td><td>Compiled into your wasm; WebGPU backend passes WGSL through, WebGL2 backend runs Naga in wasm</td></tr>
+<tr><td><b>Beyond the spec</b></td><td>Chromium experimental features</td><td>Native-only features: ray query, mesh shaders, push constants, multiview, pipeline cache and more</td></tr>
+<tr><td><b>Release rhythm</b></td><td>Follows Chrome, every four weeks</td><td>Major versions roughly quarterly; 31.0 in December 2026</td></tr>
+</tbody></table></div>
+<div class="x"><h4>For xgpu</h4><p>xgpu is on wgpu, which is right for a Rust project with a wasm target. Dawn becomes useful as an <i>oracle</i>: running the same scene through Dawn (via <code>webgpu.h</code>, or simply headless Chrome) and diffing images against your lavapipe goldens tells you whether a bug is in your renderer or in one implementation.</p></div>
+</section>
+
+<section id="history">
+<h2>gfx-rs history: from a portability layer to the web's engine</h2>
+<div class="tl" id="tl"></div>
+<p>The through-line is that each layer that was a C++ dependency got replaced by Rust: SPIRV-Cross and shaderc by Naga, gfx-hal by wgpu-hal. That is the reason xgpu can build for wasm with a plain <code>cargo</code> and no C toolchain.</p>
+</section>
+
+<section id="irs">
+<h2>Intermediate formats: what actually crosses the driver boundary</h2>
+<p>A shading language is for people. An IR is what a driver or a translator consumes. Some IRs are files you can ship; others exist only in a compiler's memory.</p>
+<div class="scroll"><table class="wide"><thead><tr><th>IR</th><th>Owner</th><th>Shape</th><th>Consumed by</th><th>xgpu touches it?</th></tr></thead><tbody>
+<tr><td><b>SPIR-V</b></td><td>Khronos</td><td>Binary SSA words, structured control flow, capabilities declared up front</td><td>Vulkan, OpenCL, OpenGL 4.6; DirectX from Shader Model 7</td><td>Yes: Naga emits it for Vulkan and lavapipe</td></tr>
+<tr><td><b>DXIL</b></td><td>Microsoft</td><td>LLVM 3.7-era bitcode inside a DXBC-style container, signed by a validator</td><td>D3D12, Shader Model 6.x</td><td>Only if Naga's HLSL goes through DXC on Windows</td></tr>
+<tr><td><b>DXBC</b></td><td>Microsoft</td><td>Legacy token stream from FXC</td><td>D3D11, D3D12 up to SM 5.1</td><td>Only with the FXC option</td></tr>
+<tr><td><b>AIR</b></td><td>Apple</td><td>LLVM-based IR in <code>.metallib</code></td><td>Metal</td><td>Indirectly: Metal compiles Naga's MSL to it</td></tr>
+<tr><td><b>NIR</b></td><td>Mesa</td><td>Driver-internal SSA IR</td><td>Every Mesa driver, including lavapipe</td><td>Yes, in CI: lavapipe lowers SPIR-V to NIR, then to LLVM</td></tr>
+<tr><td><b>PTX</b></td><td>NVIDIA</td><td>Virtual ISA text</td><td>CUDA driver, which JITs to SASS</td><td>No, but Triton and CUDA land here</td></tr>
+<tr><td><b>Naga IR, Tint IR</b></td><td>wgpu, Dawn</td><td>In-memory only, never serialised</td><td>Their own backends</td><td>Naga IR is where your shaders live during translation</td></tr>
+</tbody></table></div>
+<div class="x"><h4>For xgpu</h4><p>Your CI image goes WGSL → SPIR-V → NIR → LLVM → x86 SIMD. It tests Naga's SPIR-V writer and your shader logic, and nothing about MSL, HLSL or a real GPU's precision and scheduling. That is fine for goldens, as long as you know which bugs it cannot see.</p></div>
+</section>
+
+<section id="apis">
+<h2>The five APIs, side by side</h2>
+<div class="scroll"><table class="wide"><thead><tr><th></th><th>WebGL2</th><th>WebGPU</th><th>Vulkan</th><th>Metal</th><th>D3D12</th></tr></thead><tbody>
+<tr><td><b>Shaders</b></td><td>GLSL ES 3.00 text</td><td>WGSL text</td><td>SPIR-V binary</td><td>MSL or metallib</td><td>DXIL from HLSL</td></tr>
+<tr><td><b>Binding</b></td><td>Global uniforms, texture units</td><td>Bind groups and layouts</td><td>Descriptor sets, descriptor buffers</td><td>Argument buffers</td><td>Root signatures, descriptor heaps</td></tr>
+<tr><td><b>Compute</b></td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><b>Ray tracing</b></td><td>No</td><td>Not in the spec; wgpu has an experimental native ray query</td><td>Pipelines and ray query</td><td>Intersector API, intersection functions</td><td>DXR 1.0 pipelines, 1.1 inline</td></tr>
+<tr><td><b>Mesh shaders</b></td><td>No</td><td>No; wgpu experimental native</td><td><code>VK_EXT_mesh_shader</code></td><td>Object and mesh (Metal 3)</td><td>Yes</td></tr>
+<tr><td><b>Bindless</b></td><td>No</td><td>Proposal stage</td><td>Descriptor indexing</td><td>Argument buffers tier 2</td><td>SM 6.6 dynamic resources</td></tr>
+<tr><td><b>Subgroups</b></td><td>No</td><td>Extension, shipped in Chrome</td><td>Yes</td><td>SIMD-group functions</td><td>Wave intrinsics</td></tr>
+<tr><td><b>Runs on</b></td><td>Every browser</td><td>All major browsers; native through Dawn or wgpu</td><td>Windows, Linux, Android; Mac via a layer</td><td>Apple only</td><td>Windows, Xbox</td></tr>
+</tbody></table></div>
+<p>WebGPU is the intersection of the three native APIs, with safety added. Everything in the right three columns that is not in the WebGPU column is something xgpu can only use on native, behind a wgpu feature flag.</p>
+</section>
+
+<section id="rt">
+<h2>Compute and ray tracing: portable today means compute shaders</h2>
+<div class="grid2"><div>
+<h3>Two styles of hardware ray tracing</h3>
+<p><b>Pipelines</b> (DXR 1.0, <code>VK_KHR_ray_tracing_pipeline</code>) use a shader binding table of ray-generation, closest-hit, any-hit and miss shaders that the driver schedules. Powerful, complex, and hard to make portable.</p>
+<p><b>Inline queries</b> (DXR 1.1 <code>RayQuery</code>, <code>VK_KHR_ray_query</code>, Metal's intersector) let any shader, including a compute or fragment shader, trace a ray against an acceleration structure and loop over hits itself. This is the style wgpu exposes first.</p>
+<p>Metal has had ray tracing since 2020 and hardware acceleration since the M3 and A17 Pro generation.</p>
+</div><div>
+<h3>Where wgpu stands</h3>
+<p><code>Features::EXPERIMENTAL_RAY_QUERY</code> enables acceleration structures and WGSL ray queries on native backends. Naga only supports ray queries; ray-tracing pipelines with <code>@ray_generation</code> and <code>@closest_hit</code> are documented but still in development. None of this exists in browser WebGPU yet.</p>
+<pre><code>enable wgpu_ray_query;
+var rq: ray_query;
+rayQueryInitialize(&amp;rq, tlas, RayDesc(0u, 0xFFu, 0.001, 1e4, origin, dir));
+rayQueryProceed(&amp;rq);
+let hit = rayQueryGetCommittedIntersection(&amp;rq);</code></pre>
+</div></div>
+<div class="x"><h4>For xgpu</h4><ul>
+<li>Keep the path tracer's BVH build and traversal in plain WGSL compute. It runs on every lane, including browsers and lavapipe, and it is your ground truth.</li>
+<li>Add a ray-query traversal as an optional native fast path behind <code>EXPERIMENTAL_RAY_QUERY</code>, and compare its images against the compute version: same scene, two traversals, one golden.</li>
+<li>Subgroup operations are the realistic speed-up on the web today for BVH builds, prefix sums and denoisers; gate them on the <code>subgroups</code> feature.</li>
+</ul></div>
+</section>
+
+<section id="engines">
+<h2>Engines and frameworks: where each sits on the map</h2>
+<div class="scroll"><table class="wide"><thead><tr><th>Engine</th><th>Language</th><th>API layer</th><th>Shader path</th><th>Lesson for xgpu</th></tr></thead><tbody>
+<tr><td><b>Bevy</b></td><td>Rust</td><td>wgpu</td><td>WGSL + naga_oil; experimental WESL</td><td>Closest relative. Its shader-def permutation and pipeline-specialisation code is worth reading.</td></tr>
+<tr><td><b>three.js</b></td><td>JS</td><td>WebGL2, WebGPU</td><td>TSL node graphs compiled to WGSL or GLSL by the renderer</td><td>Node materials let one graph target both web APIs; X3D's material model maps onto them neatly.</td></tr>
+<tr><td><b>Babylon.js</b></td><td>JS / TS</td><td>WebGL2, WebGPU</td><td>Native WGSL shaders; earlier converted GLSL to WGSL with glslang and Tint in wasm</td><td>Shows the cost of a translation layer in the browser, and why native WGSL won.</td></tr>
+<tr><td><b>Filament</b></td><td>C++</td><td>Vulkan, Metal, GL; WebGPU backend in development</td><td><code>matc</code>: GLSL → glslang → spirv-opt → SPIRV-Cross per API</td><td>Offline material compilation, cached per platform. Its PBR is a reference for <code>PhysicalMaterial</code>.</td></tr>
+<tr><td><b>X_ITE</b></td><td>JS</td><td>WebGL2</td><td>GLSL; X3D <code>ComposedShader</code> runs as-is</td><td>Your conformance comparison for X3D behaviour; it added experimental <code>InlineGeometry</code> in 2026.</td></tr>
+<tr><td><b>Godot</b></td><td>C++</td><td>Vulkan, D3D12, Metal, GL</td><td>Godot shading language → GLSL → glslang → SPIR-V; Mesa's NIR to DXIL for D3D12; SPIRV-Cross for Metal</td><td>Proof that a SPIR-V hub can feed every native API, at the cost of several C++ dependencies.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="assets">
+<h2>Asset formats carry materials, not shaders</h2>
+<div class="grid3">
+<div class="card"><h3>glTF 2.0</h3><div class="who">Khronos · JSON + binary</div><p>Metallic-roughness PBR parameters plus <code>KHR_materials_*</code> extensions (clearcoat, transmission, volume, sheen, iridescence, anisotropy, dispersion). No shader code at all: the renderer supplies the BRDF.</p></div>
+<div class="card"><h3>USD</h3><div class="who">Pixar → AOUSD · layered scene description</div><p>Composition and layering for huge scenes. Materials as <code>UsdPreviewSurface</code> or MaterialX graphs, with OpenPBR as the emerging shared surface model; Hydra renders it through pluggable delegates.</p></div>
+<div class="card"><h3>X3D 4.x</h3><div class="who">Web3D · ISO standard</div><p><code>PhysicalMaterial</code> aligned with glTF, plus scripting, sensors, ROUTEs and sound. Uniquely, it <i>can</i> carry shader code: <code>ComposedShader</code> with GLSL <code>ShaderPart</code>s.</p></div>
+</div>
+<div class="x"><h4>For xgpu</h4><ul>
+<li><code>PhysicalMaterial</code> and glTF's KHR materials map to one WGSL BRDF; keep that mapping table-driven so a new KHR extension is a data change plus one <code>@if</code> branch.</li>
+<li><code>ComposedShader</code> is the hard one: its GLSL is usually old-style (GLSL ES 1.00 or desktop 1.20, <code>gl_</code> built-ins, loose uniforms). Naga's GLSL front end only takes Vulkan-style GLSL 4.40+. The robust route is a small rewrite pass (version header, explicit bindings, X3D field uniforms into a uniform block), then glslang → SPIR-V → Naga → WGSL. glslang has a wasm build, so this can run in the web player.</li>
+</ul></div>
+</section>
+
+<section id="ml">
+<h2>ML-adjacent GPU stacks: same hardware, different compilers</h2>
+<p>Machine-learning stacks reuse the same GPUs with their own languages and IRs. Two matter to a web-first 3D project: what runs in the browser, and what can share xgpu's device.</p>
+<div class="chain"><span class="who">CUDA</span><span class="st">CUDA C++</span><span class="ar">→<i>nvcc</i></span><span class="st">PTX</span><span class="ar">→<i>ptxas / driver JIT</i></span><span class="st">SASS on NVIDIA</span></div>
+<div class="chain"><span class="who">Triton (PyTorch's default kernel compiler)</span><span class="st">Python DSL</span><span class="ar">→</span><span class="st">Triton IR (MLIR)</span><span class="ar">→</span><span class="st">LLVM</span><span class="ar">→</span><span class="st">PTX · AMDGCN</span></div>
+<div class="chain"><span class="who">ONNX Runtime Web</span><span class="st">model.onnx</span><span class="ar">→</span><span class="st">WebGPU execution provider</span><span class="ar">→</span><span class="st r">WGSL kernels</span><span class="ar">→</span><span class="st">Tint · Naga · WebKit</span><span class="ar">→</span><span class="st">GPU</span></div>
+<div class="chain"><span class="who">WebNN</span><span class="st">graph built in JS</span><span class="ar">→</span><span class="st">browser</span><span class="ar">→</span><span class="st">OS ML runtime (Windows ML, Core ML, LiteRT)</span><span class="ar">→</span><span class="st">GPU or NPU</span></div>
+<div class="chain"><span class="who">burn + CubeCL (Rust)</span><span class="st">Rust kernel</span><span class="ar">→</span><span class="st">CubeCL</span><span class="ar">→</span><span class="st r">WGSL via wgpu</span><span class="ar">·</span><span class="st">CUDA</span><span class="ar">·</span><span class="st">SPIR-V</span></div>
+<div class="chain"><span class="who">WebLLM</span><span class="st">model</span><span class="ar">→<i>Apache TVM</i></span><span class="st r">WGSL kernels</span><span class="ar">→</span><span class="st">browser WebGPU</span></div>
+<div class="kf">
+<div>WebNN<b>Origin trial in Chrome 146–148, Android excluded</b></div>
+<div>ORT Web<b>WebGPU, WebNN and wasm providers</b></div>
+<div>Triton<b>Native only; NVIDIA and AMD</b></div>
+<div>CubeCL<b>Same wgpu device as xgpu</b></div>
+</div>
+<div class="x"><h4>For xgpu</h4><ul>
+<li>Anything that emits WGSL (ORT Web's WebGPU provider, TVM, CubeCL) runs through the same browser compilers as your renderer, so it inherits the same portability.</li>
+<li>burn with CubeCL can run on xgpu's own <code>wgpu::Device</code>, so a learned denoiser or an intent model can read the path tracer's buffers with no copy. That is the strongest ML fit for a Rust renderer.</li>
+<li>WebNN reaches NPUs, which WebGPU cannot, but its buffers do not yet interoperate cheaply with WebGPU's; use it for models that do not touch frame data.</li>
+</ul></div>
+</section>
+
+<section id="finder">
+<h2>Route finder: how do I get from this language to that driver?</h2>
+<p>Pick a source and a destination. The finder walks the translation graph used throughout this page and lists the shortest routes, with the tool on each hop. Red steps are routes that go through Naga.</p>
+<div class="finder">
+<div class="row">
+<label for="fFrom">From<select id="fFrom"></select></label>
+<label for="fTo">To<select id="fTo"></select></label>
+</div>
+<div class="presets" id="presets"></div>
+<div id="paths" aria-live="polite"></div>
+</div>
+<figure>
+<svg viewBox="0 0 1000 480" role="img" aria-label="Translation graph: HLSL, Slang, GLSL, WGSL and MSL feed the DXBC, DXIL, SPIR-V and AIR formats, which feed D3D, Vulkan and Metal drivers; SPIRV-Cross and Mesa's spirv_to_dxil translate SPIR-V onwards, and the Metal shader converter turns DXIL into AIR.">
+<defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="mk"/></marker><marker id="cr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="mr"/></marker></defs>
+<text x="20" y="22" class="lb">Languages</text><text x="420" y="22" class="lb">Binary formats</text><text x="820" y="22" class="lb">Drivers</text>
+<g id="graph"></g>
+<path d="M170 62 L416 62" class="ln" marker-end="url(#c)"/>
+<path d="M170 66 L416 142" class="ln" marker-end="url(#c)"/>
+<path d="M170 72 L416 250" class="ln" marker-end="url(#c)"/>
+<path d="M170 152 L416 158" class="ln" marker-end="url(#c)"/>
+<path d="M170 158 L416 260" class="ln" marker-end="url(#c)"/>
+<path d="M170 242 L416 270" class="ln" marker-end="url(#c)"/>
+<path d="M170 332 L416 284" class="lr" marker-end="url(#cr)"/>
+<path d="M170 422 L416 422" class="ln" marker-end="url(#c)"/>
+<path d="M500 240 L500 178" class="ln" marker-end="url(#c)"/>
+<path d="M580 160 L612 160 L612 412 L584 412" class="ln" marker-end="url(#c)"/>
+<path d="M440 300 C380 370,170 330,118 396" class="ln" stroke-dasharray="5 4" marker-end="url(#c)"/>
+<path d="M580 62 L816 96" class="ln" marker-end="url(#c)"/>
+<path d="M580 152 L816 112" class="ln" marker-end="url(#c)"/>
+<path d="M580 270 L816 270" class="ln" marker-end="url(#c)"/>
+<path d="M580 428 L816 428" class="ln" marker-end="url(#c)"/>
+<text x="295" y="55" text-anchor="middle" class="el">FXC</text>
+<text x="350" y="104" text-anchor="middle" class="el">DXC</text>
+<text x="226" y="118" text-anchor="middle" class="el">DXC −spirv</text>
+<text x="270" y="148" text-anchor="middle" class="el">slangc</text>
+<text x="300" y="248" text-anchor="middle" class="el">glslang · shaderc</text>
+<text x="300" y="322" text-anchor="middle" class="el elr">Naga · Tint</text>
+<text x="295" y="415" text-anchor="middle" class="el">metal</text>
+<text x="508" y="214" class="el">spirv_to_dxil (Mesa)</text>
+<text x="620" y="340" class="el">Metal shader converter</text>
+<text x="292" y="372" text-anchor="middle" class="el">SPIRV-Cross → MSL · GLSL · HLSL</text>
+</svg>
+<figcaption>SPIR-V is the hub: four languages compile into it, and three tools translate out of it. WGSL's only arrow into the binary world is Naga or Tint; Slang reaches every column, including WGSL itself.</figcaption>
+</figure>
+</section>
+
+<section id="next">
+<h2>What this means for xgpu, in order</h2>
+<ol class="todo">
+<li><div><b>Make WGSL the single source and keep it spec-clean.</b> Every shader must pass Naga's validator and Tint. The intersection of the two is the WGSL that every browser and every native backend will accept.</div></li>
+<li><div><b>Compile every permutation four ways in CI.</b> <code>naga-cli</code> to SPIR-V (then <code>spirv-val</code>), MSL, GLSL ES 3.00 and HLSL on the existing Linux runner. No GPU needed, and it covers the backends lavapipe never sees.</div></li>
+<li><div><b>Add a Tint check.</b> A headless Chrome job that creates every shader module and records <code>getCompilationInfo()</code>, or Dawn's <code>tint</code> binary. That is your web users' compiler.</div></li>
+<li><div><b>Move permutations into WESL or naga_oil.</b> Material type, fog, lights, shadows and texture transforms as <code>@if</code> flags, linked at build time, so each variant is a real module the checks above can see.</div></li>
+<li><div><b>Warm pipelines at load.</b> Naga plus the Metal compiler run at pipeline creation; do it behind a progress bar, and use wgpu's <code>PipelineCache</code> where the backend supports it.</div></li>
+<li><div><b>Give <code>ComposedShader</code> a GLSL route.</b> Rewrite legacy X3D GLSL to Vulkan-style GLSL, then glslang → SPIR-V → Naga → WGSL, natively and in wasm.</div></li>
+<li><div><b>Keep ray tracing compute-first.</b> WGSL BVH traversal everywhere, ray query as a native fast path behind <code>EXPERIMENTAL_RAY_QUERY</code>, both checked against the same golden.</div></li>
+<li><div><b>Use the ML stacks that share the device.</b> burn and CubeCL on xgpu's <code>wgpu::Device</code> for anything that reads frame data; ORT Web or WebNN for models that don't.</div></li>
+</ol>
+</section>
+
+<section id="sources">
+<h2>Sources checked for current status</h2>
+<ul class="src">
+<li><a href="https://docs.rs/crate/wgpu/latest">wgpu 31 on docs.rs</a> (version, backends, naga dependency)</li>
+<li><a href="https://wgpu.rs/doc/src/wgpu/documentation/extensions/ray_tracing.rs.html">wgpu ray-tracing extension docs</a></li>
+<li><a href="https://wgpu.rs/doc/src/wgpu/documentation/extensions/mesh_shading.rs.html">wgpu mesh-shading extension docs</a></li>
+<li><a href="https://developer.chrome.com/blog/new-in-webgpu-153-154">What's new in WebGPU, Chrome 153–154</a></li>
+<li><a href="https://web.dev/blog/webgpu-supported-major-browsers">WebGPU is now supported in major browsers</a> (web.dev, Nov 2025)</li>
+<li><a href="https://www.w3.org/TR/2026/CRD-WGSL-20260113/">WGSL Candidate Recommendation Draft, Jan 2026</a></li>
+<li><a href="https://wesl-lang.dev/">WESL</a></li>
+<li><a href="https://www.khronos.org/news/permalink/khronos-group-launches-slang-initiative-hosting-open-source-compiler-contributed-by-nvidia">Khronos launches the Slang Initiative</a></li>
+<li><a href="https://devblogs.microsoft.com/directx/directx-adopting-spir-v/">DirectX adopting SPIR-V</a></li>
+<li><a href="https://developer.apple.com/metal/shader-converter">Metal shader converter</a></li>
+<li><a href="https://developer.chrome.com/blog/chrome-146-beta">Chrome 146 beta: WebNN origin trial</a></li>
+<li><a href="https://create3000.github.io/x_ite/what-s-new">X_ITE what's new</a></li>
+</ul>
+</section>
+</main>
+<footer><div class="wrap">Written for the x3d.ai project. Version numbers and browser support change monthly; the sources above are the places to recheck.</div></footer>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* hero lanes */
+const LANES=[
+ ['Mac, native (Metal backend)',[['Naga','WGSL → MSL',1],['MSL text','Metal Shading Language'],['Metal compiler','MSL → AIR → ISA'],['Apple GPU','M-series']]],
+ ['CI, Linux (Vulkan on lavapipe)',[['Naga','WGSL → SPIR-V',1],['SPIR-V','binary IR'],['lavapipe','SPIR-V → NIR → LLVM'],['CPU cores','SIMD lanes']]],
+ ['Browser, WebGPU',[['Browser compiler','Tint · Naga · WebKit'],['MSL · HLSL · SPIR-V','per OS'],['Driver','DXC · Metal · Vulkan'],['Visitor GPU','any vendor']]],
+ ['Browser, WebGL2 fallback',[['Naga in wasm','WGSL → GLSL ES 3.00',1],['WebGL2 shader','shaderSource'],['ANGLE','→ MSL · HLSL · SPIR-V'],['Visitor GPU','any vendor']]]
+];
+let h='';LANES.forEach(([lab,steps],i)=>{const y=50+i*100;h+=`<text x="190" y="${y-8}" class="lb">${esc(lab)}</text>`;steps.forEach(([a,b,r],j)=>{const x=190+j*200;h+=`<rect x="${x}" y="${y}" width="170" height="56" rx="4" class="${r?'hl':'bx'}"/><text x="${x+85}" y="${y+24}" text-anchor="middle" class="t1">${esc(a)}</text><text x="${x+85}" y="${y+42}" text-anchor="middle" class="t2">${esc(b)}</text>`;if(j<3)h+=`<path d="M${x+170} ${y+28} L${x+196} ${y+28}" class="ln" marker-end="url(#a)"/>`})});
+document.getElementById('lanes').innerHTML=h;
+
+/* naga backends */
+const NB=[['spv-out','Vulkan · lavapipe',1],['msl-out','Metal',1],['hlsl-out','D3D12 via DXC/FXC'],['glsl-out','GL · WebGL2',1],['wgsl-out','pretty-print, spv→wgsl'],['dot-out','Graphviz debug']];
+h='';NB.forEach(([a,b,r],i)=>{const y=36+i*42;h+=`<rect x="730" y="${y}" width="120" height="32" rx="4" class="${r?'hl':'bx'}"/><text x="790" y="${y+21}" text-anchor="middle" class="t1">${a}</text><text x="862" y="${y+21}" class="t2">${esc(b)}</text><path d="M690 150 C710 150,708 ${y+16},726 ${y+16}" class="${r?'lr':'ln'}" marker-end="url(#${r?'br':'b'})"/>`});
+document.getElementById('nagaOut').innerHTML=h;
+
+/* translation graph boxes */
+const GB=[[20,40,'HLSL'],[20,130,'Slang'],[20,220,'GLSL'],[20,310,'WGSL',1],[20,400,'MSL'],[420,40,'DXBC'],[420,130,'DXIL'],[420,240,'SPIR-V',0,60],[420,400,'AIR · metallib'],[820,80,'D3D11 / D3D12',0,50],[820,245,'Vulkan driver',0,50],[820,403,'Metal driver',0,50]];
+h='';GB.forEach(([x,y,t,r,hh=44])=>{h+=`<rect x="${x}" y="${y}" width="${x>800?160:150+(x===420?10:0)}" height="${hh}" rx="4" class="${r?'hl':'bx'}"/><text x="${x+(x>800?80:x===420?80:75)}" y="${y+hh/2+5}" text-anchor="middle" class="t1">${esc(t)}</text>`});
+document.getElementById('graph').innerHTML=h;
+
+/* layer stack */
+const ST=[['Asset / scene','glTF · USD · X3D · OBJ','X3D 4.1 + glTF materials'],['Engine','Bevy · three.js · Babylon · Filament · Godot · X_ITE','xgpu'],['Graphics API','WebGPU · WebGL2 · Vulkan · Metal · D3D12','wgpu (WebGPU API)'],['Shading language','WGSL · GLSL · HLSL · MSL · Slang','WGSL'],['Translator','Naga · Tint · SPIRV-Cross · DXC · glslang · ANGLE','Naga'],['IR','SPIR-V · DXIL · DXBC · AIR · NIR','SPIR-V in CI'],['Driver compiler','vendor LLVM-class back ends · Mesa','Metal · lavapipe'],['ISA','Apple · AMD RDNA · NVIDIA SASS · Intel · x86 SIMD','Apple GPU, x86 in CI']];
+document.getElementById('stack').innerHTML=ST.map(([a,b,c])=>`<div class="sr"><b>${esc(a)}</b><span>${esc(b)}</span><em>xgpu: ${esc(c)}</em></div>`).join('');
+
+/* timeline */
+const TL=[['2014–16','gfx, a Rust graphics abstraction over OpenGL and D3D11.'],['2018','gfx-hal: a Vulkan-shaped portability layer, with gfx-portability as a MoltenVK alternative.'],['2019','wgpu starts as a Rust implementation of the emerging WebGPU API on gfx-hal.'],['2020','Naga begins, to replace SPIRV-Cross and shaderc with pure Rust. The W3C group settles on WGSL.'],['2021','wgpu 0.10 replaces gfx-hal with wgpu-hal and drops SPIRV-Cross: Naga handles every shader.'],['2023','Naga moves into the wgpu repository; Chrome 113 ships WebGPU on Dawn and Tint.'],['2024','wgpu jumps from 0.20 to 22.0 and adopts major versions; Slang moves to Khronos; DirectX announces SPIR-V.'],['2025','Firefox 141 ships WebGPU on wgpu and Naga; Safari 26 ships WebGPU. All major browsers covered.',1],['2026','WGSL Candidate Recommendation drafts; WebNN origin trial; wgpu 31.0 in December.',1]];
+document.getElementById('tl').innerHTML=TL.map(([y,t,r])=>`<div class="${r?'r':''}"><b>${y}</b><span>${esc(t)}</span></div>`).join('');
+
+/* route finder */
+const NODES={WGSL:'WGSL',GLSL:'GLSL',HLSL:'HLSL',Slang:'Slang',MSL:'MSL',SPIRV:'SPIR-V',DXIL:'DXIL',DXBC:'DXBC',AIR:'AIR / metallib',WebGPU:'WebGPU in a browser',Vulkan:'Vulkan driver',Metal:'Metal driver',D3D12:'D3D12 driver',GL:'OpenGL / WebGL2'};
+const TARGETS=['WebGPU','Metal','Vulkan','D3D12','GL'],SOURCES=['WGSL','GLSL','HLSL','Slang','SPIRV','MSL'];
+const E=[
+['WGSL','WebGPU','text, compiled by Tint, Naga or WebKit'],['WGSL','SPIRV','Naga · Tint',1],['WGSL','MSL','Naga · Tint · WebKit',1],['WGSL','HLSL','Naga · Tint',1],['WGSL','GLSL','Naga · Tint (GLSL ES 3.00)',1],
+['GLSL','SPIRV','glslang · shaderc'],['GLSL','WGSL','Naga glsl-in (Vulkan-style 4.40+ only)',1],['GLSL','GL','driver compiles text'],
+['HLSL','DXIL','DXC'],['HLSL','DXBC','FXC (legacy)'],['HLSL','SPIRV','DXC −spirv · Slang'],
+['Slang','SPIRV','slangc'],['Slang','DXIL','slangc'],['Slang','MSL','slangc'],['Slang','WGSL','slangc'],['Slang','HLSL','slangc'],['Slang','GLSL','slangc'],
+['SPIRV','MSL','SPIRV-Cross (MoltenVK) · Naga',1],['SPIRV','GLSL','SPIRV-Cross · Naga'],['SPIRV','HLSL','SPIRV-Cross · Naga'],['SPIRV','WGSL','Naga spv-in · Tint',1],['SPIRV','DXIL','spirv_to_dxil (Mesa)'],['SPIRV','Vulkan','vkCreateShaderModule'],
+['MSL','AIR','metal (xcrun)'],['MSL','Metal','newLibraryWithSource at runtime'],['AIR','Metal','load metallib'],['DXIL','AIR','Metal shader converter'],['DXIL','D3D12','Shader Model 6.x'],['DXBC','D3D12','SM 5.1 and below']];
+const adj={};E.forEach(e=>(adj[e[0]]=adj[e[0]]||[]).push(e));
+function routes(a,b){const out=[];(function dfs(n,seen,path){if(path.length>4)return;if(n===b){out.push(path.slice());return}if(TARGETS.includes(n)&&path.length)return;for(const e of adj[n]||[]){if(seen.has(e[1]))continue;seen.add(e[1]);path.push(e);dfs(e[1],seen,path);path.pop();seen.delete(e[1])}})(a,new Set([a]),[]);return out.sort((x,y)=>x.length-y.length||y.filter(e=>e[3]).length-x.filter(e=>e[3]).length).slice(0,5)}
+const fF=document.getElementById('fFrom'),fT=document.getElementById('fTo'),P=document.getElementById('paths');
+fF.innerHTML=SOURCES.map(k=>`<option value="${k}">${NODES[k]}</option>`).join('');fT.innerHTML=TARGETS.map(k=>`<option value="${k}">${NODES[k]}</option>`).join('');
+const PRE=[['WGSL','Metal','xgpu on a Mac'],['WGSL','Vulkan','xgpu CI on lavapipe'],['WGSL','GL','xgpu WebGL2 fallback'],['GLSL','WebGPU','X3D ComposedShader on WebGPU'],['HLSL','Metal','HLSL asset on Apple'],['Slang','WebGPU','Slang on the web']];
+const pb=document.getElementById('presets');pb.innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(p[2])}</button>`).join('');
+function show(){const r=routes(fF.value,fT.value);[...pb.children].forEach(b=>{const p=PRE[b.dataset.i];b.setAttribute('aria-pressed',String(p[0]===fF.value&&p[1]===fT.value))});
+P.innerHTML=r.length?r.map(path=>`<div class="chain"><span class="st${path[0][3]?' r':''}">${esc(NODES[path[0][0]])}</span>${path.map(e=>`<span class="ar">→<i>${esc(e[2])}</i></span><span class="st${e[3]?' r':''}">${esc(NODES[e[1]])}</span>`).join('')}</div>`).join(''):'<p class="none">No route of four hops or fewer in this graph.</p>';
+try{localStorage.setItem('gpumc-route',fF.value+'>'+fT.value)}catch(e){}}
+pb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];fF.value=p[0];fT.value=p[1];show()});
+fF.addEventListener('change',show);fT.addEventListener('change',show);
+try{const s=(localStorage.getItem('gpumc-route')||'').split('>');if(SOURCES.includes(s[0])&&TARGETS.includes(s[1])){fF.value=s[0];fT.value=s[1]}else{fF.value='WGSL';fT.value='Metal'}}catch(e){fF.value='WGSL';fT.value='Metal'}
+show();
+}
+</script>
+</body></html>
