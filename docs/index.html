@@ -286,9 +286,12 @@ code{font-family:var(--mono);font-size:.88em}
     <h2>X3D &harr; MuJoCo: author a world, measure its behaviour</h2>
     <p>Author an articulated arm in X3D, simulate it in MuJoCo, and bring poses, forces and experiment records back into the scene. Drag the cyan sphere to set a goal and the orange sphere to place an obstacle, then press <b>Run physics</b>; export the scene or an experiment package.</p>
     <div class="chips">
-      <a href="demos/x3d-mujoco-bridge/v1/index.html">Open the bridge</a>
-      <a href="demos/x3d-mujoco-bridge/v1/THIRD_PARTY_NOTICES.txt">Licences</a>
+      <a href="demos/x3d-mujoco-bridge/v2/rigidbody.html">v2: any RigidBodyCollection, live</a>
+      <a href="demos/x3d-mujoco-bridge/v2/index.html">v2: bridge 0.2 app</a>
+      <a href="demos/x3d-mujoco-bridge/v1/index.html">v1</a>
+      <a href="demos/x3d-mujoco-bridge/v2/THIRD_PARTY_NOTICES.txt">Licences</a>
     </div>
+    <p class="facts"><b>v2</b> adds a general RigidBodyPhysics profile: any X3D 4.0 RigidBodyCollection is converted in the browser to MJCF (reduced-coordinate hinges, restitution mapped to <code>solref</code>, ERP/CFM to physical stiffness and damping), run in MuJoCo 3.17 WebAssembly and graded live against the analytic answer in its <code>physics:expect</code> metadata, with a loss report. Measured here at 240 Hz: pendulum period 1.64158 s vs 1.64158, Dzhanibekov flips with |L| and E kept to 0.00 %, incline a = 2.356 m/s² exact, bounce e = 0.803 vs 0.8. Plus the bridge app at 0.2 (Apache-2.0, guided tour, shareable briefs, Playwright WebGL tests, importer threat model).</p>
     <p class="facts">Real MuJoCo 3.17.0 compiled to WebAssembly (Apache-2.0) and X_ITE 16.7.0, both bundled; no network requests. The page is 29 MB. Experimental bridge 0.1 with a bounded <code>contact-arm/1</code> profile, not a general converter or native X3D physics. The console shows five X_ITE parser warnings from the app&rsquo;s generated metadata, as delivered.</p>
   </div>
 </section>
@@ -547,8 +550,10 @@ code{font-family:var(--mono);font-size:.88em}
     <h2>Four physics engines, one X3D scene</h2>
     <p>The same RigidBodyPhysics file, stepped four ways. The first pane runs X_ITE&rsquo;s own Bullet live; the other three are recordings of the bridge&rsquo;s built-in engine, Rapier 0.21.0 (WASM) and cannon-es 0.20.0, each a script-free X3D file you can open on its own. Same bodies, same gravity, same friction, same bounce, and the heaps are not the same. Three scenes (an avalanche of 40 bodies, Newton&rsquo;s cradle, a gate with hinge and slider limits), one shared scrub bar and a measured table. Findings shown: the built-in engine has no collider for a Cone (10 of 40 avalanche bodies escape), cannon-es adds energy in a bounce-1 chain, Rapier needs 4 sub-steps for the cradle, and X_ITE never applies hinge limits.</p>
     <div class="chips">
-      <a href="demos/rigid-engines/v1/index.html">Open the physics demo</a>
+      <a href="demos/rigid-engines/v2/index.html">v2: eighteen engines</a>
+      <a href="demos/rigid-engines/v1/index.html">v1: four engines</a>
     </div>
+    <p class="facts"><b>v2</b>: eighteen engines on nine X3D conformance scenes with analytic answers: Rapier (WebAssembly and native Rust), Havok, PhysX 5.12, Jolt, Bullet (compensated and direct), cannon-es, Oimo, MuJoCo (implicitfast and RK4), Project Chrono and six NVIDIA Newton 1.9 solvers. Every run is replayed as plain X3D animation (no physics in the page), with a verdict matrix, energy and cost charts, and MuJoCo-as-authority co-simulation by DIS-style dead reckoning. Measured on an Apple M3; scenes, adapters and scorer in x3d.physics-arena.</p>
     <p class="facts">Needs WebGL2 (X_ITE 16.6.0 from a CDN for the live pane). Numbers come from the page&rsquo;s recorded stats (Node v22.23.4) and the x3d.loom rigid-engines results (Chromium 153.0.8010.12 SwiftShader); the recordings were not replayed in a second host.</p>
   </div>
 </section>

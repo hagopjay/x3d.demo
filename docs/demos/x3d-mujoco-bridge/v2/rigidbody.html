@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X3D RigidBodyPhysics → MuJoCo, live · bridge v2</title>
+<meta name="description" content="Any X3D 4.0 RigidBodyCollection, converted in the browser to MJCF with physical-unit mappings, simulated by real MuJoCo 3.17 (WebAssembly), drawn by X_ITE, and graded live against the analytic answer the file carries.">
+<!-- X_ITE 16.7.0, vendored with bridge v1: the page makes no network requests beyond this folder -->
+<script src="../v1/vendor/x_ite/x_ite.min.js"></script>
+<style>
+:root{--bg:#07090e;--panel:#101622;--line:#1f2838;--fg:#e8edf6;--mut:#8b97ab;--dim:#5c6678;--acc:#4fd8ff;--acc2:#3ddc97;--ok:#3ddc97;--near:#ffc14d;--far:#ff5d6c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#0b2c3a 0%,transparent 60%),var(--bg);color:var(--fg);font:14.5px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1320px;margin:auto;padding:20px 18px 70px}.mono,code,pre{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+a{color:var(--acc)}
+.kicker{font:600 11px/1 "JetBrains Mono",monospace;letter-spacing:.24em;text-transform:uppercase;color:var(--acc)}
+h1{font-size:clamp(26px,3.6vw,42px);line-height:1.08;margin:.3em 0 .25em;letter-spacing:-.02em;background:linear-gradient(92deg,#fff,#bff3ff 50%,#4fd8ff 80%,#3ddc97);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--mut);max-width:90ch;margin:0 0 14px}.lede b{color:var(--fg)}
+.row{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}@media(max-width:1000px){.row{grid-template-columns:1fr}}
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#04060a}
+.stage x3d-canvas{display:block;width:100%;height:min(62vh,600px)}
+.hud{position:absolute;left:12px;top:10px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:rgba(6,9,14,.84);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:6px 10px;font-size:12.5px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+button,select,label.file{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font:600 12.5px/1.2 "JetBrains Mono",monospace;cursor:pointer}
+button:hover,select:hover,label.file:hover{border-color:var(--acc)}button.on{border-color:var(--acc);color:var(--acc)}
+.card{background:linear-gradient(180deg,#111826,#0c111a);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:14px}
+.verdict{display:flex;align-items:center;gap:10px;font:700 22px/1 "JetBrains Mono",monospace}
+.badge{padding:6px 10px;border-radius:8px;font-size:15px}.PASS{background:#14532d;color:#c8ffe0}.NEAR{background:#5c4410;color:#ffe9b0}.FAR{background:#5a1a24;color:#ffd5db}.RUN{background:#1b2536;color:#9fb3cf}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font:12.5px "JetBrains Mono",monospace}.kv div:nth-child(odd){color:var(--mut)}
+pre{background:#060a10;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11.5px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:#cfe6ff;margin:0}
+ul.loss{margin:0;padding-left:18px;font-size:13px;color:var(--mut)}ul.loss li b{color:var(--fg)}
+.eq{font:13px "JetBrains Mono",monospace;color:#d8f6ff;background:#060a10;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:6px 0}
+footer{margin-top:30px;color:var(--dim);font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">X3D ↔ MuJoCo bridge · v2 · RigidBodyPhysics profile</div>
+<h1>Any X3D RigidBodyCollection, simulated by real MuJoCo.</h1>
+<p class="lede">Bridge v1 understood one hand-built arm. This page reads <b>any X3D 4.0 RigidBodyCollection</b> (pick one of the nine conformance scenes from the physics arena, or load your own), converts it <b>in the browser</b> to MJCF with physical-unit mappings, runs it in <b>MuJoCo 3.17 compiled to WebAssembly</b>, draws it with X_ITE, and <b>grades it live</b> against the analytic answer the file carries in its <code>physics:expect</code> metadata. Nothing leaves this page.</p>
+
+<div class="bar">
+  <select id="scene"></select>
+  <label class="file">load your .x3d <input id="file" type="file" accept=".x3d,.xml" hidden></label>
+  <select id="dt"><option value="240">h = 1/240 s</option><option value="60">h = 1/60 s (authored)</option><option value="960">h = 1/960 s</option></select>
+  <select id="integ"><option>RK4</option><option>implicitfast</option><option>Euler</option></select>
+  <button id="play" class="on">❚❚ pause</button><button id="restart">⟲ restart</button>
+  <span class="mono" id="status" style="color:var(--mut)">loading MuJoCo…</span>
+</div>
+
+<div class="row">
+  <div>
+    <div class="stage"><x3d-canvas id="x3d" splashScreen="false" contextMenu="false" notifications="false"></x3d-canvas>
+      <div class="hud"><div class="pill" id="what">—</div><div class="pill mono" id="clock">t = 0.000 s</div></div></div>
+    <div class="card" style="margin-top:12px"><h3>The MJCF this page generated</h3><pre id="mjcf"></pre></div>
+  </div>
+  <div>
+    <div class="card"><h3>Live referee</h3><div class="verdict"><span class="badge RUN" id="badge">RUN</span><span id="headline" style="font-size:14px;font-weight:600"></span></div>
+      <div class="kv" id="kv" style="margin-top:10px"></div></div>
+    <div class="card"><h3>Loss report: what the conversion did</h3><ul class="loss" id="loss"></ul></div>
+    <div class="card"><h3>The mappings</h3>
+      <div class="eq">X3D errorCorrection, constantForceMix at h ⇒ k = ERP/(h·CFM), c = (1−ERP)/CFM</div>
+      <div class="eq">bounce e ⇒ solref dampratio ζ = −ln e / √(π² + ln² e), contact time ≥ 5h and ≥ 0.08 s</div>
+      <div class="eq">hinge to a fixed body ⇒ the child's own hinge dof (reduced coordinates); every other body ⇒ a free joint</div>
+      <div class="eq">X3D Y-up stays Y-up: gravity carries the direction; quaternions xyzw ⇄ MuJoCo wxyz</div>
+      <p style="color:var(--mut);font-size:12.5px;margin:6px 0 0">Measured in the arena: the restitution mapping gives e = 0.815 for 0.8 at 240 Hz but injects energy at 60 Hz, where a contact lasts 2–3 steps. Switch h to 1/60 on the bounce scene to see it.</p></div>
+  </div>
+</div>
+<footer>MuJoCo 3.17.0 (Apache-2.0) and X_ITE 16.7.0 are bundled; see <a href="../v1/THIRD_PARTY_NOTICES.txt">notices</a>. The authoring bridge app: <a href="index.html">bridge v2</a>. The scenes and mappings come from the physics arena; all eighteen engines on the same files: <a href="../../rigid-engines/v2/index.html">rigid-engines v2</a>.</footer>
+</main>
+<script type="module">
+import loadMujoco from "./vendor/mujoco/mujoco.js";
+const $ = (id) => document.getElementById(id);
+const SCENES = ["bounce", "pendulum", "incline_slide", "incline_stick", "stack10", "mass_ratio", "cradle", "dzhanibekov", "tunnel"];
+const MAX_BYTES = 2e6, MAX_BODIES = 300;
+
+// ---------- X3D RigidBodyPhysics -> engine-neutral scene (the arena's parser, in the browser) ----------
+const vec = (s, n, d) => { if (!s) return d.slice(); const v = s.replace(/,/g, " ").trim().split(/\s+/).map(Number); return v.slice(0, n).every(Number.isFinite) ? v.slice(0, n) : d.slice(); };
+const aaq = ([x, y, z, a]) => { const n = Math.hypot(x, y, z) || 1, s = Math.sin(a / 2); return [x / n * s, y / n * s, z / n * s, Math.cos(a / 2)]; };
+function meta(el) {
+  const out = {};
+  for (const ms of el.querySelectorAll(":scope > MetadataSet, :scope > * > MetadataSet")) {
+    const name = ms.getAttribute("name") || ""; if (!name.startsWith("physics:")) continue;
+    const v = {};
+    for (const m of ms.children) {
+      const raw = m.getAttribute("value") || "";
+      if (m.tagName === "MetadataString") v[m.getAttribute("name")] = raw.replace(/^\s*"|"\s*$/g, "");
+      else if (m.tagName === "MetadataBoolean") v[m.getAttribute("name")] = raw.trim() === "true";
+      else { const nums = raw.trim().split(/\s+/).map(Number); v[m.getAttribute("name")] = nums.length === 1 ? nums[0] : nums; }
+    }
+    out[name] = v;
+  }
+  return out;
+}
+function parseX3D(text) {
+  if (text.length > MAX_BYTES) throw new Error("file is over 2 MB");
+  if (/<!ENTITY/i.test(text)) throw new Error("entity declarations are refused");
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("not well-formed XML");
+  const col = doc.querySelector("RigidBodyCollection");
+  if (!col) throw new Error("no RigidBodyCollection in this file");
+  const sceneMeta = meta(doc.querySelector("Scene") || doc.documentElement);
+  const bodies = [], loss = [];
+  for (const rb of col.querySelectorAll("RigidBody")) {
+    if (rb.hasAttribute("USE")) continue;
+    if (bodies.length >= MAX_BODIES) { loss.push(["refused", `more than ${MAX_BODIES} bodies`]); break; }
+    const g = rb.querySelector("CollidableShape Shape > Box, CollidableShape Shape > Sphere, CollidableShape Shape > Capsule, CollidableShape Shape > Cylinder");
+    if (!g) { loss.push(["dropped", `${rb.getAttribute("DEF")}: no Box/Sphere/Capsule collider`]); continue; }
+    const shape = g.tagName === "Box" ? { kind: "box", size: vec(g.getAttribute("size"), 3, [2, 2, 2]) }
+      : g.tagName === "Sphere" ? { kind: "sphere", size: [+(g.getAttribute("radius") || 1)] }
+      : { kind: "capsule", size: [+(g.getAttribute("radius") || 0.5), +(g.getAttribute("height") || 1) / 2] };
+    if (g.tagName === "Cylinder") loss.push(["approximated", `${rb.getAttribute("DEF")}: Cylinder collider → capsule`]);
+    const m = meta(rb), mat = m["physics:material"] || {};
+    bodies.push({ name: (rb.getAttribute("DEF") || "B" + bodies.length).replace(/[^\w-]/g, "_"), shape, mass: +(rb.getAttribute("mass") || 1), fixed: rb.getAttribute("fixed") === "true",
+      position: vec(rb.getAttribute("position"), 3, [0, 0, 0]), orientation: aaq(vec(rb.getAttribute("orientation"), 4, [0, 0, 1, 0])),
+      linear_velocity: vec(rb.getAttribute("linearVelocity"), 3, [0, 0, 0]), angular_velocity: vec(rb.getAttribute("angularVelocity"), 3, [0, 0, 0]),
+      friction: mat.friction ?? 0.5, restitution: mat.restitution ?? 0, ccd: !!(m["physics:ccd"] || {}).enabled });
+  }
+  const joints = [];
+  for (const [tag, kind] of [["SingleAxisHingeJoint", "hinge"], ["BallJoint", "ball"]]) for (const j of col.querySelectorAll(tag)) {
+    const b1 = j.querySelector("RigidBody[containerField='body1']"), b2 = j.querySelector("RigidBody[containerField='body2']");
+    joints.push({ name: j.getAttribute("DEF") || kind, kind, body1: b1?.getAttribute("USE"), body2: b2?.getAttribute("USE"), anchor: vec(j.getAttribute("anchorPoint"), 3, [0, 0, 0]), axis: vec(j.getAttribute("axis"), 3, [0, 0, 1]) });
+  }
+  for (const tag of ["DoubleAxisHingeJoint", "SliderJoint", "UniversalJoint", "MotorJoint", "UniversalJoint"]) for (const j of col.querySelectorAll(tag)) loss.push(["dropped", `${tag} ${j.getAttribute("DEF") || ""}: not in this profile yet`]);
+  const head = sceneMeta["physics:scene"] || {};
+  const erp = +(col.getAttribute("errorCorrection") || 0.8), cfm = +(col.getAttribute("constantForceMix") || 1e-4), h0 = head.authoredTimestep || 1 / 60;
+  return { name: head.name || "your scene", gravity: vec(col.getAttribute("gravity"), 3, [0, -9.8, 0]), duration: head.duration || 5, authored_dt: h0,
+    erp, cfm, bodies, joints, expect: sceneMeta["physics:expect"] || {}, loss, spring: cfm > 0 ? { k: erp / (h0 * cfm), c: (1 - erp) / cfm } : null };
+}
+
+// ---------- scene -> MJCF (ported from the arena's MuJoCo adapter) ----------
+const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qconj = (q) => [-q[0], -q[1], -q[2], q[3]];
+const qrot = (q, v) => qmul(qmul(q, [...v, 0]), qconj(q)).slice(0, 3);
+const inertia = (b) => { const m = b.mass, s = b.shape; if (s.kind === "box") { const [x, y, z] = s.size; return [m * (y * y + z * z) / 12, m * (x * x + z * z) / 12, m * (x * x + y * y) / 12]; } if (s.kind === "sphere") { const r = s.size[0]; return Array(3).fill(0.4 * m * r * r); } const [r, hh] = s.size, L = 2 * hh, side = m * (3 * r * r + L * L) / 12; return [side, 0.5 * m * r * r, side]; };
+// e >= 1 gets a tiny ratio, not 0: MuJoCo reads a zero as a mixed-sign solref and silently swaps in its default
+const zeta = (e) => e <= 0 ? 1 : e >= 1 ? 1e-4 : -Math.log(e) / Math.sqrt(Math.PI ** 2 + Math.log(e) ** 2);
+const f = (x) => (+x).toPrecision(7).replace(/\.?0+$/, "");
+function toMJCF(sc, h, integrator) {
+  const by = Object.fromEntries(sc.bodies.map((b) => [b.name, b]));
+  const hingeChild = Object.fromEntries(sc.joints.filter((j) => by[j.body1]?.fixed && by[j.body2]).map((j) => [j.body2, j]));
+  const notes = [];
+  for (const j of sc.joints) if (!(by[j.body1]?.fixed && by[j.body2])) notes.push(["dropped", `${j.name}: joint between two moving bodies needs an <equality> loop closure (next profile)`]);
+  const geom = (b) => {
+    const s = b.shape, e = b.restitution, tc = e > 0 ? Math.max(0.08, 5 * h) : Math.max(0.02, 2.5 * h);
+    const g = s.kind === "box" ? `type="box" size="${s.size.map((x) => f(x / 2)).join(" ")}"` : s.kind === "sphere" ? `type="sphere" size="${f(s.size[0])}"` : `type="capsule" size="${f(s.size[0])} ${f(s.size[1])}" quat="0.7071068 0.7071068 0 0"`;
+    return `<geom name="${b.name}_g" ${g} friction="${f(b.friction)} 0.005 0.0001" solref="${f(tc)} ${f(zeta(e))}" condim="3"/>`;
+  };
+  const wq = (q) => `${f(q[3])} ${f(q[0])} ${f(q[1])} ${f(q[2])}`;
+  const parts = sc.bodies.map((b) => {
+    const head = `<body name="${b.name}" pos="${b.position.map(f).join(" ")}" quat="${wq(b.orientation)}">`;
+    if (b.fixed) return head + geom(b) + "</body>";
+    const I = inertia(b);
+    const inert = `<inertial pos="0 0 0" mass="${f(b.mass)}" diaginertia="${I.map(f).join(" ")}"/>`;
+    let jt = `<freejoint name="${b.name}_free"/>`;
+    const j = hingeChild[b.name];
+    if (j) { const a = qrot(qconj(b.orientation), j.anchor.map((x, i) => x - b.position[i])), ax = qrot(qconj(b.orientation), j.axis); jt = `<joint name="${j.name}" type="${j.kind === "hinge" ? "hinge" : "ball"}" pos="${a.map(f).join(" ")}" axis="${ax.map(f).join(" ")}" damping="0"/>`; }
+    if (b.ccd) notes.push(["not representable", `${b.name}: X3D asked for CCD; MuJoCo has discrete collision only (the tunnel test fails by design)`]);
+    return head + jt + inert + geom(b) + "</body>";
+  });
+  notes.push(["mapped", `restitution → solref dampratio (contact time ≥ ${f(Math.max(0.08, 5 * h))} s)`]);
+  if (sc.spring) notes.push(["mapped", `ERP ${f(sc.erp)}, CFM ${f(sc.cfm)} at h = ${f(sc.authored_dt)} ⇒ k = ${sc.spring.k.toExponential(2)} N/m, c = ${sc.spring.c.toExponential(2)} N·s/m (joints are exact in reduced coordinates; recorded, not needed)`]);
+  notes.push(["mapped", `${Object.keys(hingeChild).length} hinge(s) as reduced-coordinate dofs, ${sc.bodies.filter((b) => !b.fixed && !hingeChild[b.name]).length} free bod(ies)`]);
+  const g = sc.gravity;
+  const xml = `<mujoco model="${sc.name.replace(/[^\w-]/g, "_")}">\n  <option timestep="${f(h)}" gravity="${g.map(f).join(" ")}" integrator="${integrator}" iterations="60" cone="elliptic"/>\n  <worldbody>\n    ${parts.join("\n    ")}\n  </worldbody>\n</mujoco>`;
+  return { xml, notes, hingeChild };
+}
+
+// ---------- display: plain X3D Transforms, driven from MuJoCo every frame ----------
+function displayX3D(sc) {
+  const col = (i, fixed) => fixed ? "0.16 0.18 0.23" : ["0.31 0.85 1", "0.24 0.86 0.59", "1 0.76 0.3", "0.95 0.36 0.45", "0.66 0.55 1"][i % 5];
+  const geo = (b, ground) => { const s = b.shape; if (s.kind === "box") return `<Box size="${(ground ? [Math.min(s.size[0], 8), s.size[1], Math.min(s.size[2], 8)] : s.size).map(f).join(" ")}"/>`; if (s.kind === "sphere") return `<Sphere radius="${f(s.size[0])}"/>`; return `<Cylinder radius="${f(s.size[0])}" height="${f(2 * s.size[1])}"/>`; };
+  const dyn = sc.bodies.filter((b) => !b.fixed);
+  const xs = dyn.map((b) => b.position[0]), ys = dyn.map((b) => b.position[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2 || 0, cy = (Math.min(...ys) + Math.max(...ys)) / 2 || 1, ext = Math.max(2, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const bodies = sc.bodies.map((b, i) => {
+    const q = b.orientation, s = Math.sqrt(Math.max(0, 1 - q[3] * q[3])), a = 2 * Math.acos(Math.min(1, q[3]));
+    const rot = s < 1e-6 ? "0 1 0 0" : `${f(q[0] / s)} ${f(q[1] / s)} ${f(q[2] / s)} ${f(a)}`;
+    return `<Transform DEF="B_${b.name}" translation="${b.position.map(f).join(" ")}" rotation="${rot}"><Shape><Appearance><Material diffuseColor="${col(i, b.fixed)}" specularColor="0.4 0.4 0.4" shininess="0.4"/></Appearance>${geo(b, b.fixed && b.name === "GROUND")}</Shape></Transform>`;
+  }).join("\n");
+  const anchors = sc.joints.map((j) => `<Transform translation="${j.anchor.map(f).join(" ")}"><Shape><Appearance><Material emissiveColor="1 0.76 0.3"/></Appearance><Sphere radius="0.03"/></Shape></Transform>`).join("");
+  return `<X3D profile="Immersive" version="4.0"><Scene><Background skyColor="0.03 0.05 0.08"/><NavigationInfo type='"EXAMINE" "ANY"' headlight="true"/>
+<Viewpoint position="${f(cx)} ${f(cy + ext * 0.25)} ${f(ext * 2.1 + 1.5)}" centerOfRotation="${f(cx)} ${f(cy)} 0" description="scene"/>
+<DirectionalLight direction="-0.4 -1 -0.5" intensity="0.8"/>${bodies}${anchors}</Scene></X3D>`;
+}
+
+// ---------- live referee: the arena's scorer, incremental ----------
+function referee(sc, dynNames) {
+  const ex = sc.expect, name = sc.name; const st = { t: 0, apexSeen: false, contact: false, vprev: 0, apex: -1e9, crossings: [], prevTheta: null, x0: null, flips: 0, prevWy: null, maxX: -1e9, E0: null };
+  const tol = (err, t) => (err <= t ? "PASS" : err <= 3 * t ? "NEAR" : "FAR");
+  return {
+    update(t, S) {
+      st.t = t;
+      if (name === "bounce") { const b = S.BALL; if (b.v[1] >= 0 && st.vprev < 0) st.contact = true; st.vprev = b.v[1]; if (st.contact && !st.apexSeen) { st.apex = Math.max(st.apex, b.p[1] - 0.1); if (b.v[1] < 0 && st.apex > 0) st.apexSeen = true; } }
+      if (name === "pendulum") { const b = S.ROD, th = Math.atan2(b.p[0] - ex.pivot[0], ex.pivot[1] - b.p[1]); if (st.prevTheta !== null && st.prevTheta > 0 && th <= 0) st.crossings.push(t - (sc._h || 0) * th / (th - st.prevTheta)); st.prevTheta = th; }
+      if (name.startsWith("incline")) { const b = S.BLOCK; if (st.x0 === null) st.x0 = b.p[0]; st.x = b.p[0] - st.x0; }
+      if (name === "dzhanibekov") { const b = S.T, wy = b.wl[1]; if (st.prevWy !== null && Math.sign(wy) !== Math.sign(st.prevWy)) st.flips++; st.prevWy = wy; const I = ex.inertia; st.L = Math.hypot(...b.wl.map((w, i) => I[i] * w)); st.E = 0.5 * b.wl.reduce((s, w, i) => s + I[i] * w * w, 0); }
+      if (name === "tunnel") st.maxX = Math.max(st.maxX, S.BULLET.p[0]);
+      if (name === "cradle") st.vx = [0, 1, 2, 3, 4].map((i) => S["C" + i].v[0]);
+      if (name === "stack10" || name === "mass_ratio") { const last = dynNames[dynNames.length - 1]; st.top = S[last].p[1]; st.drift = Math.max(st.drift || 0, ...dynNames.map((n) => Math.hypot(S[n].p[0], S[n].p[2]))); }
+    },
+    report() {
+      const kv = [], T = st.t;
+      if (name === "bounce") { const e = st.apexSeen ? Math.sqrt(Math.max(st.apex, 0) / ex.drop) : null; kv.push(["expected e", ex.e], ["measured e", e === null ? "waiting for the first rebound" : e.toFixed(3)]); return [e === null ? "RUN" : tol(Math.abs(e - ex.e), 0.03), e === null ? "dropping…" : `e = ${e.toFixed(3)} vs ${ex.e}`, kv]; }
+      if (name === "pendulum") { const c = st.crossings, T0 = c.length > 1 ? (c[c.length - 1] - c[0]) / (c.length - 1) : null; kv.push(["expected period", ex.period.toFixed(5) + " s"], ["measured", T0 ? T0.toFixed(5) + " s" : "counting swings…"], ["swings", c.length]); return [T0 ? tol(Math.abs(T0 - ex.period) / ex.period, 0.005) : "RUN", T0 ? `T = ${T0.toFixed(4)} s (${(100 * (T0 - ex.period) / ex.period).toFixed(3)} %)` : "swinging…", kv]; }
+      if (name.startsWith("incline")) { if (ex.slides) { const a = T > 0.3 ? 2 * st.x / (T * T) : null; kv.push(["expected a", ex.accel.toFixed(3) + " m/s²"], ["measured a", a ? a.toFixed(3) + " m/s²" : "…"]); return [a ? tol(Math.abs(a - ex.accel) / ex.accel, 0.03) : "RUN", a ? `a = ${a.toFixed(3)} m/s²` : "sliding…", kv]; } kv.push(["slip", (1000 * Math.abs(st.x || 0)).toFixed(1) + " mm"], ["μ", ex.mu]); return [tol(Math.abs(st.x || 0), 0.005), `slipped ${(1000 * Math.abs(st.x || 0)).toFixed(1)} mm`, kv]; }
+      if (name === "dzhanibekov") { const dL = (st.L - ex.L) / ex.L, dE = (st.E - ex.E) / ex.E; kv.push(["flips", st.flips], ["|L| drift", (100 * dL).toFixed(2) + " %"], ["E drift", (100 * dE).toFixed(2) + " %"]); return [st.flips === 0 ? (T > 6 ? "FAR" : "RUN") : tol(Math.max(Math.abs(dL), Math.abs(dE)), 0.01), `${st.flips} flips`, kv]; }
+      if (name === "tunnel") { kv.push(["furthest x", st.maxX.toFixed(3) + " m"], ["wall face", "x = −0.01"]); return [st.maxX < -0.02 ? "PASS" : "FAR", st.maxX < -0.02 ? "stopped at the wall" : "tunnelled (no CCD in MuJoCo)", kv]; }
+      if (name === "cradle" && st.vx) { const want = [0, 0, 0, 0, 1], err = Math.hypot(...st.vx.map((v, i) => v - want[i])); kv.push(["final vx", st.vx.map((v) => v.toFixed(2)).join("  ")], ["momentum", st.vx.reduce((a, b) => a + b, 0).toFixed(3)]); return [T > 1 ? tol(err, 0.05) : "RUN", `last ball ${st.vx[4].toFixed(2)} m/s`, kv]; }
+      if ((name === "stack10" || name === "mass_ratio") && st.top !== undefined) { const err = Math.abs(st.top - ex.top_y); kv.push(["top height error", (1000 * err).toFixed(1) + " mm"], ["max drift", (1000 * st.drift).toFixed(1) + " mm"]); return [T > 2 ? tol(Math.max(err, st.drift), 0.02) : "RUN", `top ${(1000 * err).toFixed(1)} mm off`, kv]; }
+      return ["RUN", "no analytic answer in this file: watching", [["bodies", sc.bodies.length]]];
+    },
+  };
+}
+
+// ---------- run ----------
+let steps = 0, mj = null, model = null, data = null, sc = null, conv = null, ref = null, nodes = {}, playing = true, simT = 0, acc = 0, last = 0, h = 1 / 240, ids = [];
+const browser = () => $("x3d").browser;
+async function boot() {
+  const wasm = await (await fetch("./vendor/mujoco/mujoco.wasm")).arrayBuffer();
+  mj = await loadMujoco({ wasmBinary: wasm });
+  for (const s of SCENES) $("scene").append(new Option(s.replace("_", " "), s));
+  $("scene").value = "pendulum";
+  $("scene").onchange = () => loadScene("scenes/" + $("scene").value + ".x3d");
+  $("dt").onchange = $("integ").onchange = () => build();
+  $("restart").onclick = () => build();
+  $("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "❚❚ pause" : "▶ play"; $("play").classList.toggle("on", playing); };
+  $("file").onchange = async (ev) => { const fl = ev.target.files[0]; if (!fl) return; if (fl.size > MAX_BYTES) { status("file is over 2 MB"); return; } try { sc = parseX3D(await fl.text()); await build(); } catch (e) { status("refused: " + e.message); } };
+  await loadScene("scenes/pendulum.x3d");
+  requestAnimationFrame(loop);
+}
+const status = (t) => ($("status").textContent = t);
+async function loadScene(url) { try { sc = parseX3D(await (await fetch(url)).text()); await build(); } catch (e) { status("error: " + e.message); } }
+async function build() {
+  if (!sc) return;
+  ref = null;
+  h = 1 / +$("dt").value; sc._h = h;
+  conv = toMJCF(sc, h, $("integ").value);
+  $("mjcf").textContent = conv.xml;
+  try { data?.delete?.(); model?.delete?.(); } catch {}
+  try { model = mj.MjModel.from_xml_string(conv.xml); data = new mj.MjData(model); }
+  catch (e) { status("MuJoCo refused the MJCF: " + e.message); return; }
+  ids = sc.bodies.map((b, i) => i + 1);   // every body is a child of worldbody, in order: id = index + 1
+  // initial velocities: free joints take [v (world), w (local)] in qvel
+  sc.bodies.forEach((b, i) => { if (b.fixed || conv.hingeChild[b.name]) return; const jid = model.body_jntadr[ids[i]], d = model.jnt_dofadr[jid]; const wl = qrot(qconj(b.orientation), b.angular_velocity); for (let k = 0; k < 3; k++) { data.qvel[d + k] = b.linear_velocity[k]; data.qvel[d + 3 + k] = wl[k]; } });
+  mj.mj_forward(model, data);
+  const ul = $("loss"); ul.replaceChildren(...[...sc.loss, ...conv.notes].map(([k, t]) => { const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = k + ": "; li.append(b, document.createTextNode(t)); return li; }));
+  const scene = await browser().createX3DFromString(displayX3D(sc));
+  await browser().replaceWorld(scene);
+  nodes = {};
+  for (const b of sc.bodies) if (!b.fixed) { try { nodes[b.name] = scene.getNamedNode("B_" + b.name); } catch { /* not drawn */ } }
+  ref = referee(sc, sc.bodies.filter((b) => !b.fixed).map((b) => b.name));
+  simT = 0; acc = 0; steps = 0;
+  $("what").textContent = `${sc.name} · ${sc.bodies.length} bodies · ${sc.joints.length} joints · ${$("integ").value} · h = 1/${$("dt").value}`;
+  status(`MuJoCo ${mj.mj_versionString ? mj.mj_versionString() : "3.17"} · compiled ${model.nbody - 1} bodies, ${model.nv} dofs`);
+}
+function state() {
+  const S = {};
+  sc.bodies.forEach((b, i) => {
+    if (b.fixed) return;
+    const id = ids[i], p = [data.xpos[3 * id], data.xpos[3 * id + 1], data.xpos[3 * id + 2]], q = [data.xquat[4 * id + 1], data.xquat[4 * id + 2], data.xquat[4 * id + 3], data.xquat[4 * id]];
+    const jid = model.body_jntadr[id], d = model.jnt_dofadr[jid];
+    let v = [0, 0, 0], wl = [0, 0, 0];
+    if (model.jnt_type[jid] === 0) { v = [data.qvel[d], data.qvel[d + 1], data.qvel[d + 2]]; wl = [data.qvel[d + 3], data.qvel[d + 4], data.qvel[d + 5]]; }
+    S[b.name] = { p, q, v, wl };
+  });
+  return S;
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!model || !ref) return;   // a scene is being (re)built
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  if (playing && simT < sc.duration) {
+    acc += dt;
+    let n = 0;
+    // sample the referee on a global step count (~240 Hz), never per-frame: at 120+ Hz displays a frame holds 1-2 steps
+    while (acc >= h && n < 2000 && simT < sc.duration) { mj.mj_step(model, data); acc -= h; simT += h; n++; steps++; if (steps % Math.max(1, Math.round(1 / (240 * h))) === 0) ref.update(simT, state()); }
+  }
+  const S = state();
+  for (const [name, st] of Object.entries(S)) {
+    const node = nodes[name]; if (!node) continue;
+    const [x, y, z, w] = st.q, s = Math.sqrt(Math.max(0, 1 - w * w)), a = 2 * Math.acos(Math.min(1, Math.max(-1, w)));
+    node.translation = new X3D.SFVec3f(...st.p);
+    node.rotation = s < 1e-6 ? new X3D.SFRotation(0, 1, 0, 0) : new X3D.SFRotation(x / s, y / s, z / s, a);
+  }
+  $("clock").textContent = `t = ${simT.toFixed(3)} s${simT >= sc.duration ? " · done" : ""}`;
+  const [v, headline, kv] = ref.report();
+  $("badge").className = "badge " + v; $("badge").textContent = v; $("headline").textContent = headline;
+  $("kv").replaceChildren(...kv.flatMap(([k, val]) => { const a = document.createElement("div"), b = document.createElement("div"); a.textContent = k; b.textContent = String(val); return [a, b]; }));
+}
+boot().catch((e) => status("error: " + e.message));
+</script>
+</body>
+</html>
