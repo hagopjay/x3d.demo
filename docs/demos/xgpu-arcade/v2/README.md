@@ -4,6 +4,7 @@ v2 adds six pages and a new gallery; every v1 page stays in `../v1/` and the gal
 
 | Folder | What | Renderer |
 |---|---|---|
+| `dis-scope/` | DIS tactical scope with live track, wire and engagement feeds ([README](dis-scope/README.md)) | x3d.wgpu wasm |
 | `light-organ/` | Light Organ, WebGPU instrument played from the typing keyboard (+ `light-organ-v2.x3d`) | hand-written WebGPU |
 | `organ-x3d/` | The same organ as one X3D 4.0 file (KeySensor, ECMAScript Script, X3D Sound) | x3d.wgpu wasm |
 | `bench/` | Live A/B bench: each renderer feature off and on, medians, 95 % bootstrap interval, per-pass GPU split | x3d.wgpu wasm |
