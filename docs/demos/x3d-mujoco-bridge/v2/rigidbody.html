@@ -134,7 +134,8 @@ const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a
 const qconj = (q) => [-q[0], -q[1], -q[2], q[3]];
 const qrot = (q, v) => qmul(qmul(q, [...v, 0]), qconj(q)).slice(0, 3);
 const inertia = (b) => { const m = b.mass, s = b.shape; if (s.kind === "box") { const [x, y, z] = s.size; return [m * (y * y + z * z) / 12, m * (x * x + z * z) / 12, m * (x * x + y * y) / 12]; } if (s.kind === "sphere") { const r = s.size[0]; return Array(3).fill(0.4 * m * r * r); } const [r, hh] = s.size, L = 2 * hh, side = m * (3 * r * r + L * L) / 12; return [side, 0.5 * m * r * r, side]; };
-const zeta = (e) => e <= 0 ? 1 : e >= 1 ? 0 : -Math.log(e) / Math.sqrt(Math.PI ** 2 + Math.log(e) ** 2);
+// e >= 1 gets a tiny ratio, not 0: MuJoCo reads a zero as a mixed-sign solref and silently swaps in its default
+const zeta = (e) => e <= 0 ? 1 : e >= 1 ? 1e-4 : -Math.log(e) / Math.sqrt(Math.PI ** 2 + Math.log(e) ** 2);
 const f = (x) => (+x).toPrecision(7).replace(/\.?0+$/, "");
 function toMJCF(sc, h, integrator) {
   const by = Object.fromEntries(sc.bodies.map((b) => [b.name, b]));
