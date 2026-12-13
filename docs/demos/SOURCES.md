@@ -825,3 +825,10 @@ Written for this site on top of v5 (v1 to v5 untouched). v5's content on v4's fl
 | file | sha256 | bytes |
 |---|---|---|
 | assets/xgpu-resonance.jpg | 7adb4caa3f0808955d3560e84e24c80a45fed6e77313036f4768c4b6c2eb79bd | 78119 |
+
+## xgpu-shader-lab (v108)
+`xgpu-shader-lab` is a frame of `docs/demos/xgpu-arcade/studio-v10/index.html` on its WebGL2 lane, with the Plasma preset on the sky dome, captured at 1440 x 900 in headless Chrome on SwiftShader and scaled to 960 x 540. Own scene and shaders.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/xgpu-shader-lab.jpg | 9f07a77d4a9d227e970ad001862a370ee423a05c9d69f3393d236140656a917c | 136428 |
