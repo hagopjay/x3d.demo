@@ -981,7 +981,7 @@ ATLAS.pace=()=>{const c=$('aPace');if(!c||!c.clientWidth)return;const d=Math.min
  x.strokeStyle='rgba(170,195,235,.18)';x.fillStyle='rgba(170,195,235,.6)';x.font='10px JetBrains Mono';[16.7,33.3].forEach(v=>{x.beginPath();x.moveTo(0,y(v));x.lineTo(w,y(v));x.stroke();x.fillText(v===16.7?'60 fps':'30 fps',4,y(v)-3)});
  const bw=w/240;a.forEach((v,i)=>{x.fillStyle=v>33.4?'#ff8a80':v>17.5?'#f2b45c':'#6be3a4';const yy=y(v);x.fillRect(w-(n-i)*bw,yy,Math.max(1,bw-.5),h-4-yy)});
  const p50=ATLAS.q(a,.5),p95=ATLAS.q(a,.95),jank=a.filter(v=>v>33.4).length;$('aPaceN').textContent=`Last ${n} frames: p50 ${p50.toFixed(1)} ms (${(1000/p50).toFixed(0)} fps), p95 ${p95.toFixed(1)} ms, ${jank} over 33 ms. A spike right after a portal or a shader edit is a pipeline compiling.`};
-const _render=ATLAS.render;ATLAS.render=()=>{_render();const W=ATLAS.warm;$('aWarm').innerHTML=W?`<b>${W.mods}</b> modules and <b>${W.pipes}</b> pipelines compiled in <b>${(W.ms/1000).toFixed(2)} s</b> before the first frame (renderer.compileAsync). Without it, each one would have stalled a frame the first time it appeared.`:'Warm-up runs while the loading screen is up.'};
+const _render=ATLAS.render;ATLAS.render=()=>{_render();const W=ATLAS.warm;$('aWarm').innerHTML=W?`<b>${W.mods}</b> modules and <b>${W.pipes}</b> pipelines compiled in <b>${(W.ms/1000).toFixed(2)} s</b> behind the loading screen, by drawing the first frames there. That builds each pipeline inside the exact pass it is used in; a separate compile step (renderer.compileAsync) would build them without the post pass's second colour target and leave the scene black on WebGPU.`:'Warm-up runs while the loading screen is up.'};
 /* ---------- X-ray: anatomy, highlighting, line numbers, fallback to captured modules ---------- */
 const KWG=/\b(fn|let|var|const|return|if|else|for|loop|break|continue|struct|switch|case|default|while|enable|override|discard|uniform|in|out|void|precision|highp|mediump|lowp|layout|flat|smooth)\b/g;
 const TYG=/\b(f32|i32|u32|bool|vec[234][fiu]?|vec[234]<\w+>|mat\dx\d[f]?|mat[234]|float|int|uint|ivec[234]|uvec[234]|sampler\w*|texture\w*|array|ptr|atomic)\b/g;
@@ -1752,8 +1752,6 @@ async function initStage(){
   for(const [id,o] of objs){tmp.copy(o.m.position);tmp.y+=.62*Math.max(1,o.m.scale.y);tmp.project(cam);if(tmp.z>1)continue;const x=(tmp.x*.5+.5)*w,y=(.5-tmp.y*.5)*h,hot=id===V.focus,dx=hot?34:22,dy=hot?-34:-22;
    oc.strokeStyle=hot?'rgba(111,214,255,.9)':'rgba(200,215,240,.35)';oc.beginPath();oc.arc(x,y,2.5,0,7);oc.moveTo(x,y);oc.lineTo(x+dx,y+dy);oc.lineTo(x+dx+(hot?70:46),y+dy);oc.stroke();
    oc.fillStyle=hot?'#fff':'rgba(220,228,242,.8)';oc.fillText(id.toUpperCase()+(hot?'  '+o.kind:'')+(o.mo?'  ⟳':''),x+dx+3,y+dy-5);if(hot){oc.fillStyle='rgba(160,175,200,.9)';const P=o.m.position;oc.fillText(`${P.x.toFixed(2)} ${P.y.toFixed(2)} ${P.z.toFixed(2)}`,x+dx+3,y+dy+12);if(o.mo){oc.fillStyle='rgba(111,214,255,.95)';oc.fillText(`TimeSensor → ${o.mo} → set_${o.mf}`,x+dx+3,y+dy+26)}}}}
- /* v10: warm every pipeline before the first frame, behind the loading screen */
- {const w0=performance.now(),m0=ATLAS.n,p0=ATLAS.pipes,ld=$('loading');try{await Promise.race([ATLAS.ready,new Promise(r=>setTimeout(r,1500))]);if(ld)ld.textContent=`COMPILING SHADERS · ${isGPU?'WGSL':'GLSL'} → ${(ATLAS.comp||'BROWSER COMPILER').toUpperCase()}…`;await Promise.race([renderer.compileAsync(scene,cam),new Promise(r=>setTimeout(r,9000))])}catch(e){console.warn('warm-up',e)}ATLAS.warm={ms:performance.now()-w0,mods:ATLAS.n-m0,pipes:ATLAS.pipes-p0}}
  /* loop */
  let lastT=performance.now(),fr=0,fT=lastT;
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
@@ -1769,6 +1767,11 @@ async function initStage(){
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.upd(k);if(k>=1){f.end();fx.splice(i,1)}}
   r1.rotation.z+=dt*.05;{const T=docA.querySelector('Scene>TimeSensor[DEF="tempo"]');if(T){const ph=(now/1000/(+T.getAttribute('cycleInterval')||2))*4%1,k=Math.exp(-ph*7);r1.material.color.setRGB(.25+2.4*k,1.4+1.2*k,2.2+.8*k);r1.scale.setScalar(1+k*.012)}}cam.updateMatrixWorld();audioFrame(cam.matrixWorldInverse.elements,V.posOf);audioRoutes(ovr);V.viz(now/1000,dt);drawSpec();fxT.value=now/1000;fxG.value*=Math.exp(-dt*5);const dirOn=AR.dir(now,dt);V.tourStep(now,dt);fxA.value=innerWidth/innerHeight;motes(now/1000,dt);if(V.tour&&V.tour.tr)cam.lookAt(ctr.target);else if(!dirOn)ctr.update();AR.frame(now,dt);post.render();labels();
   fr++;if(now-fT>500){$('tF').textContent=Math.round(fr*1000/(now-fT));$('tFs').textContent=V.backend+' fps';fr=0;fT=now}});
+ /* v10: warm-up = the first frames, drawn behind the loading screen, so every pipeline is built inside the exact pass (MRT, render target) it is used in.
+    renderer.compileAsync(scene,cam) would build node shaders without the post pass's MRT, and three caches them by a key that ignores MRT: on WebGPU those pipelines are then invalid inside the pass and the scene draws black. */
+ {const w0=performance.now(),m0=ATLAS.n,p0=ATLAS.pipes,ld=$('loading');if(ld)ld.textContent=`COMPILING SHADERS · ${isGPU?'WGSL':'GLSL'} → ${(ATLAS.comp||'BROWSER COMPILER').toUpperCase()}…`;
+  await new Promise(res=>{let k=0;const end=performance.now()+6000,tick=()=>{k++;if((k>=4&&ATLAS.pend===0)||performance.now()>end)res();else requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+  ATLAS.warm={ms:performance.now()-w0,mods:ATLAS.n-m0,pipes:ATLAS.pipes-p0}}
  $('loading').remove();setTimeout(()=>toast(`New in v10: press S, open Shader lab, and put your own ${isGPU?'WGSL':'GLSL'} on the jumbotron`),6000);
 }
 
