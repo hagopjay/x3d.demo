@@ -63,7 +63,7 @@ footer{margin-top:30px;color:var(--dim);font-size:12px}
   <div>
     <div class="mono" style="color:var(--mut);font-size:12px;margin-bottom:8px"><a href="../../../" style="color:var(--mut);text-decoration:none">x3d.demo</a> / demos / xgpu-arcade / v2 <span style="color:var(--dim)">· <a href="../v1/" style="color:var(--dim)">v1</a></span></div>
     <h1>x3d.wgpu <span>arcade</span></h1>
-    <p class="lede">Every current x3d.wgpu proof of concept in one place. New in v2: <b>x3d.wgpu Live v2</b> with all 50 repository scenes and <b>truth mode</b> (the GPU path tracer); the <b>Light Organ</b>, as a WebGPU instrument and as one X3D file played by x3d.wgpu itself; a <b>live A/B bench</b> that measures what each renderer feature costs on your GPU; and the native <b>abtest report</b>. Four pages run the x3d.wgpu Rust renderer compiled to WebAssembly; the games and the Web of Worlds studios draw X3D 4.0 scenes with three.js's WebGPU renderer.</p>
+    <p class="lede">Every current x3d.wgpu proof of concept in one place. New in v2: <b>x3d.wgpu Live v2</b> with all 50 repository scenes and <b>truth mode</b> (the GPU path tracer); the <b>Light Organ</b>, as a WebGPU instrument and as one X3D file played by x3d.wgpu itself; a <b>live A/B bench</b> that measures what each renderer feature costs on your GPU; and the native <b>abtest report</b>. Five pages run the x3d.wgpu Rust renderer compiled to WebAssembly; the games and the Web of Worlds studios draw X3D 4.0 scenes with three.js's WebGPU renderer.</p>
   </div>
   <div class="facts">
     <div class="fact"><b>50</b><small>repo scenes in Live, with truth mode</small></div>
@@ -84,6 +84,17 @@ footer{margin-top:30px;color:var(--dim);font-size:12px}
 </div>
 
 <div class="grid" id="grid">
+
+<article class="c hero" data-k="new wasm show">
+  <a class="th" href="dis-scope/"><img src="img/dis-scope.jpg" alt="DIS tactical scope: explosions on a radar picture between a track table and a live PDU log"><div class="badge"><span class="b-new">NEW</span><span class="b-wasm">x3d.wgpu wasm</span></div></a>
+  <div class="bd">
+    <h2>DIS Tactical Scope <small>live IEEE 1278.1 traffic</small></h2>
+    <p>Thirty-one tracks and a raid on the centre, sent as real DIS octets made in the page and drawn by the x3d.wgpu renderer from one X3D scene with a DISEntityManager. Fire one big volley or meet the raid in shells, and watch the track table, dead-reckoning error, packet log, header bytes and threat timeline run alongside.</p>
+    <div class="tags"><span>DISEntityManager</span><span>9 dead-reckoning algorithms</span><span>Entity State · Fire · Detonation</span><span>?backend=gl</span></div>
+    <div class="ctl">V one big volley · Space pause · L labels</div>
+    <div class="go"><a class="btn" href="dis-scope/">Open</a><span class="mono">x3d.wgpu a0b2fc7</span></div>
+  </div>
+</article>
 
 <article class="c hero" data-k="game">
   <a class="th" href="../v1/phosphor-treads/" aria-label="Play Phosphor Treads">
@@ -275,7 +286,7 @@ footer{margin-top:30px;color:var(--dim);font-size:12px}
 <h3>What draws what</h3>
 <table>
   <tr><th>Page</th><th>Renderer</th><th>Scene data</th><th>Needs</th></tr>
-  <tr><td>Light Organ in x3d.wgpu, A/B bench (v2 build); Lantern Drift, x3d.wgpu Live (v1 build)</td><td class="mono">x3d.wgpu (Rust → wasm), wgpu WebGPU or WebGL2</td><td>X3D 4.0 XML parsed by x3d-scene</td><td>WebGPU for TAA, GTAO, HDR bloom, GPU culling; WebGL2 runs the rest</td></tr>
+  <tr><td>Light Organ in x3d.wgpu, A/B bench (v2 build); DIS Tactical Scope (its own build); Lantern Drift, x3d.wgpu Live (v1 build)</td><td class="mono">x3d.wgpu (Rust → wasm), wgpu WebGPU or WebGL2</td><td>X3D 4.0 XML parsed by x3d-scene</td><td>WebGPU for TAA, GTAO, HDR bloom, GPU culling; WebGL2 runs the rest</td></tr>
   <tr><td>Phosphor Treads, Rain Delay, Agent Studio v5, v6, Arena (v7), Stadium (v8)</td><td class="mono">three.js r171 WebGPURenderer (jsDelivr)</td><td>X3D 4.0 documents in the page</td><td>WebGPU, else three.js's WebGL2 backend (labelled)</td></tr>
   <tr><td>Light Organ, Field Study</td><td class="mono">hand-written WebGPU + WGSL</td><td>exports X3D</td><td>WebGPU, else a labelled Canvas 2D preview</td></tr>
 </table>
