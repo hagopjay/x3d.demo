@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v108 (2026-12-12)
+- New card for Demo 98, Shader Atlas and Shader Lab: agent stadium v9 (`docs/demos/xgpu-arcade/studio-v9/`) detects and measures this browser's shader compile route; v10 (`studio-v10/`) adds a live WGSL/GLSL shader lab on the jumbotron and sky, pipeline warm-up, frame pacing and a GPU bandwidth sweep; `gpu-masterclass/` is the shader-toolchain explainer they link to. I checked them headless on SwiftShader only; the card says real GPUs, Safari and phones are not measured. Image `assets/xgpu-shader-lab.jpg` is a frame of v10 on its WebGL2 lane with the Plasma preset on the sky dome, 960 x 540.
+
 ## v107 (2026-12-12)
 - New card for Demo 97, Resonance (`docs/demos/xgpu-arcade/resonance/`): the x3d.wgpu flagship, one X3D 4.1 file whose 73 sound nodes (14 types, 8 graphs) play a two-and-a-half-minute piece through Web Audio while its Analyser nodes drive the lights, ending on the GPU path tracer, then a play mode. Its `x3d/pkg` is x3d.wgpu branch `demos/resonance` (main 22ea8c7 + the arcade web fixes and truth binding + live Sound fields + `Viewer::set_field`). I checked it headless on SwiftShader only; the card says real GPUs, Safari and phones are not measured. Image `assets/xgpu-resonance.jpg` is a frame of the page's fourth section (Bloom) captured from its WebGPU canvas at 960 x 540.
 
