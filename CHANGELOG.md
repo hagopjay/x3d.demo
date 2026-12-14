@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v109 (2026-12-14)
+- New card for Demo 100, Geo-BIM (`docs/demos/geo-bim/v1/`): the Confluence studio's 111 IFC products as features of a 3D Tiles 1.1 tile (EXT_mesh_features + EXT_structural_metadata) on an offline CesiumJS 1.148.1 globe, with a studio pane that draws the same building in three.js r187, x3d.wgpu (wasm) or X_ITE and keeps one selection across all of them. It also carries the cesium-x3d conformance range, re-anchored to Blacksburg with its Y-up tile boxes and b3dm alignment fixed. I measured it headless on SwiftShader (probe in `tools/probe.mjs`, result in `data/receipts/`); the card says real GPUs, Safari, macOS and phones are not measured. Image `assets/geo-bim.jpg` is a 1600 x 900 screenshot of the page with the studio split open, scaled to 960 x 540.
+
 ## v108 (2026-12-12)
 - New card for Demo 98, Shader Atlas and Shader Lab: agent stadium v9 (`docs/demos/xgpu-arcade/studio-v9/`) detects and measures this browser's shader compile route; v10 (`studio-v10/`) adds a live WGSL/GLSL shader lab on the jumbotron and sky, pipeline warm-up, frame pacing and a GPU bandwidth sweep; `gpu-masterclass/` is the shader-toolchain explainer they link to. I checked them headless on SwiftShader only; the card says real GPUs, Safari and phones are not measured. Image `assets/xgpu-shader-lab.jpg` is a frame of v10 on its WebGL2 lane with the Plasma preset on the sky dome, 960 x 540.
 
