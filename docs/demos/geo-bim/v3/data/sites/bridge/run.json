@@ -1,0 +1,89 @@
+{
+ "versions": {
+  "ifcopenshell": "0.9.0.post1",
+  "python": "3.13.18"
+ },
+ "site": "bridge",
+ "steps": [
+  {
+   "title": "bridge: open and validate",
+   "call": "ifcopenshell.open(path); ifcopenshell.validate.validate(model, json_logger)",
+   "lines": [
+    "Infrastructure: IFC4X3, 77 products, 0 validation statements"
+   ],
+   "ms": 423,
+   "ok": true
+  },
+  {
+   "title": "bridge: IDS before enrichment",
+   "call": "ifctester.open/validate: 5 specifications",
+   "lines": [
+    "Infrastructure: Elements are named: 50/50 pass",
+    "Infrastructure: Elements have a material: 48/50 pass",
+    "Infrastructure: Elements are classified: 0/50 pass",
+    "Infrastructure: Elements have quantities: 15/50 pass",
+    "Infrastructure: Embodied carbon is declared: 0/50 pass"
+   ],
+   "ms": 11,
+   "ok": true
+  },
+  {
+   "title": "bridge: triangulate",
+   "call": "ifcopenshell.geom.iterator(settings, model, threads); use-world-coords",
+   "lines": [
+    "Infrastructure: 48 shapes, 13240 triangles",
+    "48 unique elements after de-duplicating by GlobalId (0 duplicates dropped)"
+   ],
+   "ms": 1479,
+   "ok": true
+  },
+  {
+   "title": "bridge/Infrastructure: enrich",
+   "call": "ifcopenshell.api.run(material|pset|classification|sequence|cost|georeference|root|spatial)",
+   "lines": [
+    "sensors: 4 IfcSensor entities placed on MOVEMENTSENSOR, SOUNDSENSOR, TEMPERATURESENSOR, WINDSENSOR",
+    "project units: length x0.001 m, area x1.0 m2, volume x1.0 m3",
+    "classification.add_reference: 8 references on 54 elements",
+    "sequence: work plan + schedule + 6 tasks (phases start 2026-08-14 finish 2027-02-03)",
+    "material: 2 materials created; 48 of 54 elements already had one",
+    "cost: 14 BoQ items; quantities for 54 elements; total mass 1,295,346 kg, carbon 218,603 kgCO2e, cost $499,099 (illustrative rates)",
+    "added: 2 IfcClassification, 8 IfcClassificationReference, 6 IfcTask, 2 IfcMaterial, 54 IfcElementQuantity, 54 Pset, 14 IfcCostItem"
+   ],
+   "ms": 201,
+   "ok": true
+  },
+  {
+   "title": "bridge: IDS after enrichment",
+   "call": "ifctester validate on the enriched files",
+   "lines": [
+    "Infrastructure: Elements are named: 54/54 pass",
+    "Infrastructure: Elements have a material: 54/54 pass",
+    "Infrastructure: Elements are classified: 54/54 pass",
+    "Infrastructure: Elements have quantities: 54/54 pass",
+    "Infrastructure: Embodied carbon is declared: 54/54 pass"
+   ],
+   "ms": 76,
+   "ok": true
+  },
+  {
+   "title": "bridge: clash detection",
+   "call": "ifcclash.Clasher.clash(): intersection, tolerance 2 mm",
+   "lines": [
+    "Structure x deck: 0 intersections"
+   ],
+   "ms": 147,
+   "ok": true
+  },
+  {
+   "title": "bridge: write glTF, 3D Tiles, X3D, graph",
+   "call": "geom -> EXT_mesh_features + EXT_structural_metadata; tileset.json root = ENU * Rz(theta)",
+   "lines": [
+    "bridge.glb: 1,139,672 bytes, 48 features, 13,240 triangles",
+    "tileset.json root = ENU(37.22831, -80.42447, 592.4) * Rz(0.00 deg)",
+    "graph.json: 317 relationships, 4 sensors, 0 clashes"
+   ],
+   "ms": 605,
+   "ok": true
+  }
+ ]
+}

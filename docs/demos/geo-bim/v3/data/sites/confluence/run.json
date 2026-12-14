@@ -1,0 +1,90 @@
+{
+ "versions": {
+  "ifcopenshell": "0.9.0.post1",
+  "python": "3.13.18"
+ },
+ "site": "confluence",
+ "steps": [
+  {
+   "title": "confluence: open and validate",
+   "call": "ifcopenshell.open(path); ifcopenshell.validate.validate(model, json_logger)",
+   "lines": [
+    "Architecture: IFC4, 114 products, 0 validation statements"
+   ],
+   "ms": 264,
+   "ok": true
+  },
+  {
+   "title": "confluence: IDS before enrichment",
+   "call": "ifctester.open/validate: 5 specifications",
+   "lines": [
+    "Architecture: Elements are named: 111/111 pass",
+    "Architecture: Elements have a material: 0/111 pass",
+    "Architecture: Elements are classified: 0/111 pass",
+    "Architecture: Elements have quantities: 0/111 pass",
+    "Architecture: Embodied carbon is declared: 0/111 pass"
+   ],
+   "ms": 166,
+   "ok": true
+  },
+  {
+   "title": "confluence: triangulate",
+   "call": "ifcopenshell.geom.iterator(settings, model, threads); use-world-coords",
+   "lines": [
+    "Architecture: 111 shapes, 11292 triangles",
+    "111 unique elements after de-duplicating by GlobalId (0 duplicates dropped)"
+   ],
+   "ms": 1324,
+   "ok": true
+  },
+  {
+   "title": "confluence/Architecture: enrich",
+   "call": "ifcopenshell.api.run(material|pset|classification|sequence|cost|georeference|root|spatial)",
+   "lines": [
+    "sensors: 5 IfcSensor entities placed on CO2SENSOR, HUMIDITYSENSOR, LIGHTSENSOR, MOVEMENTSENSOR, TEMPERATURESENSOR",
+    "project units: length x0.001 m, area x1.0 m2, volume x1.0 m3",
+    "georeference.add_georeferencing EPSG:32617 E 551149.973 N 4120365.728 H 625.0 (orthometric), scale 0.001",
+    "classification.add_reference: 7 references on 116 elements",
+    "sequence: work plan + schedule + 6 tasks (phases start 2026-08-28 finish 2027-02-17)",
+    "material: 9 materials created; 0 of 116 elements already had one",
+    "cost: 18 BoQ items; quantities for 116 elements; total mass 707,452 kg, carbon 302,534 kgCO2e, cost $732,942 (illustrative rates)",
+    "added: 1 IfcMapConversion, 2 IfcClassification, 7 IfcClassificationReference, 6 IfcTask, 9 IfcMaterial, 116 IfcElementQuantity, 116 Pset, 18 IfcCostItem"
+   ],
+   "ms": 342,
+   "ok": true
+  },
+  {
+   "title": "confluence: IDS after enrichment",
+   "call": "ifctester validate on the enriched files",
+   "lines": [
+    "Architecture: Elements are named: 116/116 pass",
+    "Architecture: Elements have a material: 116/116 pass",
+    "Architecture: Elements are classified: 116/116 pass",
+    "Architecture: Elements have quantities: 116/116 pass",
+    "Architecture: Embodied carbon is declared: 116/116 pass"
+   ],
+   "ms": 100,
+   "ok": true
+  },
+  {
+   "title": "confluence: clash detection",
+   "call": "ifcclash.Clasher.clash(): intersection, tolerance 2 mm",
+   "lines": [
+    "Structure x furnishing: 8 intersections"
+   ],
+   "ms": 832,
+   "ok": true
+  },
+  {
+   "title": "confluence: write glTF, 3D Tiles, X3D, graph",
+   "call": "geom -> EXT_mesh_features + EXT_structural_metadata; tileset.json root = ENU * Rz(theta)",
+   "lines": [
+    "confluence.glb: 996,168 bytes, 111 features, 11,292 triangles",
+    "tileset.json root = ENU(37.22840, -80.42340, 592.4) * Rz(0.00 deg)",
+    "graph.json: 624 relationships, 5 sensors, 8 clashes"
+   ],
+   "ms": 484,
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,467 @@
+{
+ "url": "http://localhost:8765/demos/geo-bim/v3/",
+ "checks": {
+  "three-sites": {
+   "ok": true,
+   "detail": [
+    {
+     "id": "confluence",
+     "n": 111,
+     "tris": 11292
+    },
+    {
+     "id": "house",
+     "n": 28,
+     "tris": 1978
+    },
+    {
+     "id": "bridge",
+     "n": 48,
+     "tris": 13240
+    }
+   ]
+  },
+  "enu-witness": {
+   "ok": true,
+   "detail": {
+    "confluence": 2.3977489393978146e-7,
+    "house": 2.397748550819756e-7,
+    "bridge": 2.397749719884601e-7,
+    "range11": 2.8834879528538693e-7,
+    "range10": 2.8834879528538693e-7,
+    "ifc": 2.3977489393978146e-7
+   }
+  },
+  "confluence:features": {
+   "ok": true,
+   "detail": {
+    "features": 111,
+    "table": 111,
+    "tris": 11292,
+    "threeFeatures": 111,
+    "worst": 3.8146972691777137e-7,
+    "clamp": {
+     "layer": "drillfield",
+     "offset": 0.77
+    }
+   }
+  },
+  "confluence:three-loaded": {
+   "ok": true,
+   "detail": {
+    "tris": 11292,
+    "want": 11292
+   }
+  },
+  "confluence:glb-frame-equals-x3d-frame": {
+   "ok": true,
+   "detail": {
+    "worst": 3.8146972691777137e-7
+   }
+  },
+  "confluence:clamped-on-drillfield": {
+   "ok": true,
+   "detail": {
+    "layer": "drillfield",
+    "offset": 0.77
+   }
+  },
+  "confluence:cesium-picks-ifc": {
+   "ok": true,
+   "detail": {
+    "attempted": 26,
+    "hit": 26
+   }
+  },
+  "confluence:three-and-cesium-agree": {
+   "ok": true,
+   "detail": {
+    "bothHit": 26,
+    "agree": 26
+   }
+  },
+  "confluence:control-off-building": {
+   "ok": true,
+   "detail": {
+    "cesium": null,
+    "three": null
+   }
+  },
+  "house:features": {
+   "ok": true,
+   "detail": {
+    "features": 28,
+    "table": 28,
+    "tris": 1978,
+    "threeFeatures": 28,
+    "worst": 0.0000342559814470178,
+    "clamp": {
+     "layer": "drillfield",
+     "offset": -3.24
+    }
+   }
+  },
+  "house:three-loaded": {
+   "ok": true,
+   "detail": {
+    "tris": 1978,
+    "want": 1978
+   }
+  },
+  "house:glb-frame-equals-x3d-frame": {
+   "ok": true,
+   "detail": {
+    "worst": 0.0000342559814470178
+   }
+  },
+  "house:clamped-on-drillfield": {
+   "ok": true,
+   "detail": {
+    "layer": "drillfield",
+    "offset": -3.24
+   }
+  },
+  "house:cesium-picks-ifc": {
+   "ok": true,
+   "detail": {
+    "attempted": 26,
+    "hit": 22
+   }
+  },
+  "house:three-and-cesium-agree": {
+   "ok": true,
+   "detail": {
+    "bothHit": 22,
+    "agree": 21
+   }
+  },
+  "house:control-off-building": {
+   "ok": true,
+   "detail": {
+    "cesium": null,
+    "three": null
+   }
+  },
+  "bridge:features": {
+   "ok": true,
+   "detail": {
+    "features": 48,
+    "table": 48,
+    "tris": 13240,
+    "threeFeatures": 48,
+    "worst": 0.00004563598632500998,
+    "clamp": {
+     "layer": "drillfield",
+     "offset": 2.12
+    }
+   }
+  },
+  "bridge:three-loaded": {
+   "ok": true,
+   "detail": {
+    "tris": 13240,
+    "want": 13240
+   }
+  },
+  "bridge:glb-frame-equals-x3d-frame": {
+   "ok": true,
+   "detail": {
+    "worst": 0.00004563598632500998
+   }
+  },
+  "bridge:clamped-on-drillfield": {
+   "ok": true,
+   "detail": {
+    "layer": "drillfield",
+    "offset": 2.12
+   }
+  },
+  "bridge:cesium-picks-ifc": {
+   "ok": true,
+   "detail": {
+    "attempted": 26,
+    "hit": 26
+   }
+  },
+  "bridge:three-and-cesium-agree": {
+   "ok": true,
+   "detail": {
+    "bothHit": 26,
+    "agree": 26
+   }
+  },
+  "bridge:control-off-building": {
+   "ok": true,
+   "detail": {
+    "cesium": null,
+    "three": null
+   }
+  },
+  "ifcopenshell-run-recorded": {
+   "ok": true,
+   "detail": [
+    {
+     "id": "confluence",
+     "steps": 7,
+     "bad": [],
+     "v": "0.9.0.post1"
+    },
+    {
+     "id": "house",
+     "steps": 9,
+     "bad": [],
+     "v": "0.9.0.post1"
+    },
+    {
+     "id": "bridge",
+     "steps": 7,
+     "bad": [],
+     "v": "0.9.0.post1"
+    }
+   ]
+  },
+  "ids-before-after": {
+   "ok": true,
+   "detail": [
+    [
+     "confluence",
+     20,
+     100
+    ],
+    [
+     "house",
+     48.3,
+     100
+    ],
+    [
+     "bridge",
+     45.2,
+     100
+    ]
+   ]
+  },
+  "quantities-match-author-qto": {
+   "ok": true,
+   "detail": [
+    [
+     "confluence",
+     {
+      "declaredQtoElements": 0,
+      "volumeRatioMedian": null,
+      "volumeRatioMin": null,
+      "volumeRatioMax": null
+     }
+    ],
+    [
+     "house",
+     {
+      "declaredQtoElements": 17,
+      "volumeRatioMedian": 1,
+      "volumeRatioMin": 1,
+      "volumeRatioMax": 1
+     }
+    ],
+    [
+     "bridge",
+     {
+      "declaredQtoElements": 15,
+      "volumeRatioMedian": 1,
+      "volumeRatioMin": 1,
+      "volumeRatioMax": 1
+     }
+    ]
+   ]
+  },
+  "relationships-and-materials": {
+   "ok": true,
+   "detail": [
+    [
+     "confluence",
+     8,
+     8
+    ],
+    [
+     "house",
+     10,
+     12
+    ],
+    [
+     "bridge",
+     9,
+     7
+    ]
+   ]
+  },
+  "clash-run": {
+   "ok": true,
+   "detail": [
+    [
+     "confluence",
+     8
+    ],
+    [
+     "house",
+     0
+    ],
+    [
+     "bridge",
+     0
+    ]
+   ]
+  },
+  "4d-date-hides-and-reveals": {
+   "ok": true,
+   "detail": {
+    "n": 111,
+    "early": 0,
+    "mid": 76,
+    "late": 111,
+    "evMin": 0,
+    "evMax": 100
+   }
+  },
+  "colour-modes": {
+   "ok": true,
+   "detail": {
+    "carbon": 7,
+    "cost": 6,
+    "phase": 4,
+    "progress": 3,
+    "topCarbonColour": "#d7191c",
+    "expected": "#d7191c",
+    "topName": "Court / limestone podium"
+   }
+  },
+  "business-view-kpis": {
+   "ok": true,
+   "detail": {
+    "chars": 997
+   }
+  },
+  "live-feed-simulated": {
+   "ok": true,
+   "detail": {
+    "n": 5,
+    "deterministic": true,
+    "day": [
+     20.1,
+     54,
+     953,
+     14,
+     918
+    ],
+    "night": [
+     20.9,
+     52,
+     437,
+     0,
+     30
+    ],
+    "types": [
+     "TEMPERATURESENSOR",
+     "HUMIDITYSENSOR",
+     "CO2SENSOR",
+     "MOVEMENTSENSOR",
+     "LIGHTSENSOR"
+    ],
+    "labelled": true,
+    "rows": "Gallery air temperature\n23.1 degC\nGallery humidity\n44 %RH\nGallery CO2\n651 ppm\nGa"
+   }
+  },
+  "run-replay": {
+   "ok": true,
+   "detail": {
+    "chars": 2656
+   }
+  },
+  "ground-toggle-google-default-open-switch": {
+   "ok": true,
+   "detail": {
+    "defaultGoogle": true,
+    "open": true,
+    "back": true,
+    "regionHoles": 4
+   }
+  },
+  "drillfield-registered": {
+   "ok": true,
+   "detail": {
+    "east_m": 59.2,
+    "north_m": 1.49,
+    "peak": 0.87,
+    "at_zero": 0.149,
+    "mpp": 3.804
+   }
+  },
+  "above-inset": {
+   "ok": true,
+   "detail": {
+    "cur": 15,
+    "shown": 13,
+    "lat": 37.22841995303058,
+    "lon": -80.42337621635461
+   }
+  },
+  "hud-dense": {
+   "ok": true,
+   "detail": {
+    "chars": 1881
+   }
+  },
+  "confluence:xgpu-lane-loads": {
+   "ok": true,
+   "detail": {
+    "pkg": "geo-bim build",
+    "ground": "drillfield (131 vertices pressed under the slab)",
+    "load": "72704 tris, 0 line segments, 0 ROUTEs",
+    "frames": 1,
+    "err": null
+   }
+  },
+  "xgpu-ground-glb": {
+   "ok": true,
+   "detail": {
+    "ground": "drillfield (131 vertices pressed under the slab)"
+   }
+  },
+  "confluence:xite-lane-and-lookup": {
+   "ok": true,
+   "detail": {
+    "want": "2O300dVo1U9xkYdvLPFDrp",
+    "looked": "2O300dVo1U9xkYdvLPFDrp"
+   }
+  },
+  "house:xgpu-lane-loads": {
+   "ok": true,
+   "detail": {
+    "pkg": "geo-bim build",
+    "ground": "none",
+    "load": "1990 tris, 0 line segments, 0 ROUTEs",
+    "frames": 1,
+    "err": null
+   }
+  },
+  "house:xite-lane-and-lookup": {
+   "ok": true,
+   "detail": {
+    "want": "12UVOn4wvAJPMUExKdZLb8",
+    "looked": "12UVOn4wvAJPMUExKdZLb8"
+   }
+  },
+  "range-both-formats": {
+   "ok": true,
+   "detail": {
+    "r11": 9,
+    "r10": 9
+   }
+  },
+  "no-page-errors": {
+   "ok": true,
+   "detail": {
+    "errors": [],
+    "pageErrors": []
+   }
+  }
+ },
+ "ok": true
+}

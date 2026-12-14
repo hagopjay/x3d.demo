@@ -1,0 +1,66 @@
+{
+ "source": "Google Solar API dataLayers via gobbler-worlds-within drillfield (imagery 2019-06-02); academic non-commercial PoC",
+ "grid": {
+  "nx": 401,
+  "nz": 301,
+  "spacing_m": 1.0,
+  "photo_px": [
+   1600,
+   1200
+  ],
+  "photo_m_per_px": 0.25
+ },
+ "orientation": {
+  "dsm_vs_photo_as_stored": 0.014,
+  "dsm_vs_photo_flipped": 0.302
+ },
+ "registration": {
+  "east_m": 59.2,
+  "north_m": 1.49,
+  "peak": 0.87,
+  "at_zero": 0.149,
+  "mpp": 3.804
+ },
+ "centre": {
+  "lat": 37.2284134,
+  "lon": -80.4227321,
+  "h_ellipsoid": 584.4,
+  "asl0": 617.0,
+  "geoid_N": -32.6
+ },
+ "heights_rel": {
+  "min": 1.6,
+  "max": 41.7
+ },
+ "products": {
+  "terrain": {
+   "file": "drillfield.glb",
+   "grid_m": 2,
+   "triangles": 61400,
+   "vertices": 31051,
+   "glb_bytes": 2720216,
+   "glb_sha256": "50c0d6787fa79841154227c88b70e3dcfafe2d0a3b1db5b7945cacdf9bc44a42",
+   "z_rel": [
+    1.6,
+    16.19
+   ]
+  },
+  "surface": {
+   "file": "drillfield-dsm.glb",
+   "grid_m": 1,
+   "triangles": 242800,
+   "vertices": 122101,
+   "glb_bytes": 7810624,
+   "glb_sha256": "0f58412f84171c0ec351d6259df425a8caa855aa469b04b925316707232f39ab",
+   "z_rel": [
+    1.6,
+    41.7
+   ]
+  }
+ },
+ "bare_earth": {
+  "method": "progressive morphological filter (windows 5/11/21/41/81 m), removed cells filled by Laplace relaxation, then 3x3 mean",
+  "above_ground_share": 0.339,
+  "note": "share of DSM cells more than 1 m above the bare earth (trees, roofs)"
+ }
+}

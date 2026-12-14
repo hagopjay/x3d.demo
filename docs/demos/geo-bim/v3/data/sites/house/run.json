@@ -1,0 +1,143 @@
+{
+ "versions": {
+  "ifcopenshell": "0.9.0.post1",
+  "python": "3.13.18"
+ },
+ "site": "house",
+ "steps": [
+  {
+   "title": "house: open and validate",
+   "call": "ifcopenshell.open(path); ifcopenshell.validate.validate(model, json_logger)",
+   "lines": [
+    "Architecture: IFC4, 20 products, 0 validation statements",
+    "Structural: IFC4, 21 products, 0 validation statements",
+    "Hvac: IFC4, 10 products, 0 validation statements"
+   ],
+   "ms": 97,
+   "ok": true
+  },
+  {
+   "title": "house: IDS before enrichment",
+   "call": "ifctester.open/validate: 5 specifications",
+   "lines": [
+    "Architecture: Elements are named: 13/13 pass",
+    "Architecture: Elements have a material: 12/13 pass",
+    "Architecture: Elements are classified: 0/13 pass",
+    "Architecture: Elements have quantities: 7/13 pass",
+    "Architecture: Embodied carbon is declared: 0/13 pass",
+    "Structural: Elements are named: 17/17 pass",
+    "Structural: Elements have a material: 16/17 pass",
+    "Structural: Elements are classified: 0/17 pass",
+    "Structural: Elements have quantities: 10/17 pass",
+    "Structural: Embodied carbon is declared: 0/17 pass",
+    "Hvac: Elements are named: 6/6 pass",
+    "Hvac: Elements have a material: 6/6 pass",
+    "Hvac: Elements are classified: 0/6 pass",
+    "Hvac: Elements have quantities: 0/6 pass",
+    "Hvac: Embodied carbon is declared: 0/6 pass"
+   ],
+   "ms": 8,
+   "ok": true
+  },
+  {
+   "title": "house: triangulate",
+   "call": "ifcopenshell.geom.iterator(settings, model, threads); use-world-coords",
+   "lines": [
+    "Architecture: 11 shapes, 1103 triangles",
+    "Structural: 16 shapes, 1486 triangles",
+    "Hvac: 5 shapes, 1061 triangles",
+    "28 unique elements after de-duplicating by GlobalId (4 duplicates dropped)"
+   ],
+   "ms": 475,
+   "ok": true
+  },
+  {
+   "title": "house/Architecture: enrich",
+   "call": "ifcopenshell.api.run(material|pset|classification|sequence|cost|georeference|root|spatial)",
+   "lines": [
+    "sensors: 4 IfcSensor entities placed on HUMIDITYSENSOR, MOISTURESENSOR, MOVEMENTSENSOR, TEMPERATURESENSOR",
+    "project units: length x0.001 m, area x1.0 m2, volume x1.0 m3",
+    "classification.add_reference: 6 references on 17 elements",
+    "sequence: work plan + schedule + 6 tasks (phases start 2026-09-27 finish 2027-03-19)",
+    "material: 2 materials created; 12 of 17 elements already had one",
+    "cost: 11 BoQ items; quantities for 17 elements; total mass 99,433 kg, carbon 32,840 kgCO2e, cost $68,373 (illustrative rates)",
+    "added: 2 IfcClassification, 6 IfcClassificationReference, 6 IfcTask, 2 IfcMaterial, 17 IfcElementQuantity, 17 Pset, 11 IfcCostItem"
+   ],
+   "ms": 58,
+   "ok": true
+  },
+  {
+   "title": "house/Structural: enrich",
+   "call": "ifcopenshell.api.run(material|pset|classification|sequence|cost|georeference|root|spatial)",
+   "lines": [
+    "project units: length x0.001 m, area x1.0 m2, volume x1.0 m3",
+    "classification.add_reference: 7 references on 17 elements",
+    "sequence: work plan + schedule + 6 tasks (phases start 2026-09-27 finish 2027-03-19)",
+    "material: 1 materials created; 16 of 17 elements already had one",
+    "cost: 8 BoQ items; quantities for 17 elements; total mass 66,934 kg, carbon 21,052 kgCO2e, cost $44,724 (illustrative rates)",
+    "added: 2 IfcClassification, 7 IfcClassificationReference, 6 IfcTask, 1 IfcMaterial, 17 IfcElementQuantity, 17 Pset, 8 IfcCostItem"
+   ],
+   "ms": 25,
+   "ok": true
+  },
+  {
+   "title": "house/Hvac: enrich",
+   "call": "ifcopenshell.api.run(material|pset|classification|sequence|cost|georeference|root|spatial)",
+   "lines": [
+    "project units: length x0.001 m, area x1.0 m2, volume x1.0 m3",
+    "classification.add_reference: 3 references on 6 elements",
+    "sequence: work plan + schedule + 6 tasks (phases start 2026-09-27 finish 2027-03-19)",
+    "material: 0 materials created; 6 of 6 elements already had one",
+    "cost: 6 BoQ items; quantities for 6 elements; total mass 7,136 kg, carbon 2,181 kgCO2e, cost $4,684 (illustrative rates)",
+    "added: 2 IfcClassification, 3 IfcClassificationReference, 6 IfcTask, 6 IfcElementQuantity, 6 Pset, 6 IfcCostItem"
+   ],
+   "ms": 12,
+   "ok": true
+  },
+  {
+   "title": "house: IDS after enrichment",
+   "call": "ifctester validate on the enriched files",
+   "lines": [
+    "Architecture: Elements are named: 17/17 pass",
+    "Architecture: Elements have a material: 17/17 pass",
+    "Architecture: Elements are classified: 17/17 pass",
+    "Architecture: Elements have quantities: 17/17 pass",
+    "Architecture: Embodied carbon is declared: 17/17 pass",
+    "Structural: Elements are named: 17/17 pass",
+    "Structural: Elements have a material: 17/17 pass",
+    "Structural: Elements are classified: 17/17 pass",
+    "Structural: Elements have quantities: 17/17 pass",
+    "Structural: Embodied carbon is declared: 17/17 pass",
+    "Hvac: Elements are named: 6/6 pass",
+    "Hvac: Elements have a material: 6/6 pass",
+    "Hvac: Elements are classified: 6/6 pass",
+    "Hvac: Elements have quantities: 6/6 pass",
+    "Hvac: Embodied carbon is declared: 6/6 pass"
+   ],
+   "ms": 31,
+   "ok": true
+  },
+  {
+   "title": "house: clash detection",
+   "call": "ifcclash.Clasher.clash(): intersection, tolerance 2 mm",
+   "lines": [
+    "Architecture x Structural: 0 intersections",
+    "Architecture x Hvac: 0 intersections",
+    "Structural x Hvac: 0 intersections"
+   ],
+   "ms": 1033,
+   "ok": true
+  },
+  {
+   "title": "house: write glTF, 3D Tiles, X3D, graph",
+   "call": "geom -> EXT_mesh_features + EXT_structural_metadata; tileset.json root = ENU * Rz(theta)",
+   "lines": [
+    "house.glb: 186,992 bytes, 28 features, 1,978 triangles",
+    "tileset.json root = ENU(37.22845, -80.42255, 592.4) * Rz(60.00 deg)",
+    "graph.json: 327 relationships, 4 sensors, 0 clashes"
+   ],
+   "ms": 147,
+   "ok": true
+  }
+ ]
+}
