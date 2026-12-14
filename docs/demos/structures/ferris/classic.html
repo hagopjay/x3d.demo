@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurelia Horizon 250 — X3D 4.0 Engineering Observatory</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/x_ite@16.7.0/dist/x_ite.css">
+<style>
+  :root {
+    --bg: #080b11;
+    --panel: rgba(15, 20, 29, 0.94);
+    --border: rgba(214, 169, 110, 0.24);
+    --gold: #e0b370;
+    --cyan: #22d3ee;
+    --text: #e7e5e4;
+    --muted: #9ca3af;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .layout { display: grid; grid-template-columns: 1fr 390px; height: 100vh; }
+  .stage {
+    position: relative;
+    background: radial-gradient(circle at 50% 42%, #141c2b 0%, #07090e 78%);
+    overflow: hidden;
+  }
+  x3d-canvas { width: 100%; height: 100%; display: block; }
+  .fallback-wrap {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .badge {
+    position: absolute; top: 14px; left: 14px; z-index: 5;
+    background: rgba(15, 20, 29, 0.88); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; font-size: 12px; color: var(--gold);
+  }
+  .hud {
+    position: absolute; left: 14px; bottom: 14px; z-index: 5; max-width: 580px;
+    background: rgba(10, 13, 19, 0.84); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; font-size: 11px; color: var(--muted);
+  }
+  .sidebar {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  }
+  h1 { margin: 0; font-size: 16px; color: var(--gold); letter-spacing: 0.03em; }
+  .sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .card {
+    background: rgba(9, 12, 18, 0.75); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 12px;
+  }
+  .card h2 {
+    margin: 0 0 8px 0; font-size: 11.5px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--cyan);
+  }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .vp-list { display: flex; flex-direction: column; gap: 5px; }
+  button {
+    background: #18202e; color: var(--text); border: 1px solid rgba(224,179,112,0.28);
+    border-radius: 6px; padding: 7px 9px; font-size: 11.5px; cursor: pointer; text-align: left;
+  }
+  button:hover { background: #232e42; border-color: var(--gold); }
+  button.active { background: rgba(224,179,112,0.22); border-color: var(--gold); color: #fff; }
+  .kv {
+    display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0;
+    border-bottom: 1px dashed rgba(255,255,255,0.06);
+  }
+  .kv span:last-child { font-family: ui-monospace, monospace; color: var(--gold); }
+  .pill {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+    background: rgba(52, 211, 153, 0.16); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.35);
+  }
+  input[type=range] { width: 100%; accent-color: var(--cyan); }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: 55vh 45vh; }
+    .sidebar { border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="stage">
+    <div class="badge" id="engineStatus">Initializing X_ITE 16.7.0 X3D 4.0 Runtime...</div>
+    <x3d-canvas id="x3dCanvas" src="ferris_engineering.x3d" splashScreen="false"></x3d-canvas>
+    <div class="fallback-wrap" id="offlineFallback" style="display:none;">
+      <canvas id="wheelTwin" width="640" height="640" style="max-width:100%;max-height:86vh;background:#070a0f;border:1px solid rgba(224,179,112,0.25);border-radius:12px;"></canvas>
+    </div>
+    <div class="hud">
+      <strong>Aurelia Horizon 250 · X3D 4.0:</strong> 36-fold DEF/USE rim space-frame, 144 tension spokes, 36 counter-rotating level-locked glass capsules via ROUTE kinematics. Serve over HTTP for live WebGL2 X_ITE. <em>Not for construction.</em>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <h1>AURELIA HORIZON 250 · X3D 4.0</h1>
+      <div class="sub">250 m tension-spoked observation wheel · 36 counter-rotating panoramic capsules · twin A-frame lattice pylons.</div>
+    </div>
+
+    <div class="card">
+      <h2>Scene Graph Controls (X3D SAI)</h2>
+      <div class="btn-grid">
+        <button id="btnDay" class="active" onclick="setLighting(0)">Golden Hour</button>
+        <button id="btnNight" onclick="setLighting(1)">Night Uplights</button>
+        <button id="btnTelOn" class="active" onclick="setTelemetry(0)">Spoke Tension: ON</button>
+        <button id="btnTelOff" onclick="setTelemetry(-1)">Spoke Tension: OFF</button>
+        <button id="btnSpinOn" class="active" onclick="setRotor(true)">Rotor: SPINNING</button>
+        <button id="btnSpinOff" onclick="setRotor(false)">Rotor: PAUSED</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Named Engineering Viewpoints</h2>
+      <div class="vp-list">
+        <button onclick="bindVP('VP_Hero')">1. Hero Three-Quarter Waterfront</button>
+        <button onclick="bindVP('VP_Elevation')">2. Elevation &amp; Swept Circle (262m)</button>
+        <button onclick="bindVP('VP_Hub')">3. Hub Spindle &amp; 144-Spoke Collars</button>
+        <button onclick="bindVP('VP_Station')">4. Boarding Station &amp; Lower Rim</button>
+        <button onclick="bindVP('VP_Pylon')">5. A-Frame Pier &amp; Pin Bearing</button>
+        <button onclick="bindVP('VP_Capsule')">6. Rim Space-Frame &amp; Capsule</button>
+        <button onclick="bindVP('VP_Axial')">7. Axial Side View (Cable Cone)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Capsule Kinematics &amp; Spoke Tension Probe</h2>
+      <input type="range" id="angleSlider" min="0" max="360" step="1" value="90">
+      <div class="kv"><span>Rotor Angle θ</span><span id="outTheta">90°</span></div>
+      <div class="kv"><span>Capsule Counter-Spin</span><span id="outCounter">-90° (0° Pitch)</span></div>
+      <div class="kv"><span>Capsule Elevation Y</span><span id="outElev">267.2 m</span></div>
+      <div class="kv"><span>Spoke Regime</span><span id="outRegime">Peak Hang Tension</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Loom Validation Receipt <span class="pill">PASS · 0 ERR · 0 WARN</span></h2>
+      <div class="kv"><span>Stage R2 (XSD 4.0)</span><span>0 errors (14.7 ms)</span></div>
+      <div class="kv"><span>Stage R3 (Semantic+Kin)</span><span>0 errors, 0 warnings</span></div>
+      <div class="kv"><span>Unique DEF / USE</span><span>191 DEF · 106 USE</span></div>
+      <div class="kv"><span>Kinematic ROUTEs</span><span>39 active ROUTEs</span></div>
+      <div class="kv"><span>Swept Structural Crest</span><span>267.38 m (Grade C)</span></div>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/x_ite@16.7.0/dist/x_ite.min.js"
+  onerror="activateOfflineFallback()"></script>
+<script>
+let animAngle = 0;
+let spinning = true;
+
+function updateProbe(deg) {
+  const rad = deg * Math.PI / 180;
+  const elev = 137.0 + 130.2 * Math.sin(rad);
+  document.getElementById("outTheta").textContent = `${deg.toFixed(0)}°`;
+  document.getElementById("outCounter").textContent = `${(-deg).toFixed(0)}° (0.0° Pitch)`;
+  document.getElementById("outElev").textContent = `${elev.toFixed(1)} m`;
+  const regime = Math.sin(rad) > 0.2 ? "Active Tension Hang" : (Math.sin(rad) < -0.2 ? "Low-Tension / Rim Arch" : "Shear Transition");
+  document.getElementById("outRegime").textContent = regime;
+}
+
+document.getElementById("angleSlider").addEventListener("input", e => {
+  updateProbe(parseFloat(e.target.value));
+});
+updateProbe(90);
+
+function drawOfflineWheel() {
+  const c = document.getElementById("wheelTwin");
+  if (!c || document.getElementById("offlineFallback").style.display === "none") return;
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H - 295, sc = 2.0;
+
+  // Ground
+  ctx.fillStyle = "#121924";
+  ctx.fillRect(0, H - 52, W, 52);
+
+  // A-frame pylon silhouette
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 72 * sc, H - 52); ctx.lineTo(cx, cy);
+  ctx.lineTo(cx + 72 * sc, H - 52);
+  ctx.stroke();
+
+  // Spokes (color-coded by tension: upper cyan, lower slate)
+  for (let k = 0; k < 36; k++) {
+    const a = animAngle + k * 2 * Math.PI / 36;
+    const x1 = cx + 125 * sc * Math.cos(a);
+    const y1 = cy - 125 * sc * Math.sin(a);
+    const tension = Math.sin(a) > 0;
+    ctx.strokeStyle = tension ? "rgba(34,211,238,0.55)" : "rgba(100,116,139,0.3)";
+    ctx.lineWidth = tension ? 1.3 : 0.8;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+
+  // Rim double circle
+  ctx.strokeStyle = "#e0b370"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cx, cy, 125 * sc, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(cx, cy, 117.5 * sc, 0, Math.PI * 2); ctx.stroke();
+
+  // 36 Level-locked capsules (always upright!)
+  for (let k = 0; k < 36; k++) {
+    const a = animAngle + k * 2 * Math.PI / 36;
+    const px = cx + 130.2 * sc * Math.cos(a);
+    const py = cy - 130.2 * sc * Math.sin(a);
+    ctx.fillStyle = "rgba(34, 211, 238, 0.35)";
+    ctx.strokeStyle = "#e0b370";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(px - 6, py - 4, 12, 8, 4);
+    ctx.fill(); ctx.stroke();
+  }
+
+  ctx.fillStyle = "#e0b370";
+  ctx.font = "12px monospace";
+  ctx.fillText("Cyan Spokes = Active Tension Hang | Capsules = 0.0° Level-Locked", 20, 26);
+
+  if (spinning) animAngle += 0.004;
+  requestAnimationFrame(drawOfflineWheel);
+}
+
+function activateOfflineFallback() {
+  document.getElementById("x3dCanvas").style.display = "none";
+  document.getElementById("offlineFallback").style.display = "flex";
+  document.getElementById("engineStatus").textContent =
+    "Offline/Sandboxed Preview: Live Kinematic Spoke-Tension Twin (serve via HTTP for WebGL2 X_ITE)";
+  drawOfflineWheel();
+}
+
+function getBrowser() {
+  const el = document.getElementById("x3dCanvas");
+  return el && el.browser ? el.browser : null;
+}
+
+window.addEventListener("load", () => {
+  if (!window.X3D) { activateOfflineFallback(); return; }
+  document.getElementById("x3dCanvas").addEventListener("load", () => {
+    document.getElementById("engineStatus").textContent =
+      "X_ITE 16.7.0 Live · 36 Counter-Rotating Capsules · PhysicalMaterial PBR";
+  });
+});
+
+function setNamedField(defName, fieldName, value) {
+  try {
+    const b = getBrowser();
+    if (!b || !b.currentScene) return;
+    const node = b.currentScene.getNamedNode(defName);
+    if (node) node[fieldName] = value;
+  } catch (e) { console.warn(e); }
+}
+
+function setLighting(choice) {
+  setNamedField("Lighting_Mode_Switch", "whichChoice", choice);
+  document.getElementById("btnDay").classList.toggle("active", choice === 0);
+  document.getElementById("btnNight").classList.toggle("active", choice === 1);
+}
+
+function setTelemetry(choice) {
+  setNamedField("Engineering_Telemetry_Switch", "whichChoice", choice);
+  document.getElementById("btnTelOn").classList.toggle("active", choice === 0);
+  document.getElementById("btnTelOff").classList.toggle("active", choice === -1);
+}
+
+function setRotor(on) {
+  spinning = on;
+  setNamedField("Wheel_Cycle_Clock", "enabled", on);
+  document.getElementById("btnSpinOn").classList.toggle("active", on);
+  document.getElementById("btnSpinOff").classList.toggle("active", !on);
+}
+
+function bindVP(defName) { setNamedField(defName, "set_bind", true); }
+</script>
+</body>
+</html>

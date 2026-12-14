@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viaduc de l'Aube 340 — X3D 4.0 Engineering Observatory</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/x_ite@16.7.0/dist/x_ite.css">
+<style>
+  :root { --bg:#080b11; --panel:rgba(15,20,29,0.94); --border:rgba(214,169,110,0.24); --gold:#e0b370; --cyan:#22d3ee; --text:#e7e5e4; --muted:#9ca3af; --ok:#34d399; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:ui-sans-serif,system-ui,sans-serif; overflow:hidden; }
+  .layout { display:grid; grid-template-columns:1fr 380px; height:100vh; }
+  .stage { position:relative; background:radial-gradient(circle at 50% 42%,#141c2b 0%,#07090e 78%); overflow:hidden; }
+  x3d-canvas { width:100%; height:100%; display:block; }
+  .fallback-wrap { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:18px; }
+  .badge { position:absolute; top:14px; left:14px; z-index:5; background:rgba(15,20,29,0.88); border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:12px; color:var(--gold); }
+  .sidebar { background:var(--panel); border-left:1px solid var(--border); padding:18px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+  h1 { margin:0; font-size:16px; color:var(--gold); }
+  .sub { font-size:12px; color:var(--muted); line-height:1.45; }
+  .card { background:rgba(9,12,18,0.75); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; }
+  .card h2 { margin:0 0 8px 0; font-size:11.5px; text-transform:uppercase; letter-spacing:0.08em; color:var(--cyan); }
+  .btn-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .vp-list { display:flex; flex-direction:column; gap:5px; }
+  button { background:#18202e; color:var(--text); border:1px solid rgba(224,179,112,0.28); border-radius:6px; padding:7px 9px; font-size:11.5px; cursor:pointer; text-align:left; }
+  button:hover { background:#232e42; border-color:var(--gold); }
+  button.active { background:rgba(224,179,112,0.22); border-color:var(--gold); color:#fff; }
+  .kv { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.06); }
+  .kv span:last-child { font-family:ui-monospace,monospace; color:var(--gold); }
+  .pill { display:inline-block; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:600; background:rgba(52,211,153,0.16); color:var(--ok); border:1px solid rgba(52,211,153,0.35); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="stage">
+    <div class="badge" id="engineStatus">Initializing X_ITE 16.7.0 X3D 4.0 Runtime...</div>
+    <x3d-canvas id="x3dCanvas" src="bridge_engineering.x3d" splashScreen="false"></x3d-canvas>
+    <div class="fallback-wrap" id="offlineFallback" style="display:none;">
+      <canvas id="bridgeTwin" width="700" height="440" style="max-width:100%;background:#070a0f;border:1px solid rgba(224,179,112,0.25);border-radius:12px;"></canvas>
+    </div>
+  </div>
+  <aside class="sidebar">
+    <div>
+      <h1>VIADUC DE L'AUBE 340</h1>
+      <div class="sub">760 m twin-mast cable-stayed viaduct · 88 semi-fan stays · ElevationGrid river gorge · live convoy kinematics.</div>
+    </div>
+    <div class="card">
+      <h2>Scene Graph Controls (X3D SAI)</h2>
+      <div class="btn-grid">
+        <button id="btnDay" class="active" onclick="setNamed('Lighting_Mode_Switch','whichChoice',0);this.classList.add('active');btnNight.classList.remove('active')">Golden Hour</button>
+        <button id="btnNight" onclick="setNamed('Lighting_Mode_Switch','whichChoice',1);this.classList.add('active');btnDay.classList.remove('active')">Night Mast Glow</button>
+        <button id="btnTelOn" class="active" onclick="setNamed('Engineering_Telemetry_Switch','whichChoice',0);this.classList.add('active');btnTelOff.classList.remove('active')">Moment Curve: ON</button>
+        <button id="btnTelOff" onclick="setNamed('Engineering_Telemetry_Switch','whichChoice',-1);this.classList.add('active');btnTelOn.classList.remove('active')">Moment Curve: OFF</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Named Engineering Viewpoints</h2>
+      <div class="vp-list">
+        <button onclick="setNamed('VP_Hero','set_bind',true)">1. Hero Valley Sweep</button>
+        <button onclick="setNamed('VP_Elevation','set_bind',true)">2. Full 760m Profile &amp; Moment Curve</button>
+        <button onclick="setNamed('VP_Mast','set_bind',true)">3. Inverted-Y Mast &amp; Semi-Fan Stays</button>
+        <button onclick="setNamed('VP_Deck','set_bind',true)">4. Box-Girder &amp; Convoy Lane</button>
+        <button onclick="setNamed('VP_Gorge','set_bind',true)">5. Canyon Floor &amp; Split Piers</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Loom Validation Receipt <span class="pill">PASS · 0 ERR · 0 WARN</span></h2>
+      <div class="kv"><span>Main / Side Spans</span><span>420 m / 170 m</span></div>
+      <div class="kv"><span>Mast Pinnacle / Deck</span><span>300 m / 148 m</span></div>
+      <div class="kv"><span>DEF / USE / ROUTE</span><span>97 DEF · 53 USE · 6 ROUTE</span></div>
+      <div class="kv"><span>Stay-Anchor Invariant</span><span>88/88 Coincident (ENG-06)</span></div>
+      <div class="kv"><span>Trap Suite</span><span>6/6 Caught (Grade C)</span></div>
+    </div>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/x_ite@16.7.0/dist/x_ite.min.js" onerror="activateFallback()"></script>
+<script>
+let tConvoy = 0;
+function drawBridgeTwin() {
+  const c = document.getElementById("bridgeTwin");
+  if (!c || document.getElementById("offlineFallback").style.display === "none") return;
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const X = x => W/2 + x * 0.82;
+  const Y = y => H - 45 - y * 1.15;
+
+  // Gorge silhouette
+  ctx.fillStyle = "#141f18";
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = -400; x <= 400; x += 10) {
+    const t = Math.max(0, Math.min(1, (Math.abs(x) - 38) / 340));
+    const gy = 146 * t * t * (3 - 2 * t);
+    ctx.lineTo(X(x), Y(gy));
+  }
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+
+  // Stay cables & Towers at +-210
+  [-210, 210].forEach(tx => {
+    ctx.strokeStyle = "rgba(186,230,253,0.45)";
+    ctx.lineWidth = 1;
+    [-1, 1].forEach(s => {
+      for (let i = 0; i < 11; i++) {
+        const u = i / 10;
+        ctx.beginPath();
+        ctx.moveTo(X(tx), Y(228 + 62 * u));
+        ctx.lineTo(X(tx + s * (36 + 126 * u)), Y(148));
+        ctx.stroke();
+      }
+    });
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(X(tx), Y(0)); ctx.lineTo(X(tx), Y(296)); ctx.stroke();
+  });
+
+  // Deck + Moment Curve
+  ctx.strokeStyle = "#e0b370"; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(X(-380), Y(148)); ctx.lineTo(X(380), Y(148)); ctx.stroke();
+  ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const u = -1 + 2 * i / 40;
+    const x = 210 * u, y = 126 - 24 * Math.cos(Math.PI * u);
+    i === 0 ? ctx.moveTo(X(x), Y(y)) : ctx.lineTo(X(x), Y(y));
+  }
+  ctx.stroke();
+
+  // Moving Convoy
+  const cx = -365 + 730 * (0.5 - 0.5 * Math.cos(tConvoy));
+  ctx.fillStyle = "#f97316"; ctx.fillRect(X(cx) - 8, Y(152), 16, 4);
+  ctx.fillStyle = "#e0b370"; ctx.font = "12px monospace";
+  ctx.fillText("Offline Twin: 760m Viaduct | Cyan = Continuous-Span Bending Moment", 20, 26);
+  tConvoy += 0.02;
+  requestAnimationFrame(drawBridgeTwin);
+}
+function activateFallback() {
+  document.getElementById("x3dCanvas").style.display = "none";
+  document.getElementById("offlineFallback").style.display = "flex";
+  document.getElementById("engineStatus").textContent = "Offline Preview: Valley Viaduct & Bending Moment Twin (serve via HTTP for X_ITE WebGL2)";
+  drawBridgeTwin();
+}
+window.addEventListener("load", () => {
+  if (!window.X3D) { activateFallback(); return; }
+  document.getElementById("x3dCanvas").addEventListener("load", () => {
+    document.getElementById("engineStatus").textContent = "X_ITE 16.7.0 Live · 88 Stay Cables · ElevationGrid Gorge";
+  });
+});
+function setNamed(defName, field, val) {
+  try { const b = document.getElementById("x3dCanvas").browser; const n = b && b.currentScene && b.currentScene.getNamedNode(defName); if (n) n[field] = val; } catch(e) {}
+}
+</script>
+</body>
+</html>

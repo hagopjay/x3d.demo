@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Structures Observatory: four X3D masterclasses, solved</title>
+<link rel="stylesheet" href="lib/obs.css">
+<style>
+  body { overflow-y: auto; }
+  .hero { padding: clamp(28px, 6vw, 72px) max(5vw, 18px) 18px; max-width: 1360px; margin: auto; }
+  .hero h1 { font-size: clamp(34px, 5.4vw, 66px); max-width: 18ch; line-height: 1.02; }
+  .hero p { color: var(--mut); max-width: 74ch; font-size: 16.5px; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; padding: 10px max(5vw, 18px) 40px; max-width: 1360px; margin: auto; }
+  .tile { position: relative; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #182131, #090c12); color: var(--ink); text-decoration: none; display: flex; flex-direction: column; transition: transform .25s ease, border-color .25s ease; }
+  .tile:hover, .tile:focus-visible { transform: translateY(-3px); border-color: var(--a); }
+  .tile canvas { width: 100%; height: 300px; display: block; }
+  .tile .body { padding: 14px 16px 18px; }
+  .tile .kicker { color: var(--a); }
+  .tile h2 { margin: 4px 0 8px; font-size: 21px; letter-spacing: -.01em; }
+  .tile ul { margin: 0; padding-left: 18px; color: var(--mut); font-size: 13.5px; }
+  .tile .stat { display: flex; gap: 14px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .tile .stat b { display: block; font-size: 19px; color: var(--ink); }
+  .tile .stat span { font-size: 11.5px; color: var(--mut); }
+  .how { max-width: 1360px; margin: auto; padding: 0 max(5vw, 18px) 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+  .how div { border-top: 2px solid #e8c77a55; padding-top: 10px; color: var(--mut); font-size: 13.5px; }
+  .how b { color: var(--ink); display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="kicker">x3d.demo · Structures Observatory</div>
+  <h1>Four X3D masterclasses, solved.</h1>
+  <p>A tower, a cable-stayed bridge, a giant wheel and a tensegrity campus, each written as a validated X3D 4.0 scene. Here every member the scene draws becomes a finite element: the pages carry real loads, wind, buckling, vibration and prestress, solved live in your browser and painted back onto the X3D.</p>
+</header>
+<main class="grid4" id="tiles"></main>
+<section class="how" aria-label="How it works">
+  <div><b>From the scene, not a remodel</b>Each generator draws its members through one call. Those calls are recorded and walked through the scene's own DEF/USE graph, so the analysis model lines up with the X3D to the millimetre.</div>
+  <div><b>One kernel, everywhere</b>x3d-struct: 3-D frames, trusses and tension-only cables; skyline LDL<sup>T</sup> with RCM ordering; subspace iteration for modes; Sturm-count bisection for buckling; SVD for self-stress. Tested against closed-form answers.</div>
+  <div><b>Back into X3D</b>Results return through the scene access interface: an overlay of IndexedLineSets whose colours and coordinates change every frame, ROUTEd to the scene's own animations where they move.</div>
+  <div><b>Honest about the drawing</b>Every page lists its assumed sections, added connectors and what is mass only. These are educational reconstructions, not designs: the findings say where a drawing and the physics disagree.</div>
+</section>
+<script type="module">
+import { colorOf } from "./lib/observatory.js";
+const TILES = [
+  { dir: "eiffel", a: "#d6a866", kicker: "Lattice tower · 1889", title: "Tour Eiffel", view: [0, 1], color: "util",
+    stats: (r) => [[r.summary.f1_Hz.toFixed(3) + " Hz", "first sway"], [Math.round(r.summary.sway_top_mm) + " mm", "peak-gust sway"], [Math.round(r.summary.mass_t).toLocaleString() + " t", "mass"]],
+    points: ["Eurocode wind on 5,500 members, re-solved as you drag", "Koechlin's tangent principle, checked against the wind", "Modes and buckling of the whole frame"] },
+  { dir: "bridge", a: "#7fd3ff", kicker: "Cable-stayed · 760 m", title: "Viaduc de l'Aube 340", view: [0, 1], color: "stay",
+    stats: (r) => [[r.summary.stays + "", "stays tuned"], [Math.round(r.summary.stay_steel_t) + " t", "stay strand"], [r.summary.torsion_ratio.toFixed(2), "torsion / bending"]],
+    points: ["A finite-element solve every frame as the scene's convoy crosses", "Stays tuned, sized, and the masts held plumb", "A ghost third pylon found in the source scene"] },
+  { dir: "ferris", a: "#e8c77a", kicker: "Tension wheel · 250 m", title: "Aurelia Horizon 250", view: [0, 1], color: "spoke",
+    stats: (r) => [[Math.round(r.summary.spoke_prestress_kN) + " kN", "spoke prestress"], [r.summary.stability_factor.toFixed(2) + "x", "stability"], [Math.round(r.summary.spoke_range_MPa) + " MPa", "stress range"]],
+    points: ["Spoke tension that turns with the wheel", "The prestress window between slack and buckling", "Why the rim hangs from its lower spokes"] },
+  { dir: "tensegrity", a: "#ffb547", kicker: "Tensegrity · synergetics", title: "Snelson and Fuller", view: [0, 1], color: "force",
+    stats: (r) => [[r.systems.TIcos.rank + " / " + r.systems.TIcos.states + " / " + r.systems.TIcos.mechanisms, "rank / s / m"], [r.systems.Helix120.rods + "", "tendons that must be rods"], [r.systems.Cantilever.strutBucklingSF.toFixed(2) + "x", "boom strut buckling"]],
+    points: ["Self-stress and mechanisms by SVD, matching the masterclass", "Feasible prestress by alternating projections", "Frequency against prestress: the square-root law"] },
+];
+const tiles = document.getElementById("tiles");
+for (const t of TILES) {
+  const a = document.createElement("a"); a.className = "tile"; a.href = `${t.dir}/index.html`; a.style.setProperty("--a", t.a);
+  const cv = document.createElement("canvas"); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `${t.title}: analysis model, coloured by result`);
+  const body = document.createElement("div"); body.className = "body";
+  const k = document.createElement("div"); k.className = "kicker"; k.textContent = t.kicker;
+  const h = document.createElement("h2"); h.textContent = t.title;
+  const ul = document.createElement("ul"); for (const p of t.points) { const li = document.createElement("li"); li.textContent = p; ul.append(li); }
+  const st = document.createElement("div"); st.className = "stat";
+  body.append(k, h, ul, st); a.append(cv, body); tiles.append(a);
+  Promise.all([fetch(`${t.dir}/model.json`).then((r) => r.json()), fetch(`${t.dir}/results.json`).then((r) => r.json())]).then(([M, R]) => {
+    for (const [v, l] of t.stats(R)) { const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = v; const s = document.createElement("span"); s.textContent = l; d.append(b, s); st.append(d); }
+    draw(cv, M, R, t);
+  });
+}
+function draw(cv, M, R, t) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const iso = (p) => [p[0] * 0.92 + p[2] * 0.38, p[1] + p[2] * 0.1];   // a slight three-quarter view
+  const P = M.nodes.map(iso), xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), s = 0.86 * Math.min(W / (x1 - x0), H / (y1 - y0));
+  const X = (p) => W / 2 + (p[0] - (x0 + x1) / 2) * s, Y = (p) => H / 2 - (p[1] - (y0 + y1) / 2) * s;
+  let val = () => [0.8, 0.8, 0.85];
+  if (t.color === "util") val = (k) => colorOf("util", R.cases.ULS.util[k] || 0);
+  if (t.color === "stay") { const st = new Map(R.stayIdx.map((k, a) => [k, R.stays[a].sigma_MPa / 837])); val = (k) => st.has(k) ? colorOf("util", st.get(k) * 0.8) : [0.5, 0.58, 0.68]; }
+  if (t.color === "spoke") { const sp = new Map(R.spokes.map((k, s) => [k, R.spokeAt[0].N[s]])), mx = Math.max(...R.spokeAt[0].N); val = (k) => sp.has(k) ? colorOf("util", 1.2 * sp.get(k) / mx) : [0.62, 0.58, 0.5]; }
+  if (t.color === "force") { const N = new Float64Array(M.members.length); for (const sy of Object.values(R.systems)) sy.memberK.forEach((k, i) => { N[k] = sy.N[i]; }); const mx = 0.35 * Math.max(...N.map(Math.abs)); val = (k) => colorOf("force", N[k] / mx); }
+  g.globalCompositeOperation = "lighter"; g.lineWidth = M.members.length > 3000 ? 0.5 : 0.9;
+  M.members.forEach(([i, j, gi], k) => {
+    if (M.groups[gi].draw === false) return;
+    const c = val(k); g.strokeStyle = `rgba(${255 * c[0] | 0},${255 * c[1] | 0},${255 * c[2] | 0},0.85)`;
+    g.beginPath(); g.moveTo(X(P[i]), Y(P[i])); g.lineTo(X(P[j]), Y(P[j])); g.stroke();
+  });
+}
+</script>
+</body>
+</html>

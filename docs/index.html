@@ -1624,6 +1624,24 @@ code{font-family:var(--mono);font-size:.88em}
   </div>
 </section>
 
+<section class="demo">
+  <img src="assets/structures-observatory.jpg" alt="Four line drawings on a dark ground: the Eiffel Tower coloured by member utilisation under wind, a two-pylon cable-stayed bridge with its 88 stays coloured by stress, a 250 m observation wheel with its spokes coloured by tension, and a tensegrity tower" width="960" height="540" loading="lazy">
+  <div>
+    <div class="no">DEMO 99</div>
+    <h2>Structures Observatory: four X3D masterclasses, solved</h2>
+    <p>The Eiffel Tower, a 760 m cable-stayed viaduct, a 250 m observation wheel and a tensegrity campus, each a validated X3D 4.0 scene, now carry real loads. Every member the scene draws becomes a finite element (frames, trusses, tension-only cables), solved live in the page by a small JavaScript kernel and painted back onto the X3D through SAI. Wind to Eurocode on 5,500 members of the tower, re-solved as you drag; a full finite-element solve every frame while the bridge's own convoy crosses; spoke tension that turns with the wheel; self-stress and mechanisms of the tensegrities by SVD.</p>
+    <div class="chips">
+      <a href="demos/structures/index.html">Observatory</a>
+      <a href="demos/structures/eiffel/index.html">Tour Eiffel</a>
+      <a href="demos/structures/bridge/index.html">Viaduc de l'Aube</a>
+      <a href="demos/structures/ferris/index.html">Aurelia Horizon</a>
+      <a href="demos/structures/tensegrity/index.html">Tensegrity</a>
+    </div>
+    <p class="facts">Findings shown: the T-icosahedron's equilibrium matrix matches the masterclass's SciPy receipt (rank 29, one self-stress state, one mechanism); the source bridge scene draws a third pylon at mid-span (a DEF left in place), fixed in this copy; a wheel held at its hub hangs its rim from the lower spokes, not the upper; the bridge's masts can be held plumb only by lifting the side spans 240 mm, and its torsion mode sits below bending (ratio 0.81). Sections are calibrated assumptions (listed on each page); educational reconstructions, not designs.</p>
+    <p class="facts">Needs WebGL2 (X_ITE 16.7.0, the copy vendored in the X3D ↔ MuJoCo bridge folder, jsDelivr as fallback). Kernel tests against closed-form answers in lib/test.mjs (node). Analysis models built from each generator's own member calls; pipeline and receipts in x3d.physics-arena/structures.</p>
+  </div>
+</section>
+
 <section class="memes" aria-label="Meme wall">
   <h2>The meme wall</h2>
   <p class="facts">Made from frames of the demos above. No stock templates, no real people.</p>

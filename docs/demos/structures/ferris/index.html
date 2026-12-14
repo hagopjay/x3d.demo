@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurelia Horizon 250, solved - Structures Observatory</title>
+<link rel="stylesheet" href="../lib/obs.css">
+</head>
+<body>
+<script type="module">
+import { boot, lineChart, fmt, colorOf } from "../lib/observatory.js";
+
+const mj = await (await fetch("model.json")).json();
+const ctx = await boot({ scene: "ferris_engineering.x3d", model: "model.json", results: "results.json",
+  title: "Aurelia Horizon 250, solved", kicker: "Tension wheel · 144 spokes · 36 capsules", accent: "#e8c77a", lineWidth: 2,
+  rotor: { nodes: [...mj.meta.rotor, ...mj.meta.axis], offset: [0, mj.meta.hub_y, 0], route: ["Wheel_Spin_Interp", "value_changed"] } });
+const { results: R, model: m, scene } = ctx;
+const S = R.summary, spokes = R.spokes, nS = spokes.length, spokeSet = new Set(spokes);
+const rotor = scene.getNamedNode("Wheel_Rotor_Group");
+const tmax = Math.max(...R.spokeAt.flatMap((a) => a.N));
+
+// spoke tension at the wheel's current angle, from four solved angles and the 36-fold symmetry
+function tensionsAt(phiDeg) {
+  const d = ((-phiDeg % 360) + 360) % 360, k = Math.floor(d / 10), sub = Math.round((d - 10 * k) / 2.5) % 4, kk = (k + (Math.round((d - 10 * k) / 2.5) === 4 ? 1 : 0)) % 36;
+  const row = R.spokeAt[sub].N, out = new Map();
+  spokes.forEach((kMember, s) => out.set(kMember, row[((s - 4 * kk) % nS + nS) % nS]));
+  return out;
+}
+let view = "live";
+const hud = ctx.el("p", { className: "note" });
+function frame() {
+  if (view === "live" && rotor) {
+    const r = rotor.rotation, phi = (r.angle * Math.sign(r.z || 1)) * 180 / Math.PI;
+    const T = tensionsAt(phi);
+    ctx.setColors((k) => spokeSet.has(k) ? colorOf("util", 1.2 * T.get(k) / tmax) : [0.62, 0.58, 0.5]);
+    const vals = [...T.values()];
+    hud.textContent = `Wheel at ${fmt(((phi % 360) + 360) % 360)} degrees: spokes carry ${fmt(Math.min(...vals))} to ${fmt(Math.max(...vals))} kN right now. Colours follow the wheel as it turns.`;
+  }
+  requestAnimationFrame(frame);
+}
+ctx.chip("Spoke tension, live", true, () => { view = "live"; ctx.stopMode(); ctx.setShape(null, 0); ctx.setLegend("util", "Spoke tension as the wheel turns", ["0", "", fmt(tmax * 0.55) + " kN", "", fmt(tmax) + " kN"]); }, "view");
+ctx.chip("Wind across, x20", false, () => { view = "wind"; ctx.stopMode(); ctx.setShape(R.cases.WIND_OUT.u, 20); ctx.setColors((k) => colorOf("util", R.cases.WIND_OUT.util[k] || 0)); ctx.setLegend("util", "Peak gust across the wheel (x20): utilisation"); }, "view");
+ctx.setLegend("util", "Spoke tension as the wheel turns", ["0", "", fmt(tmax * 0.55) + " kN", "", fmt(tmax) + " kN"]);
+
+ctx.section("The wheel in numbers", "Rim, spokes, hub and A-frames from the masterclass generator; 36 capsules of 14.4 t on the rim. Prestress found by the page's own design loop.");
+ctx.cards([
+  { v: fmt(S.spoke_prestress_kN), u: "kN", k: "spoke prestress (no slack at any angle)" },
+  { v: `${fmt(S.spoke_min_kN)} to ${fmt(S.spoke_max_kN)}`, u: "kN", k: "spoke tension over a revolution" },
+  { v: fmt(S.stability_factor), u: "x", k: "stability in service (Sturm count)", cls: S.stability_factor > 2 ? "pass" : "warn" },
+  { v: fmt(S.rim_buckling_factor), u: "x", k: "rim buckling under prestress alone", cls: "pass" },
+  { v: fmt(S.spoke_range_MPa), u: "MPa", k: "stress range per revolution", cls: "warn" },
+  { v: fmt(S.f1_global_Hz), u: "Hz", k: "first global mode" },
+]);
+ctx.panel.append(hud);
+
+ctx.section("A spoke's day", "Tension in the four spokes of one sector through a full turn. The hub is held by the A-frames, so the rim hangs from it: a spoke gains tension passing below the hub and gives most of it back over the top.");
+const hC = ctx.chartBox(180);
+const cols = ["#e8c77a", "#ffb36b", "#7fd3ff", "#b48cff"];
+lineChart(hC, { series: [0, 1, 2, 3].map((s) => ({ x: R.history.map((h) => h.deg), y: R.history.map((h) => h.N[s]), color: cols[s], label: s < 2 ? `spoke ${s + 1}` : `spoke ${s + 1}` })), xLabel: "wheel angle (deg)", yLabel: "kN", hlines: [{ y: S.spoke_prestress_kN, label: "prestress", color: "#98a2b6" }] });
+
+ctx.section("The prestress window", "Too little prestress and the lower spokes go slack; too much and the rim buckles under the compression the spokes put into it. Bars: slack spokes at rest. Line: stability factor (Sturm bisection on K_E + lambda K_G).");
+const wC = ctx.chartBox(180);
+const W = R.window;
+lineChart(wC, { series: [{ x: W.map((w) => w.T0_kN), y: W.map((w) => w.slack / 10), color: "#ff6b7a", bars: true, label: "slack spokes / 10" }, { x: W.map((w) => w.T0_kN), y: W.map((w) => w.lambda), color: "#6fe3a0", label: "stability factor" }],
+  xLabel: "spoke prestress (kN)", yLabel: "", hlines: [{ y: 1, label: "buckles", color: "#ffd166" }], markers: [{ x: S.spoke_prestress_kN, label: "design", color: "#e8c77a" }] });
+
+ctx.section("Modes", "Mass-normalised modes in service. G: global (more than 1% effective mass); local: a part of the drawing moving on its own.");
+const mb = ctx.el("div", { className: "modes" });
+(R.modes || []).forEach((md, i) => {
+  const b = ctx.el("button", { className: "chip", type: "button", textContent: `${md.global ? "G" : "local"} ${fmt(md.f)} Hz` });
+  b.addEventListener("click", () => { view = "mode"; ctx.playMode(md.phi, 14 / Math.max(...md.phi.map(Math.abs))); ctx.setLegend(null); });
+  mb.append(b);
+});
+ctx.panel.append(mb);
+
+ctx.section("What the analysis says");
+ctx.findings([
+  { t: "The window is real, and narrow-ish.", d: ` ${fmt(S.spoke_prestress_kN)} kN keeps every spoke taut through a turn (the rim's own shortening gives some prestress back, so the design loop raises it in 10% steps). The chart shows where slack ends and buckling begins.`, cls: "pass" },
+  { t: "The rim hangs from its lower spokes.", d: " The masterclass describes the hub hanging from the upper spokes, which is a bicycle wheel: loaded at the axle, standing on its rim. A wheel held at its hub works the other way round. Here the bottom spokes carry up to 1.6 MN while the top ones drop below 0.2 MN, in the raw solve at 0 degrees as well as live.", cls: "warn" },
+  { t: "Radial spokes cannot drive the wheel.", d: ` The first mode (${fmt(S.f1_Hz)} Hz) is the rim winding up around the hub: radial spokes carry no torque except through their pretension. Real wheels are driven at the rim, by tyres on the rim chords.`, cls: "" },
+  { t: `Fatigue is the spoke's real enemy.`, d: ` Each spoke cycles ${fmt(S.spoke_range_MPa)} MPa every revolution, ${fmt(S.cycles_per_year)} times a year at two turns an hour, twelve hours a day. That is above the 150-160 MPa detail categories usual for full-locked cables at two million cycles: indicative only, but it says where a designer would look first.`, cls: "warn" },
+  { t: "Wind across the wheel is the hard case.", d: ` At v_b 24 m/s (q_p ${fmt(S.qp_hub_kPa)} kPa at the hub) the hub moves ${fmt(S.hub_wind_out_mm)} mm sideways and ${S.slack_in_wind} spokes slacken. The A-frame lattice comes from a drawing whose pieces share few nodes, so its stiffness is likely understated here.`, cls: "warn" },
+]);
+ctx.assumptions();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
