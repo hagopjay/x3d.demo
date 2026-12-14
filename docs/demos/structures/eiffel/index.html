@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tour Eiffel, solved - Structures Observatory</title>
+<link rel="stylesheet" href="../lib/obs.css">
+</head>
+<body>
+<script type="module">
+import { boot, paint, lineChart, fmt, colorOf } from "../lib/observatory.js";
+import { peakPressure } from "../lib/analyses.mjs";
+
+const ctx = await boot({ scene: "eiffel_engineering.x3d", model: "model.json", results: "results.json",
+  title: "Tour Eiffel, solved", kicker: "Lattice tower · wind governs", accent: "#d6a866", lineWidth: 1.6 });
+const { results: R, model } = ctx;
+let S = R.summary, live = R;
+
+// ---------------------------------------------------------------- overlays
+const util = () => live.cases.ULS.util, axial = () => live.cases.DL.N;
+const nmax = Math.max(...R.cases.DL.N.map(Math.abs));
+const views = {
+  util: () => { ctx.stopMode(); ctx.setShape(null, 0); paint(ctx, util(), "util"); ctx.setLegend("util", "ULS utilisation 1.35 G + 1.5 W (stress and member buckling)"); },
+  axial: () => { ctx.stopMode(); ctx.setShape(null, 0); ctx.setColors((k) => colorOf("force", (axial()[k] || 0) / (0.25 * nmax))); ctx.setLegend("force", "Axial force under self-weight", [`-${fmt(0.25 * nmax / 1e6)} MN`, "0", `+${fmt(0.25 * nmax / 1e6)} MN`]); },
+  sway: () => { ctx.stopMode(); paint(ctx, util(), "util"); ctx.setShape(live.cases.SLS.u, 40); ctx.setLegend("util", "SLS sway (G + W) drawn x40, coloured by ULS utilisation"); },
+};
+ctx.chip("Utilisation", true, () => views.util(), "view");
+ctx.chip("Axial force", false, () => views.axial(), "view");
+ctx.chip("Wind sway x40", false, () => views.sway(), "view");
+views.util();
+
+// ---------------------------------------------------------------- panel
+const U = R.cases.ULS.util.filter((x, k) => model.groups[model.members[k].g].draw !== false).slice().sort((a, b) => a - b);
+const pct = (p) => U[Math.min(U.length - 1, Math.floor(p * U.length))];
+ctx.section("The tower in numbers", "Every member drawn by the masterclass generator, analysed as a 3-D riveted frame: 9,000 equations, solved in this page.");
+const head = ctx.cards([
+  { v: fmt(S.mass_t), u: "t", k: "total mass (record: about 10,100 t)" },
+  { v: fmt(S.f1_Hz), u: "Hz", k: "first sway mode (period " + fmt(1 / S.f1_Hz) + " s)" },
+  { v: fmt(S.sway_top_mm), u: "mm", k: `top sway, peak gust (H / ${fmt(S.sway_ratio)})` },
+  { v: fmt(S.buckling_factor), u: "x", k: "global buckling factor at ULS", cls: S.buckling_factor > 1 ? "warn" : "fail" },
+  { v: fmt(pct(0.95)), k: "95th-percentile member utilisation", cls: pct(0.95) < 1 ? "pass" : "warn" },
+  { v: (100 * U.filter((x) => x > 1).length / U.length).toFixed(1), u: "%", k: "members over capacity (thin-tube sections)", cls: "warn" },
+]);
+
+ctx.section("Wind, Eurocode style", "EN 1991-1-4 peak velocity pressure, terrain III, on every member (cross-flow, c_f 1.6, no shielding). Move the sliders: the page re-solves the tower.");
+let vb = R.params.vb, dir = R.params.dir, timer = null;
+const resolve = () => {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    ctx.setBusy(`Solving: v_b ${vb} m/s from ${dir} degrees`);
+    const t0 = performance.now();
+    live = await ctx.solve("runEiffel", { vb, dir, combos: false });
+    live.cases.ULS = live.cases.ULS; S = { ...S, ...live.summary, buckling_factor: S.buckling_factor, f1_Hz: S.f1_Hz };
+    ctx.setBusy("");
+    document.querySelector('[data-group="view"][aria-pressed="true"]').click();
+    drawWind(); drawLegs(); drawKoechlin();
+    liveNote.textContent = `Re-solved in ${fmt(performance.now() - t0)} ms (two load cases, 9,000 equations). Top sway ${fmt(live.summary.sway_top_mm)} mm; wind on the tower ${fmt(live.summary.wind_kN / 1000)} MN; base moment ${fmt(live.summary.base_moment_MNm)} MN·m.`;
+  }, 120);
+};
+ctx.slider("Basic wind speed", 16, 40, 1, vb, "m/s", (v, done) => { vb = v; if (done) resolve(); });
+ctx.slider("Wind from", 0, 90, 5, dir, "deg", (v, done) => { dir = v; if (done) resolve(); });
+const liveNote = ctx.el("p", { className: "note", textContent: "Precomputed at v_b 24 m/s from 45 degrees (the diagonal, where the footprint is narrowest)." });
+ctx.panel.append(liveNote);
+const windC = ctx.chartBox(170);
+const drawWind = () => {
+  const z = Array.from({ length: 61 }, (_, i) => i * 5);
+  lineChart(windC, { series: [{ x: z, y: z.map((h) => peakPressure(h, vb) / 1000), color: "#d6a866", label: `q_p(z), v_b ${vb} m/s` }], xLabel: "height m", yLabel: "kPa" });
+};
+
+ctx.section("Koechlin's principle, checked", "Koechlin shaped the tower so that, at every height, the tangents to its legs meet where the resultant of the wind above acts. Grey: where the tangents of the drawn profile meet the axis. Gold: the height of the wind resultant above, from this page's wind loads.");
+const koC = ctx.chartBox(200);
+const drawKoechlin = () => {
+  const k = live.koechlin.filter((p) => p.tangent && p.tangent < 600);
+  lineChart(koC, { series: [{ x: k.map((p) => p.z), y: k.map((p) => p.tangent), color: "#8a93a6", label: "tangent meets axis" }, { x: k.map((p) => p.z), y: k.map((p) => p.resultant), color: "#d6a866", label: "wind resultant above" }], xLabel: "height z (m)", yLabel: "m", yMax: 600 });
+};
+
+ctx.section("Legs and uplift", "Vertical reaction of each leg (sum of its 8 posts) under 0.9 G + 1.5 W, the equilibrium check against overturning. Positive is compression; a negative leg would lift off its masonry.");
+const legC = ctx.chartBox(150);
+const drawLegs = () => {
+  const L = live.summary.legs_EQU_kN, keys = Object.keys(L).sort();
+  lineChart(legC, { series: [{ x: keys.map((_, i) => i + 1), y: keys.map((k) => L[k] / 1000), color: "#d6a866", bars: true }], xLabel: keys.join("   "), yLabel: "MN", yMin: Math.min(0, ...keys.map((k) => L[k] / 1000)) });
+};
+
+ctx.section("Modes of vibration", "Mass-normalised modes with the dead-load mass (platforms included). Pick one to watch it.");
+const modesBox = ctx.el("div", { className: "modes" });
+R.modes.forEach((m, i) => {
+  const b = ctx.el("button", { className: "chip", type: "button", textContent: `${i + 1}: ${fmt(m.f)} Hz` });
+  b.addEventListener("click", () => { paint(ctx, util(), "util"); ctx.playMode(m.phi, 25 / Math.max(...m.phi.map(Math.abs))); ctx.setLegend("util", `Mode ${i + 1}, ${fmt(m.f)} Hz (amplitude exaggerated)`); });
+  modesBox.append(b);
+});
+if (R.buckling?.[0]) {
+  const b = ctx.el("button", { className: "chip", type: "button", textContent: `buckling x${fmt(R.buckling[0].factor)}` });
+  b.addEventListener("click", () => { ctx.playMode(R.buckling[0].phi, 20 / Math.max(...R.buckling[0].phi.map(Math.abs)), 3); ctx.setLegend("util", `First buckling mode, load factor ${fmt(R.buckling[0].factor)}`); });
+  modesBox.append(b);
+}
+ctx.panel.append(modesBox);
+
+ctx.section("What the analysis says");
+ctx.findings([
+  { t: `Wind governs, as Eiffel said.`, d: ` The peak-gust wind (${fmt(S.wind_kN / 1000)} MN at v_b 24 m/s) gives a base overturning moment of ${fmt(S.base_moment_MNm)} MN·m, against ${fmt(S.mass_t * 9.81 / 1000)} MN of weight on a 125 m footprint. No leg lifts: the windward pair still presses ${fmt(Math.min(...Object.values(S.legs_EQU_kN)) / 1000)} MN on its masonry.`, cls: "pass" },
+  { t: "The curve follows the wind.", d: " Above the first platform the tangent intercept and the wind resultant track each other in the chart above: the shape is Koechlin's moment diagram drawn in iron.", cls: "pass" },
+  { t: "A drawing is not a design.", d: ` Every drawn member here is the same thin tube scaled to its drawn radius, calibrated so the iron weighs 7,300 t. Real members are riveted angles and plates sized one by one, so ${(100 * U.filter((x) => x > 1).length / U.length).toFixed(1)}% of members show over capacity: read the colours as where the load goes, not as a verdict on the tower.`, cls: "warn" },
+  { t: "The arches carry nothing.", d: " As on the real tower, the four arches are decorative: mass in this model, no stiffness.", cls: "" },
+]);
+ctx.assumptions();
+drawWind(); drawLegs(); drawKoechlin();
+</script>
+</body>
+</html>

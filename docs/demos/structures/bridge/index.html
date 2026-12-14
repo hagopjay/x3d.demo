@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viaduc de l'Aube 340, solved - Structures Observatory</title>
+<link rel="stylesheet" href="../lib/obs.css">
+</head>
+<body>
+<script type="module">
+import { boot, lineChart, fmt, colorOf } from "../lib/observatory.js";
+import { System, memberForces } from "../lib/x3d-struct.mjs";
+
+const ctx = await boot({ scene: "bridge_engineering.x3d", model: "model.json", results: "results.json",
+  title: "Viaduc de l'Aube 340, solved", kicker: "Cable-stayed · 760 m · 88 stays", accent: "#7fd3ff", lineWidth: 2.2 });
+const { results: R, model: m, scene } = ctx;
+const S = R.summary;
+
+// ---------------------------------------------------------------- the tuned bridge, factored once, solved every frame
+R.stayIdx.forEach((k, a) => { m.members[k].A = R.stayA[a]; m.members[k].T0 = R.stayT0[a]; });
+const DLN = R.cases.DL.N, DLu = R.cases.DL.u;
+const active = m.members.map((mm, k) => !(mm.type === "cable" && DLN[k] <= 0));
+const sys = new System(m), K = sys.assemble(null, false, active); sys.factor(K);
+const spine = m.meta.spine, sx = spine.map((n) => m.nodes[3 * n]);
+const stays = R.stayIdx, stayMembers = stays.map((k) => ({ ...m.members[k], T0: 0 }));
+const GUTS = 1860e6, P_TRUCK = 600e3, TRUCK_L = 16;
+const convoys = ["Convoy_A", "Convoy_B"].map((n) => scene.getNamedNode(n)).filter(Boolean);
+let mode = "convoy", liveScale = 150, last = { mid: 0, dN: 0, a: 0, b: 0 };
+const mid = R.mid;
+
+function trucksLoad() {
+  const F = new Float64Array(6 * m.nodes.length / 3);
+  for (const c of convoys) {
+    const t = c.translation, x0 = t.x, z = t.z;
+    // a 600 kN truck spread over its 16 m, shared between the two spine nodes either side of each slice
+    for (let s = 0; s < 8; s++) {
+      const x = x0 - TRUCK_L / 2 + TRUCK_L * (s + 0.5) / 8, p = P_TRUCK / 8;
+      let i = sx.findIndex((v) => v >= x); if (i <= 0) i = 1; if (i >= sx.length) continue;
+      const w = (x - sx[i - 1]) / (sx[i] - sx[i - 1]);
+      for (const [n, f] of [[spine[i - 1], 1 - w], [spine[i], w]]) { F[6 * n + 1] -= p * f; F[6 * n + 3] += p * f * z; }
+    }
+  }
+  return F;
+}
+function frame() {
+  if (mode === "convoy" && convoys.length) {
+    const u = sys.toGlobal(sys.solve(K, sys.toEq(trucksLoad())));
+    const fN = memberForces({ ...m, members: stayMembers }, u);
+    const u3 = new Float32Array(m.nodes.length); for (let n = 0; n < u3.length / 3; n++) for (let a = 0; a < 3; a++) u3[3 * n + a] = u[6 * n + a];
+    ctx.setShape(u3, liveScale);
+    const dN = new Map(stays.map((k, a) => [k, fN[a].N]));
+    ctx.setColors((k) => dN.has(k) ? colorOf("util", (DLN[k] + dN.get(k)) / (0.45 * GUTS * m.members[k].A) * 0.8) : [0.55, 0.62, 0.72]);
+    last = { mid: u[6 * mid + 1], dN: Math.max(...fN.map((f) => Math.abs(f.N))), a: convoys[0]?.translation.x, b: convoys[1]?.translation.x };
+    hud.textContent = `Live FE solve, every frame: convoy at x = ${fmt(last.a)} / ${fmt(last.b)} m. Midspan moves ${fmt(1000 * last.mid)} mm; largest stay change ${fmt(last.dN / 1e3)} kN.`;
+    drawIL();
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- overlays
+const views = {
+  convoy: () => { ctx.stopMode(); mode = "convoy"; ctx.setLegend("util", "Stay stress (dead + live) against 45% GUTS; deck drawn under the trucks x150", ["0", "", "", "0.8", ""]); },
+  dead: () => { ctx.stopMode(); mode = "dead"; ctx.setShape(DLu, 60); ctx.setColors((k) => stays.includes(k) ? colorOf("util", DLN[k] / (0.45 * GUTS * m.members[k].A) * 0.8) : [0.55, 0.62, 0.72]); ctx.setLegend("util", "Tuned dead-load state x60: stay stress against 45% GUTS", ["0", "", "", "0.8", ""]); },
+};
+ctx.chip("Convoy, live FE", true, () => views.convoy(), "view");
+ctx.chip("Tuned dead load", false, () => views.dead(), "view");
+views.convoy();
+
+// ---------------------------------------------------------------- panel
+ctx.section("The bridge in numbers", "88 stays tuned by the continuous-beam method, sized to 45% of their ultimate strength, masts held plumb. Then 1,823 equations, factored once and solved again every frame as the convoy crosses.");
+ctx.cards([
+  { v: fmt(S.stay_steel_t), u: "t", k: "stay strand after sizing" },
+  { v: fmt(S.max_stay_kN / 1000), u: "MN", k: "heaviest stay (dead load)" },
+  { v: `${fmt(Math.max(...S.mast_top_ux_mm.map(Math.abs)))}`, u: "mm", k: "mast-top lean after tuning", cls: "pass" },
+  { v: fmt(S.side_uplift_mm), u: "mm", k: "side-span uplift from back-stays", cls: "warn" },
+  { v: fmt(S.f_vertical), u: "Hz", k: "first vertical deck mode" },
+  { v: fmt(S.torsion_ratio), u: "", k: "torsion / vertical frequency ratio", cls: S.torsion_ratio < 1.5 ? "fail" : "pass" },
+]);
+const hud = ctx.el("p", { className: "note", textContent: "" }); ctx.panel.append(hud);
+ctx.slider("Live deflection drawn", 20, 400, 10, liveScale, "x", (v) => { liveScale = v; });
+
+ctx.section("Influence lines", "A unit load walked along the deck: midspan deflection (gold) and the force in the stay nearest midspan (blue). The white lines are the two trucks, read live from the X3D convoy.");
+const ilC = ctx.chartBox(190);
+const il = R.influence, nearMid = R.stays.reduce((b, s, a) => Math.abs(stayX(a)) < Math.abs(stayX(b)) ? a : b, 0);
+function stayX(a) { const mm = m.members[stays[a]]; const lo = m.nodes[3 * mm.i + 1] < m.nodes[3 * mm.j + 1] ? mm.i : mm.j; return m.nodes[3 * lo]; }
+function drawIL() {
+  const k1 = Math.max(...il.uy_mid.map(Math.abs)), k2 = Math.max(...il.stays[nearMid].map(Math.abs));
+  lineChart(ilC, { series: [{ x: il.x, y: il.uy_mid.map((v) => v / k1), color: "#e8c77a", label: "midspan deflection" }, { x: il.x, y: il.stays[nearMid].map((v) => v / k2), color: "#7fd3ff", label: "midspan stay force" }],
+    xLabel: "load position x (m)", yLabel: "scaled", markers: convoys.map((c, i) => ({ x: c.translation.x, color: "#ffffff", label: i ? "B" : "A" })), yMin: -1.05, yMax: 1.05 });
+}
+
+ctx.section("Stay forces and their pitch", "Tuned dead-load force of every stay along the deck, and each stay's first string frequency f = sqrt(T / mu) / 2L. The page can play them, transposed up nine octaves so you can hear the bridge's tuning.");
+const stC = ctx.chartBox(170);
+const sorted = R.stays.map((s, a) => ({ ...s, x: stayX(a) })).sort((p, q) => p.x - q.x);
+lineChart(stC, { series: [{ x: sorted.map((s) => s.x), y: sorted.map((s) => s.N / 1000), color: "#7fd3ff", dots: true, r: 3, label: "stay force (MN)" }], xLabel: "deck anchor x (m)", yLabel: "MN" });
+const harp = ctx.el("button", { className: "chip", type: "button", textContent: "Play the west tower's stays (x512)" });
+harp.addEventListener("click", () => {
+  const ac = new AudioContext(), west = sorted.filter((s) => s.x < 0 && s.f1 > 0);
+  west.forEach((s, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.09;
+    o.type = "triangle"; o.frequency.value = s.f1 * 512; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1);
+  });
+});
+ctx.panel.append(harp);
+const tb = ctx.el("table", { className: "t" });
+tb.append(ctx.el("tr", {}, ["stay at x", "force MN", "area mm2", "f1 Hz", "vortex m/s"].map((h) => ctx.el("th", { textContent: h }))));
+for (const s of sorted.filter((_, i) => i % 8 === 0)) tb.append(ctx.el("tr", {}, [fmt(s.x), fmt(s.N / 1000), fmt(s.A_mm2), fmt(s.f1), fmt(s.vortex_ms)].map((v) => ctx.el("td", { textContent: v }))));
+ctx.panel.append(tb);
+
+ctx.section("Modes and the wind", "Deck modes with the stays' geometric stiffness. Vortex shedding locks on when U = f D / St (deck depth D 4 m, Strouhal 0.11).");
+const mb = ctx.el("div", { className: "modes" });
+R.modes.forEach((md, i) => {
+  const b = ctx.el("button", { className: "chip", type: "button", textContent: `${md.kind} ${fmt(md.f)} Hz · ${fmt(md.vortex_ms)} m/s` });
+  b.addEventListener("click", () => { mode = "mode"; ctx.playMode(md.phi, 18 / Math.max(...md.phi.map(Math.abs))); ctx.setLegend(null); });
+  mb.append(b);
+});
+ctx.panel.append(mb);
+
+ctx.section("What the analysis says");
+ctx.findings([
+  { t: "The masts stand plumb, the side spans lift.", d: ` Holding each 148 m mast plumb needs back-stays ${fmt(R.backstayScale[0])} to ${fmt(R.backstayScale[1])} times their share of the deck, and that pulls the side spans up ${fmt(S.side_uplift_mm)} mm. Real semi-fan bridges put an anchor pier or counterweight under the back-stays.`, cls: "warn" },
+  { t: `${S.slack} short back-stays go slack.`, d: " The stays nearest the towers in the side spans lose their load when the back-stays are trimmed for the masts: they would be re-tensioned on site, or dropped.", cls: "warn" },
+  { t: "Torsion sits below bending.", d: ` The first torsion mode (${fmt(S.f_torsion)} Hz) is below the first vertical mode (${fmt(S.f_vertical)} Hz), ratio ${fmt(S.torsion_ratio)}. Stays that converge on the mast axis give the deck little torsional help, and a ratio under about 1.5 is a flutter warning: this deck would need a wind tunnel.`, cls: "fail" },
+  { t: "A ghost tower, removed.", d: " The masterclass X3D DEFs its tower where it is defined (x = 0) and USEs it at x = +/-210 m, so the original scene shows a third pylon with 44 stays in the middle of the main span. This page's copy moves the DEF into the west tower; the canonical deck bay had the same doubling.", cls: "" },
+  { t: `Global buckling factor ${fmt(S.buckling_factor)}.`, d: " Dead load and stay forces, linear buckling of the whole frame (deck compression from the stays' horizontal pull).", cls: S.buckling_factor > 2 ? "pass" : "warn" },
+]);
+ctx.assumptions();
+drawIL();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

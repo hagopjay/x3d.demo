@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synergetics Observatory, solved - Structures Observatory</title>
+<link rel="stylesheet" href="../lib/obs.css">
+</head>
+<body>
+<script type="module">
+import { boot, lineChart, fmt, colorOf } from "../lib/observatory.js";
+
+const ctx = await boot({ scene: "tensegrity_engineering.x3d", model: "model.json", results: "results.json",
+  title: "Snelson, Fuller and the simplex boom, solved", kicker: "Tensegrity · self-stress · prestress stability", accent: "#ffb547", lineWidth: 2.2 });
+const { model: m } = ctx;
+let R = ctx.results;
+const NAMES = { Helix120: "Snelson Helix 120", TIcos: "Fuller T-icosahedron", Cantilever: "Simplex cantilever" };
+
+// one per-member force array over the whole scene, from the three systems' own solves
+function forces(res) {
+  const N = new Float64Array(m.members.length), rods = new Set();
+  for (const sys of Object.values(res.systems)) { sys.memberK.forEach((k, i) => { N[k] = sys.N[i]; }); (sys.unprestressable || []).forEach((k) => rods.add(k)); }
+  return { N, rods };
+}
+let F = forces(R);
+const scaleOf = () => 0.35 * Math.max(...F.N.map(Math.abs));
+const paintForces = () => {
+  const s = scaleOf();
+  ctx.setColors((k) => F.rods.has(k) ? [0.95, 0.3, 1] : colorOf("force", F.N[k] / s));
+  ctx.setLegend("force", "Prestress + self-weight: struts push (warm), tendons pull (cool); magenta: drawn as tendons, must be rods", [`-${fmt(s / 1e3)} kN`, "0", `+${fmt(s / 1e3)} kN`]);
+};
+ctx.chip("Forces", true, () => { ctx.stopMode(); ctx.setShape(null, 0); paintForces(); }, "view");
+paintForces();
+
+ctx.section("Three systems, one equilibrium matrix each", "For a pin-jointed system the equilibrium matrix A (free degrees of freedom by members) says everything: rank r, self-stress states s = b - r (ways to pre-tension it with no load) and mechanisms m = d - r (ways to move without stretching anything). Computed here by a Jacobi SVD, set against the masterclass's own SciPy receipt.");
+const tb = ctx.el("table", { className: "t" });
+tb.append(ctx.el("tr", {}, ["system", "dofs", "members", "rank", "self-stress s", "mechanisms m"].map((h) => ctx.el("th", { textContent: h }))));
+for (const [k, v] of Object.entries(R.systems)) tb.append(ctx.el("tr", {}, [NAMES[k], v.dofs, v.members, v.rank, v.states, v.mechanisms].map((x) => ctx.el("td", { textContent: String(x) }))));
+tb.append(ctx.el("tr", {}, ["masterclass receipt (T-icosahedron)", "", "", "29", "1", "1"].map((x) => ctx.el("td", { textContent: x }))));
+ctx.panel.append(tb);
+ctx.panel.append(ctx.el("p", { className: "note", textContent: "The T-icosahedron matches the masterclass receipt exactly (rank 29, one self-stress state, one infinitesimal mechanism). The helix and the boom are kinematically determinate (m = 0) and highly redundant (98 and 20 states)." }));
+
+ctx.section("Prestress by design");
+const cardsBox = ctx.el("div"); ctx.panel.append(cardsBox);
+const drawCards = () => {
+  cardsBox.replaceChildren();
+  const prev = ctx.panel.lastChild;
+  const rows = Object.entries(R.systems).map(([k, v]) => [
+    { v: fmt(v.strutBucklingSF), u: "x", k: `${NAMES[k]}: weakest strut buckling factor`, cls: v.strutBucklingSF >= 2 ? "pass" : v.strutBucklingSF >= 1 ? "warn" : "fail" },
+    { v: v.prestressStable ? "stable" : "unstable", k: `${NAMES[k]}: K_E + K_G under prestress (${v.negativePivots} negative pivots)`, cls: v.prestressStable ? "pass" : "fail" },
+  ]).flat();
+  const c = ctx.cards(rows); cardsBox.append(c); void prev;
+};
+drawCards();
+ctx.panel.append(ctx.el("p", { className: "note", textContent: "Prestress is a feasible self-stress (tendons pull, struts push), found by alternating projections between the self-stress space and that sign cone, then scaled until the weakest strut keeps a buckling factor of 3 or the busiest tendon reaches 25% of its strength, whichever comes first. The masterclass states a minimum buckling factor of 2.01; after self-weight the boom's weakest strut sits at " + fmt(R.systems.Cantilever.strutBucklingSF) + "." }));
+let wall = null;
+ctx.slider("Strut wall (x r)", 0.03, 0.3, 0.01, 0.05, "", async (v, done) => {
+  if (!done) return;
+  ctx.setBusy(`Re-solving three tensegrities with strut walls of ${v} r`);
+  R = await ctx.solve("runTensegrity", { strutWall: v, nModes: 4, levels: [0.25, 0.5, 1, 2] });
+  F = forces(R); paintForces(); drawCards(); drawSweep(); ctx.setBusy("");
+});
+
+ctx.section("Stiff by prestress alone", "The T-icosahedron has one mechanism: only its prestress (geometric stiffness K_G) resists it, so its first frequency grows as the square root of the prestress. The helix and the boom have no mechanism: their frequencies barely notice.");
+const sC = ctx.chartBox(180);
+const drawSweep = () => lineChart(sC, { series: Object.entries(R.systems).map(([k, v], i) => ({ x: v.prestressSweep.map((p) => p.level), y: v.prestressSweep.map((p) => p.f?.[0]), color: ["#ffb547", "#4fd1ff", "#b48cff"][i], label: NAMES[k] }))
+  .concat([{ x: [0.25, 0.5, 1, 2], y: [0.25, 0.5, 1, 2].map((l) => R.systems.TIcos.prestressSweep.find((p) => p.level === 1).f[0] * Math.sqrt(l)), color: "#ffffff55", width: 1, label: "sqrt(prestress)" }]), xLabel: "prestress level", yLabel: "f1 Hz" });
+
+ctx.section("Modes", "The masterclass scene breathes with a choreographed twist (a ROUTEd interpolator). These are the computed modes of each system under its prestress.");
+const mb = ctx.el("div", { className: "modes" });
+for (const [k, v] of Object.entries(R.systems)) v.modes.slice(0, 3).forEach((md, i) => {
+  const b = ctx.el("button", { className: "chip", type: "button", textContent: `${k} ${i + 1}: ${fmt(md.f)} Hz` });
+  b.addEventListener("click", () => {
+    const phi = new Float32Array(m.nodes.length); v.nodeMap.forEach((n, j) => { for (let a = 0; a < 3; a++) phi[3 * n + a] = md.phi[3 * j + a]; });
+    paintForces(); ctx.playMode(phi, (k === "Helix120" ? 3 : 1.2) / Math.max(...md.phi.map(Math.abs)));
+  });
+  mb.append(b);
+});
+ctx.panel.append(mb);
+
+ctx.section("What the analysis says");
+const H = R.systems.Helix120, C = R.systems.Cantilever, T = R.systems.TIcos;
+ctx.findings([
+  { t: "Fuller's T-icosahedron is a true tensegrity.", d: ` One self-stress state, one mechanism, every tendon in tension and every strut in compression, and the mechanism held by prestress alone (f1 = ${fmt(T.prestressSweep.find((p) => p.level === 1).f[0])} Hz at the design prestress, growing as its square root).`, cls: "pass" },
+  { t: `The helix is not, everywhere.`, d: ` ${H.rods} of its drawn tendons cannot be pre-tensioned in any self-stress state of this geometry (including the four that meet at the crown beacon and all pull one way), and ${H.rodsInCompression} of them carry compression: they would have to be rods. The boom has ${C.rods} such members.`, cls: "warn" },
+  { t: "Sections calibrated, not invented.", d: ` Struts and tendons are sized so the helix weighs ${fmt(H.mass_t)} t, the 66.8 t the masterclass states; the weakest real strut then keeps a buckling factor of ${fmt(H.strutBucklingSF)}, the boom's ${fmt(C.strutBucklingSF)} (masterclass: 2.01).`, cls: "pass" },
+  { t: `A 10 kN tip load on the boom moves it ${fmt(C.probe.deflection_mm_per_10kN)} mm.`, d: ` The first tendon goes slack at ${fmt(C.firstSlack_kN)} kN: past that a tensegrity loses stiffness abruptly, which is why its prestress is a design quantity and not a detail.`, cls: "" },
+]);
+ctx.assumptions();
+drawSweep();
+</script>
+</body>
+</html>

@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eiffel Engineering X3D 4.0 Observatory</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/x_ite@16.7.0/dist/x_ite.css">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: rgba(17, 22, 31, 0.92);
+    --border: rgba(214, 178, 128, 0.24);
+    --gold: #d6a96e;
+    --cyan: #22d3ee;
+    --text: #e7e5e4;
+    --muted: #9ca3af;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    height: 100vh;
+  }
+  .stage {
+    position: relative;
+    background: radial-gradient(circle at 50% 35%, #161d2b 0%, #090c11 75%);
+    overflow: hidden;
+  }
+  x3d-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .fallback-canvas-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .fallback-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: rgba(17, 22, 31, 0.88);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--gold);
+    z-index: 5;
+  }
+  .hud-bottom {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    background: rgba(11, 14, 20, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    z-index: 5;
+    max-width: 560px;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: 0.03em;
+    color: var(--gold);
+  }
+  .sub {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .card {
+    background: rgba(10, 13, 19, 0.72);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .card h2 {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+  }
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  button {
+    background: #18202e;
+    color: var(--text);
+    border: 1px solid rgba(214, 169, 110, 0.28);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover {
+    background: #232e42;
+    border-color: var(--gold);
+  }
+  button.active {
+    background: rgba(214, 169, 110, 0.22);
+    border-color: var(--gold);
+    color: #fff;
+  }
+  .vp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .kv {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 3px 0;
+    border-bottom: 1px dashed rgba(255,255,255,0.06);
+  }
+  .kv span:last-child {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--gold);
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: rgba(52, 211, 153, 0.16);
+    color: var(--ok);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--cyan);
+  }
+  canvas#profileChart {
+    width: 100%;
+    height: 230px;
+    background: #070a0f;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: 55vh 45vh; }
+    .sidebar { border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="stage" id="stage">
+    <div class="fallback-badge" id="engineStatus">Initializing X_ITE 16.7.0 X3D 4.0 Runtime...</div>
+    <x3d-canvas id="x3dCanvas" src="eiffel_engineering.x3d" splashScreen="false"></x3d-canvas>
+    <div class="fallback-canvas-wrap" id="offlineFallback" style="display:none;">
+      <canvas id="towerElevationSvg" width="640" height="620" style="max-width:100%;max-height:86vh;background:#070a0f;border:1px solid rgba(214,169,110,0.25);border-radius:12px;"></canvas>
+    </div>
+    <div class="hud-bottom">
+      <strong>X3D 4.0 Medium:</strong> Real-time WebGL2 via X_ITE 16.7.0 when served over HTTP/HTTPS (`python3 -m http.server 8080`). Offline/sandboxed preview falls back gracefully to the parametric engineering elevation twin. <em>Not for construction.</em>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <h1>EIFFEL X3D 4.0 OBSERVATORY</h1>
+      <div class="sub">Parametric architectural reconstruction, Koechlin wind-moment telemetry, live Spine kinematics &amp; Loom R0–R7 provenance.</div>
+    </div>
+
+    <div class="card">
+      <h2>Scene Graph Controls (X3D SAI)</h2>
+      <div class="btn-grid">
+        <button id="btnDay" class="active" onclick="setLighting(0)">Golden Hour</button>
+        <button id="btnNight" onclick="setLighting(1)">Night Uplights</button>
+        <button id="btnWindOn" class="active" onclick="setTelemetry(0)">Wind Curve: ON</button>
+        <button id="btnWindOff" onclick="setTelemetry(-1)">Wind Curve: OFF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Named Engineering Viewpoints</h2>
+      <div class="vp-list" id="vpList">
+        <button onclick="bindVP('VP_Hero')">1. Hero Three-Quarter (Champ de Mars)</button>
+        <button onclick="bindVP('VP_Elevation')">2. Elevation Profile &amp; Wind Curve</button>
+        <button onclick="bindVP('VP_ArchFirst')">3. First Platform &amp; Arch Truss (57.6m)</button>
+        <button onclick="bindVP('VP_LegPier')">4. Box-Girder Leg Pier &amp; Bearings</button>
+        <button onclick="bindVP('VP_Lattice')">5. Lattice Shaft &amp; Belt Girders (190m)</button>
+        <button onclick="bindVP('VP_Campanile')">6. Campanile, Pavilion &amp; Beacon (300m)</button>
+        <button onclick="bindVP('VP_Plan')">7. Axial Plan (Top-Down Symmetry)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Elevation Probe &amp; Koechlin Wind Curve</h2>
+      <input type="range" id="elevSlider" min="0" max="300" step="0.5" value="115.7">
+      <div class="kv"><span>Elevation (Y)</span><span id="outElev">115.7 m</span></div>
+      <div class="kv"><span>Model Half-Width</span><span id="outModelW">17.00 m</span></div>
+      <div class="kv"><span>Koechlin Exp. w(y)</span><span id="outExpW">19.31 m</span></div>
+      <div class="kv"><span>Envelope Delta</span><span id="outDelta">-2.31 m</span></div>
+      <canvas id="profileChart" width="330" height="230" style="margin-top:8px;"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Loom Validation Receipt <span class="pill">PASS · 0 ERR · 0 WARN</span></h2>
+      <div class="kv"><span>Standard</span><span>ISO/IEC 19775-1 X3D 4.0</span></div>
+      <div class="kv"><span>Stage R2 (XSD 4.0)</span><span>0 errors (91.4 ms)</span></div>
+      <div class="kv"><span>Stage R3 (Semantic)</span><span>0 errors, 0 warnings</span></div>
+      <div class="kv"><span>Unique DEF / USE</span><span>109 DEF · 49 USE</span></div>
+      <div class="kv"><span>Faces Audited</span><span>34,480 faces</span></div>
+      <div class="kv"><span>Claim Grade</span><span>C (Measured Instrument)</span></div>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/x_ite@16.7.0/dist/x_ite.min.js"
+  onerror="activateOfflineFallback()"></script>
+<script>
+const LOWER_OUTER = [[0, 62.5], [57.63, 35.4]];
+const UPPER_SHAFT = [[57.63, 30.0], [115.73, 17.0], [190.0, 10.2], [240.0, 7.4], [276.13, 5.7], [300.0, 3.1]];
+
+function interp(prof, y) {
+  if (y <= prof[0][0]) return prof[0][1];
+  for (let i = 0; i < prof.length - 1; i++) {
+    const [y0, w0] = prof[i], [y1, w1] = prof[i + 1];
+    if (y <= y1) return w0 + (w1 - w0) * ((y - y0) / (y1 - y0));
+  }
+  return prof[prof.length - 1][1];
+}
+function modelHalfWidth(y) {
+  return y <= 57.63 ? interp(LOWER_OUTER, y) : interp(UPPER_SHAFT, y);
+}
+function koechlinHalfWidth(y) {
+  return 62.5 * Math.exp(-Math.max(0, y) / 98.5);
+}
+
+function drawChart(probeY) {
+  const c = document.getElementById("profileChart");
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const pad = 26;
+  const xForW = w => pad + (w / 68) * (W - 2 * pad);
+  const yForE = e => H - pad - (e / 310) * (H - 2 * pad);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.08)";
+  ctx.lineWidth = 1;
+  [57.63, 115.73, 276.13].forEach(e => {
+    ctx.beginPath(); ctx.moveTo(pad, yForE(e)); ctx.lineTo(W - pad, yForE(e)); ctx.stroke();
+  });
+
+  // Analytical exponential curve
+  ctx.strokeStyle = "#22d3ee";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let e = 0; e <= 300; e += 5) {
+    const x = xForW(koechlinHalfWidth(e)), y = yForE(e);
+    e === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Piecewise model envelope
+  ctx.strokeStyle = "#d6a96e";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let e = 0; e <= 300; e += 2) {
+    const x = xForW(modelHalfWidth(e)), y = yForE(e);
+    e === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Probe marker
+  const py = yForE(probeY);
+  ctx.strokeStyle = "rgba(255,255,255,0.45)";
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(pad, py); ctx.lineTo(W - pad, py); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#d6a96e";
+  ctx.font = "10px sans-serif";
+  ctx.fillText("Gold: Model Profile | Cyan: Koechlin Exp.", pad, 14);
+}
+
+function drawOfflineTower(probeY) {
+  const c = document.getElementById("towerElevationSvg");
+  if (!c) return;
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, baseY = H - 55, scale = 1.55;
+  const Y = e => baseY - e * scale;
+
+  // Ground + Champ de Mars
+  ctx.fillStyle = "#16202a";
+  ctx.fillRect(0, baseY, W, 55);
+
+  // Koechlin exponential envelope (cyan dashed)
+  ctx.strokeStyle = "rgba(34, 211, 238, 0.7)";
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 1.6;
+  [-1, 1].forEach(s => {
+    ctx.beginPath();
+    for (let e = 0; e <= 300; e += 4) {
+      const x = cx + s * koechlinHalfWidth(e) * scale;
+      e === 0 ? ctx.moveTo(x, Y(e)) : ctx.lineTo(x, Y(e));
+    }
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Tower structural silhouette + lattice
+  ctx.strokeStyle = "#d6a96e";
+  ctx.lineWidth = 2.2;
+  [-1, 1].forEach(s => {
+    ctx.beginPath();
+    ctx.moveTo(cx + s * 62.5 * scale, Y(0));
+    ctx.lineTo(cx + s * 35.4 * scale, Y(57.63));
+    ctx.lineTo(cx + s * 30.0 * scale, Y(57.63));
+    UPPER_SHAFT.forEach(([e, w]) => ctx.lineTo(cx + s * w * scale, Y(e)));
+    ctx.stroke();
+  });
+
+  // Arch curve
+  ctx.beginPath();
+  for (let i = 0; i <= 32; i++) {
+    const t = i / 32;
+    const u = -28 * Math.cos(Math.PI * t);
+    const e = 8 + 47.6 * Math.sin(Math.PI * t);
+    i === 0 ? ctx.moveTo(cx + u * scale, Y(e)) : ctx.lineTo(cx + u * scale, Y(e));
+  }
+  ctx.stroke();
+
+  // Platforms
+  [[57.63, 35.4], [115.73, 20.4], [276.13, 9.3]].forEach(([e, w]) => {
+    ctx.fillStyle = "#d6a96e";
+    ctx.fillRect(cx - w * scale, Y(e) - 3, 2 * w * scale, 5);
+  });
+
+  // Antenna + beacon
+  ctx.strokeStyle = "#94a3b8";
+  ctx.beginPath(); ctx.moveTo(cx, Y(300)); ctx.lineTo(cx, Y(330)); ctx.stroke();
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath(); ctx.arc(cx, Y(330.7), 4, 0, Math.PI * 2); ctx.fill();
+
+  // Probe line
+  ctx.strokeStyle = "#22d3ee";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(40, Y(probeY)); ctx.lineTo(W - 40, Y(probeY)); ctx.stroke();
+  ctx.fillStyle = "#22d3ee";
+  ctx.font = "12px monospace";
+  ctx.fillText(`Probe Y = ${probeY.toFixed(1)} m`, 48, Y(probeY) - 6);
+}
+
+function updateProbe(val) {
+  const y = parseFloat(val);
+  const mw = modelHalfWidth(y);
+  const kw = koechlinHalfWidth(y);
+  document.getElementById("outElev").textContent = `${y.toFixed(1)} m`;
+  document.getElementById("outModelW").textContent = `${mw.toFixed(2)} m`;
+  document.getElementById("outExpW").textContent = `${kw.toFixed(2)} m`;
+  document.getElementById("outDelta").textContent = `${(mw - kw >= 0 ? "+" : "")}${(mw - kw).toFixed(2)} m`;
+  drawChart(y);
+  drawOfflineTower(y);
+}
+
+document.getElementById("elevSlider").addEventListener("input", e => updateProbe(e.target.value));
+updateProbe(115.7);
+
+function activateOfflineFallback() {
+  document.getElementById("x3dCanvas").style.display = "none";
+  document.getElementById("offlineFallback").style.display = "flex";
+  document.getElementById("engineStatus").textContent =
+    "Offline/Sandboxed Preview: Parametric Elevation & Koechlin Wind Twin (serve via HTTP for live X_ITE WebGL2)";
+  drawOfflineTower(parseFloat(document.getElementById("elevSlider").value));
+}
+
+function getBrowser() {
+  const el = document.getElementById("x3dCanvas");
+  return el && el.browser ? el.browser : null;
+}
+
+window.addEventListener("load", () => {
+  const canvas = document.getElementById("x3dCanvas");
+  if (!window.X3D) {
+    activateOfflineFallback();
+    return;
+  }
+  canvas.addEventListener("load", () => {
+    document.getElementById("engineStatus").textContent =
+      "X_ITE 16.7.0 Live · X3D 4.0 PhysicalMaterial PBR · DEF/USE Symmetry";
+  });
+  setTimeout(() => {
+    const b = getBrowser();
+    if (b) {
+      document.getElementById("engineStatus").textContent =
+        "X_ITE 16.7.0 Ready · eiffel_engineering.x3d";
+    }
+  }, 1500);
+});
+
+function setNamedField(defName, fieldName, value) {
+  try {
+    const b = getBrowser();
+    if (!b || !b.currentScene) return;
+    const node = b.currentScene.getNamedNode(defName);
+    if (node) node[fieldName] = value;
+  } catch (e) { console.warn(e); }
+}
+
+function setLighting(choice) {
+  setNamedField("Lighting_Mode_Switch", "whichChoice", choice);
+  document.getElementById("btnDay").classList.toggle("active", choice === 0);
+  document.getElementById("btnNight").classList.toggle("active", choice === 1);
+}
+
+function setTelemetry(choice) {
+  setNamedField("Engineering_Telemetry_Switch", "whichChoice", choice);
+  document.getElementById("btnWindOn").classList.toggle("active", choice === 0);
+  document.getElementById("btnWindOff").classList.toggle("active", choice === -1);
+}
+
+function bindVP(defName) {
+  setNamedField(defName, "set_bind", true);
+}
+</script>
+</body>
+</html>
