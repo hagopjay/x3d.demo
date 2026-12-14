@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geo-BIM v1: IFC elements on the Cesium globe, with an X3D twin</title>
+<link rel="stylesheet" href="vendor/cesium/Widgets/widgets.css">
+<style>
+:root{--bg:#070a10;--panel:#0d121b;--line:#1d2636;--ink:#d8e0ec;--dim:#8794a8;--acc:#ffb547;--ok:#5fd39a;--bad:#ff6b6b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:44px 1fr;height:100%}
+header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);background:#0a0e15}
+header h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.2px}
+header .tag{font:11px var(--mono);color:var(--dim)}
+header nav{margin-left:auto;display:flex;gap:6px}
+button,.btn{background:#141b27;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:12px system-ui,sans-serif;cursor:pointer}
+button:hover{border-color:#34445e}
+button.on{border-color:var(--acc);color:var(--acc)}
+aside{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:10px 12px}
+aside h2{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:14px 0 6px;font-weight:600}
+aside h2:first-child{margin-top:2px}
+label.row{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
+label.row small{color:var(--dim);margin-left:auto;font:11px var(--mono)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+#classes label{display:flex;align-items:center;gap:7px;padding:2px 0;cursor:pointer}
+#classes .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+#classes small{margin-left:auto;color:var(--dim);font:11px var(--mono)}
+#search{width:100%;background:#0a0f17;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 8px;font:12px system-ui}
+#results{max-height:180px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:6px}
+#results div{padding:3px 8px;cursor:pointer;display:flex;gap:6px;border-bottom:1px solid #121a26}
+#results div:hover,#results div.sel{background:#182234}
+#results div small{color:var(--dim);margin-left:auto;font:10.5px var(--mono)}
+#inspector{font:11.5px var(--mono);background:#0a0f17;border:1px solid var(--line);border-radius:6px;padding:8px;min-height:60px;white-space:pre-wrap;word-break:break-all}
+#inspector b{color:var(--acc);font-weight:600}
+main{position:relative;overflow:hidden}
+#globe{position:absolute;inset:0}
+#twin{position:absolute;right:12px;bottom:12px;width:min(44vw,720px);height:min(46vh,460px);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#05070b;box-shadow:0 8px 30px #0009}
+#twin.big{top:12px;width:calc(55% - 12px);height:auto}
+#twin .lane{position:absolute;inset:0;display:none}
+#twin .lane.on{display:block}
+#twin x3d-canvas{width:100%;height:100%;display:block}
+#twin .tabs{position:absolute;left:6px;bottom:6px;z-index:2;display:flex;gap:4px}
+#twin .tabs button{padding:3px 9px;font-size:11px;background:#0b0f16cc}
+#twin .cap{position:absolute;left:8px;top:6px;font:11px var(--mono);color:#c8d2df;text-shadow:0 1px 2px #000;pointer-events:none;z-index:2;max-width:70%}
+#twin .tools{position:absolute;right:6px;top:4px;z-index:2;display:flex;gap:4px}
+#twin .tools button{padding:2px 7px;font-size:11px}
+#hud{position:absolute;left:12px;top:12px;background:#070a10d9;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:11px/1.55 var(--mono);color:var(--dim);max-width:460px;pointer-events:none}
+#hud .k{color:var(--ink)}
+#hud .ok{color:var(--ok)}#hud .bad{color:var(--bad)}#hud .warn{color:var(--acc)}
+#credit{position:absolute;left:12px;bottom:40px;font:11px system-ui;color:#c9d3e0;background:#000a;padding:3px 7px;border-radius:4px;display:none}
+.note{color:var(--dim);font-size:11.5px;margin:4px 0 0}
+a{color:#8ab4ff}
+.cesium-viewer-bottom{left:auto;right:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Geo-BIM v1</h1>
+  <span class="tag">IFC4 → X3D → 3D Tiles 1.1 · CesiumJS <span id="cver"></span> · studio: three.js / xgpu / X_ITE</span>
+  <nav>
+    <button id="bFrame">Frame building</button>
+    <button id="bRange">Frame range</button>
+    <button id="bRegion">Region</button>
+    <button id="bGlobe">Globe</button>
+    <button id="bOrbit">Orbit</button>
+  </nav>
+</header>
+<aside>
+  <h2>Layers</h2>
+  <label class="row"><input type="checkbox" id="lIfc" checked> IFC building <small id="nIfc">…</small></label>
+  <label class="row"><input type="checkbox" id="lRange" checked> Conformance range <small id="nRange">…</small></label>
+  <div class="seg" style="margin:2px 0 4px 24px">
+    <button id="f11" class="on" title="3D Tiles 1.1, glTF content">1.1 glTF</button>
+    <button id="f10" title="3D Tiles 1.0, b3dm content (same geometry)">1.0 b3dm</button>
+  </div>
+  <label class="row"><input type="checkbox" id="lRegion"> Geotiling region <small id="nRegion">off</small></label>
+  <label class="row"><input type="checkbox" id="lShadow" checked> Sun shadows</label>
+  <label class="row" title="21 June, local time (EDT). Moves the sun in CesiumJS and in the studio together.">Sun <input type="range" id="sunT" min="5.5" max="20.75" step="0.25" value="18.5" style="flex:1"> <small id="sunL">18:30</small></label>
+  <p class="note">Region tiles are the <a href="../../geotiling/v1/">geotiling v1</a> pyramid (imagery: Google, academic proof of concept only). They sit 0.7 to 2.3 m above the building floor up close, so they hide within 600 m of it.</p>
+
+  <h2>IFC classes</h2>
+  <div class="seg" style="margin-bottom:6px"><button id="cAll">All</button><button id="cNone">None</button><button id="cColor" class="on">Colour by class</button></div>
+  <div id="classes"></div>
+
+  <h2>Find an element</h2>
+  <input id="search" placeholder="name, class or GlobalId">
+  <div id="results"></div>
+
+  <h2>Inspector</h2>
+  <div id="inspector">Click the building in either view.</div>
+
+  <h2>About</h2>
+  <p class="note">Every IFC product is a feature of the tile (EXT_mesh_features + EXT_structural_metadata), so CesiumJS picks, styles and filters by GlobalId. The X3D twin is the same model with its IFC MetadataSets; a pick in either view selects in both. <a href="README.md">README</a> · <a href="ASSESSMENT.md">assessment</a> · <a href="NOTICE.md">notice</a></p>
+</aside>
+<main>
+  <div id="globe"></div>
+  <div id="hud">booting…</div>
+  <div id="credit">Region tiles: imagery and data Google (academic proof of concept)</div>
+  <div id="twin">
+    <div class="lane on" id="laneThree"></div>
+    <div class="lane" id="laneXgpu"></div>
+    <div class="lane" id="laneXite"></div>
+    <div class="cap" id="cap">studio · loading</div>
+    <div class="tools"><button id="tLink" title="Drive this view from the Cesium camera">Link camera</button><button id="tQ" title="Quality: high = GTAO + 4k soft shadows + glass transmission">High</button><button id="tBig" title="Split view">⤢</button></div>
+    <div class="tabs"><button id="eThree" class="on" title="three.js r187, WebGL2, PBR + GTAO">three.js</button><button id="eXgpu" title="x3d.wgpu compiled to wasm: WebGPU, else WebGL2">xgpu</button><button id="eXite" title="X_ITE 16.6, the X3D reference browser">X3D · X_ITE</button></div>
+  </div>
+</main>
+</div>
+
+<script>window.CESIUM_BASE_URL = 'vendor/cesium/';</script>
+<script src="vendor/cesium/Cesium.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type="module">
+import { createThreeStudio } from './app/three-studio.js';
+const XITE_SRC = '../../blender-x3d-io/v1/vendor/x_ite/x_ite.min.js';
+const $ = s => document.querySelector(s);
+const state = { sel: null, hidden: new Set(), colorByClass: true, index: null, byGid: new Map(),
+                ifc: null, range11: null, range10: null, region: null, format: '11', x3d: null,
+                enu: {}, errors: [] };
+window.__geobim = state;
+const report = e => { state.errors.push(String(e && e.message || e)); console.error(e); hud(); };
+
+// A colour per IFC class, fixed so screenshots compare across runs
+const CLASS_COLORS = { IfcMember:'#7aa7d9', IfcFurnishingElement:'#c9a27a', IfcColumn:'#d0d4dc', IfcLightFixture:'#fff1a8',
+  IfcBeam:'#9fb8a0', IfcWindow:'#7fe0f0', IfcWall:'#e8e2d6', IfcSlab:'#a59d93', IfcRoof:'#8d8f99' };
+
+// ------------------------------------------------------------------ Cesium
+$('#cver').textContent = Cesium.VERSION;
+Cesium.Ion.defaultAccessToken = '';
+const viewer = new Cesium.Viewer('globe', {
+  baseLayer: Cesium.ImageryLayer.fromProviderAsync(Cesium.TileMapServiceImageryProvider.fromUrl(
+    Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII'))),
+  baseLayerPicker:false, geocoder:false, homeButton:false, sceneModePicker:false, navigationHelpButton:false,
+  animation:false, timeline:false, fullscreenButton:false, infoBox:false, selectionIndicator:false,
+  shadows:true, terrainShadows:Cesium.ShadowMode.RECEIVE_ONLY, msaaSamples:4,
+  contextOptions:{ webgl:{ alpha:false, preserveDrawingBuffer:true } },
+});
+const scene = viewer.scene;
+window.viewer = viewer;  // for tools/probe.mjs
+scene.globe.baseColor = Cesium.Color.fromCssColorString('#0b1526');
+scene.globe.depthTestAgainstTerrain = false;
+scene.highDynamicRange = false;
+scene.postProcessStages.fxaa.enabled = true;
+viewer.shadowMap.softShadows = true;
+viewer.shadowMap.size = 2048;
+viewer.shadowMap.maximumDistance = 1500;
+viewer.clock.shouldAnimate = false;
+function setSunHour(hLocal) {  // 21 June 2026, EDT = UTC-4
+  const ms = Date.UTC(2026, 5, 21, 4, 0, 0) + hLocal * 3600e3;
+  viewer.clock.currentTime = Cesium.JulianDate.fromDate(new Date(ms));
+  const hh = Math.floor(hLocal), mm = Math.round((hLocal - hh) * 60);
+  document.querySelector('#sunL').textContent = `${hh}:${String(mm).padStart(2, '0')}`;
+}
+setSunHour(18.5);
+
+const ANCHOR_IFC = { lat: 37.2284, lon: -80.4234, h: 592.4 };
+
+function enuCheck(tileset, anchor) {
+  // Independent witness: our Python east-north-up frame vs Cesium's own (Law 25: two geodesy codes)
+  const m = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(anchor.lon, anchor.lat, anchor.h));
+  const t = tileset.root.transform;  // Matrix4, column-major like the JSON
+  let worst = 0;
+  for (let i = 0; i < 16; i++) {
+    const d = Math.abs(m[i] - t[i]);
+    worst = Math.max(worst, i >= 12 ? d / 1000 : d);  // origin compared in km so one scale reads both
+  }
+  return worst;
+}
+
+function ifcStyle() {
+  const cond = [];
+  if (state.sel) cond.push([`\${globalId} === '${state.sel}'`, "color('#ffa31a')"]);
+  if (state.colorByClass) for (const [k, c] of Object.entries(CLASS_COLORS)) cond.push([`\${ifcClass} === '${k}'`, `color('${c}')`]);
+  cond.push(['true', "color('#ffffff')"]);
+  const hidden = [...state.hidden];
+  const show = hidden.length ? hidden.map(c => `\${ifcClass} !== '${c}'`).join(' && ') : 'true';
+  return new Cesium.Cesium3DTileStyle({ color: { conditions: cond }, show });
+}
+function restyle() { if (state.ifc) state.ifc.style = ifcStyle(); }
+
+async function loadTilesets() {
+  const ifc = await Cesium.Cesium3DTileset.fromUrl('data/ifc/tileset.json', { maximumScreenSpaceError: 4 });
+  ifc.shadows = Cesium.ShadowMode.ENABLED;
+  ifc.colorBlendMode = Cesium.Cesium3DTileColorBlendMode.MIX;  // HIGHLIGHT multiplies and hid the class colours
+  ifc.colorBlendAmount = 0.55;
+  scene.primitives.add(ifc); state.ifc = ifc;
+  state.enu.ifc = enuCheck(ifc, ANCHOR_IFC);
+  restyle();
+  const rr = await (await fetch('data/range/range-receipt.json')).json();
+  const anchorRange = { lat: rr.anchor.lat, lon: rr.anchor.lon, h: rr.anchor.h_ellipsoidal };
+  for (const v of ['11', '10']) {
+    const t = await Cesium.Cesium3DTileset.fromUrl(`data/range/tileset_${v}.json`, { maximumScreenSpaceError: 8 });
+    t.show = v === state.format;
+    t.shadows = Cesium.ShadowMode.ENABLED;
+    scene.primitives.add(t); state['range' + v] = t;
+    state.enu['range' + v] = enuCheck(t, anchorRange);
+  }
+  state.rangeAnchor = anchorRange;
+}
+
+async function setRegion(on) {
+  $('#lRegion').checked = on; $('#bRegion').classList.toggle('on', on);
+  $('#credit').style.display = on ? 'block' : 'none';
+  if (on && !state.region) {
+    try {
+      state.region = await Cesium.Cesium3DTileset.fromUrl('../../geotiling/v1/tileset.json', { maximumScreenSpaceError: 8 });
+      state.region.shadows = Cesium.ShadowMode.RECEIVE_ONLY;
+      scene.primitives.add(state.region);
+    } catch (e) { report('region: ' + e.message); $('#nRegion').textContent = 'missing'; return; }
+  }
+  if (state.region) state.region.show = on && !nearBuilding();
+}
+function nearBuilding() {
+  const c = scene.camera.positionCartographic;
+  const b = Cesium.Cartesian3.fromDegrees(ANCHOR_IFC.lon, ANCHOR_IFC.lat, ANCHOR_IFC.h);
+  return Cesium.Cartesian3.distance(scene.camera.positionWC, b) < 600 && c.height < 2500;
+}
+
+function frame(tileset, range, pitch = -28, heading = 35) {
+  if (!tileset) return;
+  const bs = tileset.boundingSphere;
+  scene.camera.flyToBoundingSphere(bs, { duration: 1.6,
+    offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(heading), Cesium.Math.toRadians(pitch), range ?? bs.radius * 3.2) });
+}
+
+// local scene point (X3D Y-up, building frame) -> ECEF, through the tileset's own root transform
+function sceneToWorld(p) {
+  const local = new Cesium.Cartesian3(p[0], -p[2], p[1]);  // (east, north, up)
+  return Cesium.Matrix4.multiplyByPoint(state.ifc.root.transform, local, new Cesium.Cartesian3());
+}
+function flyToElement(gid) {
+  const e = state.byGid.get(gid); if (!e || !e.centerScene) return;
+  const [a, b] = e.boundsScene;
+  const r = Math.max(2.5, 0.5 * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  scene.camera.flyToBoundingSphere(new Cesium.BoundingSphere(sceneToWorld(e.centerScene), r),
+    { duration: 1.2, offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(30), Cesium.Math.toRadians(-25), r * 5) });
+}
+
+// ------------------------------------------------------------------ selection (one owner: state.sel)
+function select(gid, from) {
+  state.sel = gid || null;
+  restyle();
+  const e = gid && state.byGid.get(gid);
+  if (!e) { $('#inspector').textContent = 'Nothing selected.'; xSelect(null); renderResults(); return; }
+  const lines = [`<b>${esc(e.name)}</b>`, `${e.ifcClass}  ·  #${e.featureId}`, `GlobalId  ${e.globalId}`,
+    `storey    ${e.storey}`, `status    ${e.status}`, `surface   ${e.surface}`, `role      ${e.role}`, `pset      ${e.pset}`];
+  if (state.lastPick && state.lastPick.gid === gid) lines.push('', `picked in ${state.lastPick.from}; tile property read: ${state.lastPick.tileName ?? '-'}`);
+  $('#inspector').innerHTML = lines.join('\n');
+  xSelect(e);
+  renderResults();
+  if (from !== 'cesium') flyToElement(gid);
+  if (from !== 'studio') lanes.three?.focus?.(gid);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+
+const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
+handler.setInputAction(ev => {
+  const p = scene.pick(ev.position);
+  if (p instanceof Cesium.Cesium3DTileFeature && p.tileset === state.ifc) {
+    const gid = p.getProperty('globalId');
+    state.lastPick = { gid, from: 'CesiumJS (feature table)', tileName: p.getProperty('name') };
+    select(gid, 'cesium');
+  } else if (!p) select(null);
+}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+// ------------------------------------------------------------------ panel
+function renderClasses() {
+  const counts = {};
+  for (const e of state.index.elements) counts[e.ifcClass] = (counts[e.ifcClass] || 0) + 1;
+  $('#classes').innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+    `<label><input type="checkbox" data-c="${k}" ${state.hidden.has(k) ? '' : 'checked'}><span class="sw" style="background:${CLASS_COLORS[k] || '#fff'}"></span>${k.replace(/^Ifc/, '')}<small>${n}</small></label>`).join('');
+  for (const cb of document.querySelectorAll('#classes input')) cb.onchange = () => {
+    cb.checked ? state.hidden.delete(cb.dataset.c) : state.hidden.add(cb.dataset.c); restyle(); xVisibility(); };
+}
+function renderResults() {
+  const q = $('#search').value.trim().toLowerCase();
+  const rows = state.index.elements.filter(e => !q || `${e.name} ${e.ifcClass} ${e.globalId}`.toLowerCase().includes(q)).slice(0, 200);
+  $('#results').innerHTML = rows.map(e => `<div data-g="${esc(e.globalId)}" class="${e.globalId === state.sel ? 'sel' : ''}">${esc(e.name)}<small>${e.ifcClass.replace(/^Ifc/, '')}</small></div>`).join('');
+  for (const d of $('#results').children) d.onclick = () => { state.lastPick = null; select(d.dataset.g, 'list'); };
+}
+$('#search').oninput = renderResults;
+$('#cAll').onclick = () => { state.hidden.clear(); renderClasses(); restyle(); xVisibility(); };
+$('#cNone').onclick = () => { for (const e of state.index.elements) state.hidden.add(e.ifcClass); renderClasses(); restyle(); xVisibility(); };
+$('#cColor').onclick = () => { state.colorByClass = !state.colorByClass; $('#cColor').classList.toggle('on', state.colorByClass); restyle(); };
+$('#lIfc').onchange = e => { state.ifc.show = e.target.checked; };
+$('#lRange').onchange = e => { state.range10.show = e.target.checked && state.format === '10'; state.range11.show = e.target.checked && state.format === '11'; };
+for (const v of ['11', '10']) $('#f' + v).onclick = () => {
+  state.format = v; $('#f11').classList.toggle('on', v === '11'); $('#f10').classList.toggle('on', v === '10');
+  const on = $('#lRange').checked; state.range11.show = on && v === '11'; state.range10.show = on && v === '10'; };
+$('#lRegion').onchange = e => setRegion(e.target.checked);
+$('#lShadow').onchange = e => { viewer.shadows = e.target.checked; };
+$('#sunT').oninput = e => { setSunHour(+e.target.value); if (state.ifc) lanes.three?.setSun?.(sunLocal()); };
+$('#bFrame').onclick = () => frame(state.ifc, 70);
+$('#bRange').onclick = () => frame(state.format === '10' ? state.range10 : state.range11, 1300, -32, 20);
+$('#bRegion').onclick = async () => { await setRegion(true); scene.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(ANCHOR_IFC.lon, ANCHOR_IFC.lat - 0.07, 9000), orientation: { pitch: Cesium.Math.toRadians(-38) }, duration: 2 }); };
+$('#bGlobe').onclick = () => scene.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(ANCHOR_IFC.lon, ANCHOR_IFC.lat, 1.6e7), duration: 2.2 });
+let orbit = null;
+$('#bOrbit').onclick = () => {
+  if (orbit) { orbit(); orbit = null; $('#bOrbit').classList.remove('on'); scene.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); return; }
+  const c = state.ifc.boundingSphere.center; let h = 0.6;
+  const tick = scene.preRender.addEventListener(() => { h += 0.0025; scene.camera.lookAt(c, new Cesium.HeadingPitchRange(h, Cesium.Math.toRadians(-24), 70)); });
+  orbit = () => tick(); $('#bOrbit').classList.add('on');
+};
+
+// ------------------------------------------------------------------ HUD (reports only what it measured)
+function hud() {
+  const s = t => t ? `${t.statistics?.numberOfTilesWithContentReady ?? '?'} ready` : '–';
+  const f = (x, tol) => x === undefined ? '–' : `<span class="${x < tol ? 'ok' : 'bad'}">${x.toExponential(1)}</span>`;
+  let feats = 0;
+  if (state.ifc) { const c = state.ifc.root.content; feats = c ? c.featuresLength : 0; }
+  $('#nIfc').textContent = state.ifc ? `${feats} feat` : '…';
+  $('#nRange').textContent = state.range11 ? (state.format === '11' ? s(state.range11) : s(state.range10)) : '…';
+  if (state.region) $('#nRegion').textContent = state.region.show ? s(state.region) : 'hidden near site';
+  const gl = scene.context.webgl2 ? 'WebGL2' : 'WebGL1';
+  $('#hud').innerHTML = [
+    `<span class="k">CesiumJS ${Cesium.VERSION}</span> · ${gl} · offline (no ion)`,
+    `IFC tileset: <span class="k">${s(state.ifc)}</span>, features <span class="${feats === 111 ? 'ok' : 'warn'}">${feats}</span> / ${state.index ? state.index.count : '?'} in table`,
+    `range 1.1: ${s(state.range11)} · range 1.0: ${s(state.range10)}`,
+    `ENU frame vs Cesium: ifc ${f(state.enu.ifc, 1e-6)} · range ${f(state.enu.range11, 1e-6)}`,
+    `studio: <span class="k">${state.lane} ${state.x3d ? state.x3d.status : "loading"}</span>`,
+    `selected: <span class="k">${state.sel ?? '–'}</span>`,
+    ...state.errors.slice(-3).map(e => `<span class="bad">${esc(e)}</span>`),
+  ].join('<br>');
+}
+setInterval(() => { hud(); if (state.region && $('#lRegion').checked) state.region.show = !nearBuilding(); }, 500);
+
+// ------------------------------------------------------------------ studio pane: three.js | xgpu | X_ITE
+// One selection owner (state.sel); each lane only draws it. Lanes are created on first use and
+// paused when hidden, so only one extra GL context renders at a time.
+const lanes = {};
+state.lane = 'three';
+const cap = t => { $('#cap').innerHTML = t; };
+
+// Building frame <-> Cesium: X3D/glTF local (x east, y up, z south) = tile frame (e, n, u) turned
+function cesiumCameraLocal() {
+  const inv = Cesium.Matrix4.inverseTransformation(state.ifc.root.transform, new Cesium.Matrix4());
+  const c = scene.camera;
+  const p = Cesium.Matrix4.multiplyByPoint(inv, c.positionWC, new Cesium.Cartesian3());
+  const d = Cesium.Matrix4.multiplyByPointAsVector(inv, c.directionWC, new Cesium.Cartesian3());
+  const u = Cesium.Matrix4.multiplyByPointAsVector(inv, c.upWC, new Cesium.Cartesian3());
+  const t = v => [v.x, v.z, -v.y];
+  return { pos: t(p), dir: t(d), up: t(u), fovy: c.frustum.fovy };
+}
+// Cesium's own sun at the clock time, as a unit vector in the building frame
+function sunLocal() {
+  const t = viewer.clock.currentTime;
+  const sunI = Cesium.Simon1994PlanetaryPositions.computeSunPositionInEarthInertialFrame(t);
+  const m = Cesium.Transforms.computeTemeToPseudoFixedMatrix(t) || Cesium.Matrix3.IDENTITY;
+  const sunF = Cesium.Matrix3.multiplyByVector(m, sunI, new Cesium.Cartesian3());
+  const inv = Cesium.Matrix4.inverseTransformation(state.ifc.root.transform, new Cesium.Matrix4());
+  const site = state.ifc.root.transform; const origin = new Cesium.Cartesian3(site[12], site[13], site[14]);
+  const toSun = Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(sunF, origin, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+  const l = Cesium.Matrix4.multiplyByPointAsVector(inv, toSun, new Cesium.Cartesian3());
+  return [l.x, l.z, -l.y];
+}
+
+async function ensureLane(name) {
+  if (lanes[name]) return lanes[name];
+  const host = { three: '#laneThree', xgpu: '#laneXgpu', xite: '#laneXite' }[name];
+  cap(`${name} · loading…`);
+  try {
+    if (name === 'three') {
+      lanes.three = await createThreeStudio($(host), { glbUrl: 'data/ifc/confluence-features.glb', index: state.index,
+        onPick: (gid, from) => { state.lastPick = { gid, from }; select(gid, 'studio'); } });
+      lanes.three.setSun(sunLocal());
+    } else if (name === 'xgpu') {
+      const { createXgpuStudio } = await import('./app/xgpu-studio.js');
+      lanes.xgpu = await createXgpuStudio($(host), { x3dUrl: 'data/x3d/confluence-local.x3d' });
+    } else {
+      lanes.xite = await createXite($(host));
+    }
+  } catch (e) {
+    lanes[name] = { failed: String(e.message || e), pause() {}, resume() {}, select() {}, setHidden() {}, stats: () => ({ failed: String(e.message || e) }) };
+    report(`${name} lane: ${e.message || e}`);
+  }
+  lanes[name].setHidden?.(state.hidden);
+  lanes[name].select?.(state.sel);
+  return lanes[name];
+}
+async function showLane(name) {
+  state.lane = name;
+  for (const [k, id] of Object.entries({ three: 'eThree', xgpu: 'eXgpu', xite: 'eXite' })) $('#' + id).classList.toggle('on', k === name);
+  for (const [k, id] of Object.entries({ three: 'laneThree', xgpu: 'laneXgpu', xite: 'laneXite' })) $('#' + id).classList.toggle('on', k === name);
+  for (const [k, l] of Object.entries(lanes)) if (k !== name) l.pause?.();
+  const lane = await ensureLane(name);
+  lane.resume?.();
+  $('#tLink').disabled = name !== 'three'; $('#tQ').disabled = name !== 'three';
+  laneCaption();
+}
+function laneCaption() {
+  const l = lanes[state.lane]; if (!l) return;
+  const s = l.stats();
+  if (s.failed) return cap(`<span style="color:#ff6b6b">${state.lane} failed: ${esc(s.failed)}</span>`);
+  if (state.lane === 'three') cap(`${s.engine} · ${s.triangles.toLocaleString()} tris · ${s.features} IFC features · ${s.quality}`);
+  else if (state.lane === "xgpu") cap(`x3d.wgpu · ${esc(String(s.adapter).split(" on ")[0])} · ${esc(s.load)} · view only (no pick API yet)`);
+  else cap(`X_ITE ${esc(s.version || '')} · X3D with ${state.index.count} IFC MetadataSets · pick syncs`);
+}
+$('#eThree').onclick = () => showLane('three');
+$('#eXgpu').onclick = () => showLane('xgpu');
+$('#eXite').onclick = () => showLane('xite');
+$('#tBig').onclick = () => { $('#twin').classList.toggle('big'); };
+let linked = false;
+$('#tLink').onclick = () => {
+  linked = !linked; $('#tLink').classList.toggle('on', linked); lanes.three?.setLinked(linked);
+};
+scene.postRender.addEventListener(() => {
+  if (linked && state.lane === 'three' && lanes.three?.setCamera) { const c = cesiumCameraLocal(); lanes.three.setCamera(c.pos, c.dir, c.up, c.fovy); }
+});
+const QUALITY = ['high', 'medium', 'low'];
+$('#tQ').onclick = () => {
+  const q = QUALITY[(QUALITY.indexOf(lanes.three?.stats().quality || 'high') + 1) % 3];
+  lanes.three?.setQuality(q); $('#tQ').textContent = q[0].toUpperCase() + q.slice(1); laneCaption();
+};
+setInterval(laneCaption, 1000);
+
+// ---- X_ITE reference lane (the X3D file itself, with its IFC MetadataSets)
+async function createXite(host) {
+  if (!window.X3D) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = XITE_SRC; s.onload = ok; s.onerror = () => bad(new Error('X_ITE not found at ' + XITE_SRC)); document.head.appendChild(s); });
+  const canvas = document.createElement('x3d-canvas');
+  for (const [k, v] of [['splashScreen', 'false'], ['contextMenu', 'false'], ['notifications', 'false']]) canvas.setAttribute(k, v);
+  host.appendChild(canvas);
+  const browser = X3D.getBrowser(canvas);
+  await browser.loadURL(new X3D.MFString('data/x3d/confluence-local.x3d'));
+  const xs = browser.currentScene;
+  const touch = xs.getNamedNode('TOUCH');
+  touch.addFieldCallback('geobim', 'touchTime', () => {
+    const p = touch.hitPoint_changed; const pt = [p.x, p.y, p.z];
+    const gid = elementAt(pt);
+    state.lastPick = { gid, from: `X_ITE (TouchSensor hit ${pt.map(v => v.toFixed(2)).join(' ')})` };
+    if (gid) select(gid, 'studio');
+  });
+  return {
+    pause() { browser.beginUpdate && browser.endUpdate && browser.endUpdate(); },
+    resume() { browser.beginUpdate && browser.beginUpdate(); },
+    stats: () => ({ version: browser.version ? 'v' + browser.version : '' }),
+    select(gid) {
+      const sel = xs.getNamedNode('SEL'); const e = gid && state.byGid.get(gid);
+      if (!e || !e.boundsScene) { sel.scale = new X3D.SFVec3f(0.0001, 0.0001, 0.0001); return; }
+      const [a, b] = e.boundsScene, pad = 0.08;
+      sel.translation = new X3D.SFVec3f((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+      sel.scale = new X3D.SFVec3f(b[0] - a[0] + pad, b[1] - a[1] + pad, b[2] - a[2] + pad);
+    },
+    setHidden(hidden) {
+      for (const e of state.index.elements) {
+        const n = xs.getNamedNode('g' + e.globalId.replace(/\$/g, '__'));
+        if (n && 'visible' in n) n.visible = !hidden.has(e.ifcClass);
+      }
+    },
+  };
+}
+// An X3D hit point is in the building frame; the element is the smallest IFC box containing it.
+function elementAt(pt) {
+  let best = null, bestVol = Infinity;
+  const eps = 0.03;
+  for (const e of state.index.elements) {
+    if (!e.boundsScene || state.hidden.has(e.ifcClass)) continue;
+    const [a, b] = e.boundsScene;
+    if (pt.every((v, i) => v >= a[i] - eps && v <= b[i] + eps)) {
+      const vol = (b[0] - a[0] + eps) * (b[1] - a[1] + eps) * (b[2] - a[2] + eps);
+      if (vol < bestVol) { bestVol = vol; best = e.globalId; }
+    }
+  }
+  return best;
+}
+function xSelect(e) { for (const l of Object.values(lanes)) l.select?.(e ? e.globalId : null); }
+function xVisibility() { for (const l of Object.values(lanes)) l.setHidden?.(state.hidden); }
+
+// hooks for tools/probe.mjs
+state.api = { select, sceneToWorld, elementAt, lanes, showLane, cesiumCameraLocal, sunLocal };
+
+// ------------------------------------------------------------------ boot
+(async () => {
+  try {
+    state.index = await (await fetch('data/ifc/ifc-index.json')).json();
+    for (const e of state.index.elements) state.byGid.set(e.globalId, e);
+    renderClasses(); renderResults();
+    await loadTilesets();
+    frame(state.ifc, 70);
+    hud();
+  } catch (e) { report(e); }
+  await showLane('three');
+  state.x3d = { status: lanes.three?.failed ? 'failed' : 'ready' };
+  state.booted = true; hud();
+})();
+</script>
+</body>
+</html>
