@@ -1,0 +1,8 @@
+x3d.wgpu wasm build for geo-bim (crate x3d-web)
+source: hagopjay/x3d.wgpu branch feat/glb-inline-geometry, commit 7f3629e93fd1dbcf01929e39c97174a6101f38d7 (on main 53f6b4c)
+steps:  cargo build -p x3d-web --target wasm32-unknown-unknown --profile web
+        wasm-bindgen 0.2.130 --target web --no-typescript --remove-name-section --remove-producers-section --out-dir pkg target/wasm32-unknown-unknown/web/x3d_web.wasm
+        wasm-opt (binaryen npm) -Oz --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue
+why:    InlineGeometry reads .glb, and InlineGeometry/ImageTexture take files handed over by Viewer.provide_file
+sha256: 69ded5a1cd36be83116f6a18c73b962f4c9913c76411929b45997717948eb75c
+licence: MIT OR Apache-2.0 (x3d.wgpu)
