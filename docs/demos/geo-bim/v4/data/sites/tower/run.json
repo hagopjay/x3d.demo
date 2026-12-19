@@ -1,0 +1,89 @@
+{
+ "versions": {
+  "ifcopenshell": "0.9.0.post1",
+  "python": "3.13.18"
+ },
+ "site": "tower",
+ "steps": [
+  {
+   "title": "tower: open and validate",
+   "call": "ifcopenshell.open(path); ifcopenshell.validate.validate(model, json_logger)",
+   "lines": [
+    "Architecture: IFC4, 972 products, 0 validation statements"
+   ],
+   "ms": 874,
+   "ok": true
+  },
+  {
+   "title": "tower: IDS before enrichment",
+   "call": "ifctester.open/validate: 5 specifications",
+   "lines": [
+    "Architecture: Elements are named: 903/903 pass",
+    "Architecture: Elements have a material: 903/903 pass",
+    "Architecture: Elements are classified: 0/903 pass",
+    "Architecture: Elements have quantities: 0/903 pass",
+    "Architecture: Embodied carbon is declared: 0/903 pass"
+   ],
+   "ms": 227,
+   "ok": true
+  },
+  {
+   "title": "tower: triangulate",
+   "call": "ifcopenshell.geom.iterator(settings, model, threads); use-world-coords",
+   "lines": [
+    "Architecture: 903 shapes, 10836 triangles",
+    "903 unique elements after de-duplicating by GlobalId (0 duplicates dropped)"
+   ],
+   "ms": 497,
+   "ok": true
+  },
+  {
+   "title": "tower/Architecture: enrich",
+   "call": "ifcopenshell.api.run(material|pset|classification|sequence|cost|georeference|root|spatial)",
+   "lines": [
+    "sensors: 4 IfcSensor entities placed on MOVEMENTSENSOR, SOUNDSENSOR, TEMPERATURESENSOR, WINDSENSOR",
+    "project units: length x1.0 m, area x1.0 m2, volume x1.0 m3",
+    "classification.add_reference: 6 references on 907 elements",
+    "sequence: work plan + schedule + 6 tasks (phases start 2026-09-18 finish 2027-03-10)",
+    "material: 1 materials created; 903 of 907 elements already had one",
+    "cost: 7 BoQ items; quantities for 907 elements; total mass 14,386,227 kg, carbon 3,458,201 kgCO2e, cost $3,419,015 (illustrative rates)",
+    "added: 2 IfcClassification, 6 IfcClassificationReference, 6 IfcTask, 1 IfcMaterial, 907 IfcElementQuantity, 907 Pset, 7 IfcCostItem"
+   ],
+   "ms": 1747,
+   "ok": true
+  },
+  {
+   "title": "tower: IDS after enrichment",
+   "call": "ifctester validate on the enriched files",
+   "lines": [
+    "Architecture: Elements are named: 907/907 pass",
+    "Architecture: Elements have a material: 907/907 pass",
+    "Architecture: Elements are classified: 907/907 pass",
+    "Architecture: Elements have quantities: 907/907 pass",
+    "Architecture: Embodied carbon is declared: 907/907 pass"
+   ],
+   "ms": 467,
+   "ok": true
+  },
+  {
+   "title": "tower: clash detection",
+   "call": "ifcclash.Clasher.clash(): intersection, tolerance 2 mm",
+   "lines": [
+    "Slabs x columns, walls and windows: 32 intersections"
+   ],
+   "ms": 577,
+   "ok": true
+  },
+  {
+   "title": "tower: write glTF, 3D Tiles, X3D, graph",
+   "call": "geom -> EXT_mesh_features + EXT_structural_metadata; tileset.json root = ENU * Rz(theta)",
+   "lines": [
+    "tower.glb: 1,277,284 bytes, 903 features, 10,836 triangles",
+    "tileset.json root = ENU(37.22895, -80.42290, 592.4) * Rz(0.00 deg)",
+    "graph.json: 6451 relationships, 4 sensors, 32 clashes"
+   ],
+   "ms": 980,
+   "ok": true
+  }
+ ]
+}
