@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geo-BIM v4: a tower on the Drillfield through seven IFC revisions, with the v3 sites, on the Cesium globe</title>
+<link rel="stylesheet" href="../v1/vendor/cesium/Widgets/widgets.css">
+<style>
+:root{--bg:#070a10;--panel:#0d121b;--line:#1d2636;--ink:#d8e0ec;--dim:#8794a8;--acc:#ffb547;--ok:#5fd39a;--bad:#ff6b6b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:44px 1fr;height:100%}
+header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);background:#0a0e15}
+header h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .tag{font:11px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+header{gap:10px;overflow:hidden}header nav{flex:none}header nav button{padding:5px 8px}header .grp,header .seg2{flex:none}header .seg2 button{white-space:nowrap}
+header nav{margin-left:auto;display:flex;gap:6px}
+button,.btn{background:#141b27;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:12px system-ui,sans-serif;cursor:pointer}
+button:hover{border-color:#34445e}
+button.on{border-color:var(--acc);color:var(--acc)}
+aside{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:10px 12px}
+aside h2{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:14px 0 6px;font-weight:600}
+aside h2:first-child{margin-top:2px}
+label.row{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
+label.row small{color:var(--dim);margin-left:auto;font:11px var(--mono)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+#classes label{display:flex;align-items:center;gap:7px;padding:2px 0;cursor:pointer}
+#classes .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+#classes small{margin-left:auto;color:var(--dim);font:11px var(--mono)}
+#search{width:100%;background:#0a0f17;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 8px;font:12px system-ui}
+#results{max-height:180px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:6px}
+#results div{padding:3px 8px;cursor:pointer;display:flex;gap:6px;border-bottom:1px solid #121a26}
+#results div:hover,#results div.sel{background:#182234}
+#results div small{color:var(--dim);margin-left:auto;font:10.5px var(--mono)}
+#inspector{font:11.5px var(--mono);background:#0a0f17;border:1px solid var(--line);border-radius:6px;padding:8px;min-height:60px;white-space:pre-wrap;word-break:break-all}
+#inspector b{color:var(--acc);font-weight:600}
+main{position:relative;overflow:hidden}
+#globe{position:absolute;inset:0}
+#twin{position:absolute;right:12px;bottom:12px;width:min(44vw,720px);height:min(46vh,460px);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#05070b;box-shadow:0 8px 30px #0009}
+#twin.big{top:12px;width:calc(55% - 12px);height:auto}
+#twin .lane{position:absolute;inset:0;display:none}
+#twin .lane.on{display:block}
+#twin x3d-canvas{width:100%;height:100%;display:block}
+#twin .tabs{position:absolute;left:6px;bottom:6px;z-index:2;display:flex;gap:4px}
+#twin .tabs button{padding:3px 9px;font-size:11px;background:#0b0f16cc}
+#twin .cap{position:absolute;left:8px;top:6px;font:11px var(--mono);color:#c8d2df;text-shadow:0 1px 2px #000;pointer-events:none;z-index:2;max-width:70%}
+#twin .tools{position:absolute;right:6px;top:4px;z-index:2;display:flex;gap:4px}
+#twin .tools button{padding:2px 7px;font-size:11px}
+#hud{position:absolute;left:12px;top:12px;background:#070a10e0;border:1px solid var(--line);border-radius:8px;padding:7px 10px 8px;font:10.5px/1.45 var(--mono);color:var(--dim);width:min(600px,calc(100% - 370px));pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 6px 24px #0008}
+#hud.min .sec:not(.keep){display:none}
+#hud .grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
+#hud .sec{min-width:0}
+#hud .sec.wide{grid-column:1/3}
+#hud .h{color:var(--acc);font-weight:600;letter-spacing:.6px;font-size:9.5px;text-transform:uppercase;border-bottom:1px solid #1d2636;margin:3px 0 2px;padding-bottom:1px}
+#hud .r{display:flex;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .r>span:first-child{color:#6c7a8f;min-width:68px}
+#hud .bar{display:inline-block;height:6px;border-radius:2px;vertical-align:middle;margin-right:1px}
+#hud .k{color:var(--ink)}
+#above{position:absolute;right:12px;top:12px;width:300px;height:226px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#05070b;box-shadow:0 8px 30px #0009;cursor:crosshair}
+#above canvas{display:block;width:100%;height:100%}
+#above .lbl{position:absolute;left:7px;top:5px;right:7px;font:10.5px/1.35 var(--mono);color:#dfe7f2;text-shadow:0 1px 2px #000,0 0 6px #000;pointer-events:none}
+#above .lbl b{color:var(--acc)}
+#above .leg{position:absolute;left:7px;bottom:5px;font:9.5px var(--mono);color:#b9c4d3;text-shadow:0 1px 2px #000;pointer-events:none}
+#twin.big ~ #above{right:auto;left:12px;top:auto;bottom:72px;width:260px;height:196px}
+main:has(#twin.big) #hud{width:calc(45% - 36px)}
+main:has(#twin.big) #hud .sec:not(.keep){display:none}
+main:has(#twin.big) #hud .grid{grid-template-columns:1fr}
+#hud .ok{color:var(--ok)}#hud .bad{color:var(--bad)}#hud .warn{color:var(--acc)}
+#toast{position:absolute;left:12px;bottom:72px;max-width:calc(100% - min(44vw,720px) - 40px);background:#070a10e8;border:1px solid #ffb54766;border-radius:10px;padding:10px 16px;font:13px/1.45 system-ui;color:var(--ink);box-shadow:0 10px 36px #000a;pointer-events:none;opacity:0;transition:opacity .5s}
+#toast.on{opacity:1}
+#toast b{color:var(--acc);font-weight:600}
+#credit{position:absolute;left:12px;bottom:40px;font:11px system-ui;color:#c9d3e0;background:#000a;padding:3px 7px;border-radius:4px;display:none}
+.note{color:var(--dim);font-size:11.5px;margin:4px 0 0}
+a{color:#8ab4ff}
+.cesium-viewer-bottom{left:auto;right:12px}
+header .seg2{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+header .seg2 button{border:0;border-radius:0;padding:5px 11px;background:#0e141f}
+header .seg2 button.on{background:#1b2638;color:var(--acc)}
+header .grp{display:flex;align-items:center;gap:6px;font:10.5px var(--mono);color:var(--dim)}
+#siteInfo{font:11px/1.45 var(--mono);color:#aeb9c9;background:#0a0f17;border:1px solid var(--line);border-radius:6px;padding:7px 8px}
+#siteInfo b{color:var(--acc);font-weight:600}
+#siteInfo .dim{color:#6c7a8f}
+#legend{display:flex;height:8px;border-radius:3px;overflow:hidden;margin:4px 0 2px}
+#legend span{flex:1}
+#legendL{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--dim)}
+.live .v{font:11px var(--mono);display:flex;gap:6px;padding:1px 0}.live .v span:first-child{color:#8794a8;flex:1}.live .v b{color:#cfe8ff;font-weight:500}
+#liveMsg{font:10px var(--mono);color:#5d6c82;word-break:break-all;margin-top:3px}
+#biz{position:absolute;left:12px;top:12px;width:min(640px,calc(100% - 24px));background:#070a10ea;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:none;backdrop-filter:blur(6px);box-shadow:0 6px 24px #0008;max-height:calc(100% - 40px);overflow:auto}
+main.biz #biz{display:block;width:calc(100% - min(36vw,560px) - 36px);max-height:calc(100% - 24px)}main.biz #hud{display:none}
+main.biz #twin:not(.big){width:min(36vw,560px);height:min(42vh,400px)}
+.cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) !important}
+#biz h3{margin:0 0 2px;font-size:15px;font-weight:600}#biz .sub{color:var(--dim);font-size:12px;margin-bottom:10px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.card{background:#0c121c;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.card .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim)}
+.card .n{font-size:22px;font-weight:600;line-height:1.2;color:#eaf1fb}.card .n small{font-size:12px;color:var(--dim);font-weight:400}
+.card .d{font-size:11px;color:#8fa0b6}
+.ph{display:grid;grid-template-columns:86px 1fr 40px;gap:6px;align-items:center;font:11px var(--mono);margin:2px 0;color:#aeb9c9}
+.ph .bar{height:8px;background:#141c2a;border-radius:4px;overflow:hidden;position:relative}
+.ph .bar i{display:block;height:100%;background:linear-gradient(90deg,#3a8f78,#5fd39a)}
+.ph .bar i.c{background:linear-gradient(90deg,#9c6a1f,#ffb547)}
+#biz h4{margin:10px 0 3px;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);font-weight:600}
+#biz p{margin:6px 0 0;font-size:12px;color:#aab6c8}
+#runModal{position:absolute;inset:0;background:#02040aef;z-index:50;display:none;align-items:center;justify-content:center}
+#runModal.on{display:flex}
+#runBox{width:min(980px,92vw);height:min(720px,86vh);background:#070b12;border:1px solid #26334a;border-radius:10px;display:flex;flex-direction:column;box-shadow:0 20px 60px #000c}
+#runBox header{height:auto;padding:9px 14px;display:flex;gap:10px}
+#runLog{flex:1;overflow:auto;margin:0;padding:12px 14px;font:11.5px/1.5 var(--mono);color:#b7c4d6;white-space:pre-wrap}
+#runLog .c{color:#ffb547}#runLog .ok{color:#5fd39a}#runLog .bad{color:#ff6b6b}#runLog .t{color:#58d6ff}
+.pill{display:inline-block;padding:0 6px;border-radius:9px;background:#1b2638;font:10px var(--mono);color:#9fb4d0}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Geo-BIM v4</h1>
+  <span class="tag">IFC4 / IFC4X3 · IfcOpenShell · 3D Tiles 1.1 · CesiumJS <span id="cver"></span> · three.js / xgpu / X_ITE</span>
+  <div class="grp">site <div class="seg2" id="siteSeg"></div></div>
+  <div class="grp">view <div class="seg2" id="audSeg"><button data-a="tech" class="on" title="Dense technical readout">Technical</button><button data-a="biz" title="KPIs and plain-language numbers for a client or investor">Business</button></div></div>
+  <div class="grp" title="Same terrain, two looks. Google-derived imagery is the default; the open look is a hypsometric tint with contours and hillshade, no imagery.">ground <div class="seg2" id="gndSeg"><button data-g="google" class="on">Google imagery</button><button data-g="open">Open terrain</button></div></div>
+  <nav>
+    <button id="bFrame">Frame building</button>
+    <button id="bRange">Frame range</button>
+    <button id="bRegion">Region</button>
+    <button id="bGlobe">Globe</button>
+    <button id="bDrill" title="The Drillfield 0.25 m ground around the building">Drillfield</button>
+    <button id="bOrbit">Orbit</button>
+    <button id="bTour" class="on" title="Globe to IFC element in six steps; click again to stop">▶ Tour</button>
+  </nav>
+</header>
+<aside>
+  <h2>Site</h2>
+  <div id="siteInfo">…</div>
+  <button id="bRun" style="margin-top:6px;width:100%" title="Replay the IfcOpenShell run that built this site's data">▶ IfcOpenShell run (replay)</button>
+
+  <h2>Time · colour</h2>
+  <div class="row" style="display:flex;gap:6px;align-items:center"><button id="dayPlay">▶ Play</button><input type="range" id="dayT" style="flex:1" step="1"><small id="dayL" style="font:11px var(--mono);color:var(--acc)"></small></div>
+  <div class="note" style="margin:2px 0 6px">Programme dates are simulated (labelled); each element has a start and finish day from its IfcTask.</div>
+  <div class="seg" id="cbSeg"><button data-m="class" class="on">Class</button><button data-m="natural">Natural</button><button data-m="phase">Phase</button><button data-m="progress">Progress</button><button data-m="carbon">Carbon</button><button data-m="cost">Cost</button><button data-m="change" title="What the revision on the slider changed, from the IFC diff">Change</button><button data-m="built" title="DT_Status at the revision on the slider">Built</button></div>
+  <div id="legend"></div><div id="legendL"></div>
+  <div id="revBox" style="display:none;margin-top:8px">
+    <div class="row" style="display:flex;gap:6px;align-items:center"><button id="revPlay">▶ Revisions</button><input type="range" id="revT" min="0" max="6" step="1" value="6" style="flex:1"><small id="revL" style="font:11px var(--mono);color:var(--acc)"></small></div>
+    <div id="revInfo" class="note" style="margin:2px 0 4px"></div>
+    <div id="revClash" style="font:11px var(--mono)"></div>
+  </div>
+
+  <h2>Live feed <span class="pill">simulated</span></h2>
+  <label class="row"><input type="checkbox" id="lLive"> IfcSensor channels · <span id="legSite"></span></label>
+  <div class="live" id="liveRows"></div><div id="liveMsg"></div>
+
+  <h2>Layers</h2>
+  <label class="row"><input type="checkbox" id="lIfc" checked> IFC building <small id="nIfc">…</small></label>
+  <label class="row"><input type="checkbox" id="lRange" checked> Conformance range <small id="nRange">…</small></label>
+  <div class="seg" style="margin:2px 0 4px 24px">
+    <button id="f11" class="on" title="3D Tiles 1.1, glTF content">1.1 glTF</button>
+    <button id="f10" title="3D Tiles 1.0, b3dm content (same geometry)">1.0 b3dm</button>
+  </div>
+  <label class="row"><input type="checkbox" id="lRegion" checked> Geotiling region <small id="nRegion">…</small></label>
+  <label class="row" title="Google Solar API 0.25 m orthophoto on its 1 m surface model, 400 x 300 m, registered to the region tiles"><input type="checkbox" id="lDrill" checked> Drillfield 0.25 m <small id="nDrill">…</small></label>
+  <label class="row" style="margin-left:24px;font-size:12px" title="Off: bare earth (trees and roofs filtered out, the photo draped). On: the 1 m surface model, trees and roofs standing; best from 300 m up."><input type="checkbox" id="lDsm"> trees + roofs (1 m DSM)</label>
+  <label class="row"><input type="checkbox" id="lGoogle"> Google Photorealistic 3D <small id="nGoogle">off</small></label>
+  <form id="gKeyRow" class="row" onsubmit="return false" style="display:none;gap:6px;flex-wrap:wrap;margin-left:24px">
+    <input id="gKey" type="password" autocomplete="off" placeholder="Google Maps API key (Map Tiles API)" style="flex:1;min-width:150px;background:#0a0f17;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 6px">
+    <label style="font-size:11px;color:var(--dim)"><input type="checkbox" id="gRemember" checked> remember on this device</label>
+    <button id="gGo" type="button">Load</button> <button id="gForget" type="button" title="Remove the stored key from this browser">Forget key</button>
+  </form>
+  <label class="row"><input type="checkbox" id="lShadow" checked> Sun shadows</label>
+  <label class="row" title="21 June, local time (EDT). Moves the sun in CesiumJS and in the studio together.">Sun <input type="range" id="sunT" min="5.5" max="20.75" step="0.25" value="18.5" style="flex:1"> <small id="sunL">18:30</small></label>
+  <p class="note">Ground, finest first: Google Photorealistic 3D Tiles (streamed with your own key, kept only in this browser), the Drillfield 0.25 m Google Solar orthophoto draped on bare earth filtered from its surface model (3D Tiles 1.1, built here; the 1 m surface model with trees and roofs is a switch), and the <a href="../../geotiling/v1/">geotiling v1</a> region pyramid z7 to z15 (Google imagery). Google data is shown under the project's academic licence. The finest ground on is cut away under the building's footprint and the building is set on it; the top-right inset shows the tiles two levels above the view. Press <b>H</b> to fold the HUD.</p>
+
+  <h2>IFC classes</h2>
+  <div class="seg" style="margin-bottom:6px"><button id="cAll">All</button><button id="cNone">None</button><button id="cColor" class="on">Colour by class</button></div>
+  <div id="classes"></div>
+
+  <h2>Find an element</h2>
+  <input id="search" placeholder="name, class or GlobalId">
+  <div id="results"></div>
+
+  <h2>Inspector</h2>
+  <div id="inspector">Click the building in either view.</div>
+
+  <h2>About</h2>
+  <p class="note">Every IFC product is a feature of the tile (EXT_mesh_features + EXT_structural_metadata), so CesiumJS picks, styles and filters by GlobalId. The X3D twin is the same model with its IFC MetadataSets; a pick in either view selects in both. <a href="README.md">README</a> · <a href="ASSESSMENT.md">assessment</a> · <a href="NOTICE.md">notice</a></p>
+</aside>
+<main>
+  <div id="globe"></div>
+  <div id="hud">booting…</div>
+  <div id="biz"></div>
+  <div id="toast"></div>
+  <div id="credit">Imagery and data: Google · terrain: AWS Terrain Tiles · academic proof of concept</div>
+  <div id="twin">
+    <div class="lane on" id="laneThree"></div>
+    <div class="lane" id="laneXgpu"></div>
+    <div class="lane" id="laneXite"></div>
+    <div class="cap" id="cap">studio · loading</div>
+    <div class="tools"><button id="tLink" title="Drive this view from the Cesium camera">Link camera</button><button id="tQ" title="Quality: high = GTAO + 4k soft shadows + glass transmission">High</button><button id="tBig" title="Split view">⤢</button></div>
+    <div class="tabs"><button id="eThree" class="on" title="three.js r187, WebGL2, PBR + GTAO">three.js</button><button id="eXgpu" title="x3d.wgpu compiled to wasm: WebGPU, else WebGL2">xgpu</button><button id="eXite" title="X_ITE 16.6, the X3D reference browser">X3D · X_ITE</button></div>
+  </div>
+  <div id="above" title="Geotiles two levels above the view. Click to fly there."><canvas id="aboveC" width="600" height="452"></canvas><div class="lbl" id="aboveL">above · loading</div><div class="leg"><span style="color:#ffb547">■</span> tiles in view <span style="color:#58d6ff">▱</span> view <span style="color:#5fd39a">▭</span> Drillfield <span style="color:#ff5a5a">●</span> IFC</div></div>
+</main>
+</div>
+<div id="runModal"><div id="runBox"><header><h1 id="runTitle" style="font-size:14px"></h1><span class="tag" id="runSub"></span><nav><button id="runClose">Close</button></nav></header><pre id="runLog"></pre></div></div>
+
+<script>window.CESIUM_BASE_URL = '../v1/vendor/cesium/';  // v1's vendored copies are reused, not duplicated</script>
+<script src="../v1/vendor/cesium/Cesium.js"></script>
+<script type="importmap">{"imports":{"three":"../v1/vendor/three/three.module.js","three/addons/":"../v1/vendor/three/addons/"}}</script>
+<script type="module">
+import { createThreeStudio } from '../v3/app/three-studio.js';
+const XITE_SRC = '../../blender-x3d-io/v1/vendor/x_ite/x_ite.min.js';
+const $ = s => document.querySelector(s);
+const state = { sel: null, hidden: new Set(), colorByClass: true, index: null, byGid: new Map(),
+                ifc: null, range11: null, range10: null, region: null, format: '11', x3d: null,
+                enu: {}, errors: [], clampCache: {} };
+window.__geobim = state;
+const report = e => { state.errors.push(String(e && e.message || e)); console.error(e); hud(); };
+
+
+
+// ------------------------------------------------------------------ Cesium
+$('#cver').textContent = Cesium.VERSION;
+Cesium.Ion.defaultAccessToken = '';
+const viewer = new Cesium.Viewer('globe', {
+  baseLayer: Cesium.ImageryLayer.fromProviderAsync(Cesium.TileMapServiceImageryProvider.fromUrl(
+    Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII'))),
+  baseLayerPicker:false, geocoder:false, homeButton:false, sceneModePicker:false, navigationHelpButton:false,
+  animation:false, timeline:false, fullscreenButton:false, infoBox:false, selectionIndicator:false,
+  shadows:true, terrainShadows:Cesium.ShadowMode.RECEIVE_ONLY, msaaSamples:4,
+  contextOptions:{ webgl:{ alpha:false, preserveDrawingBuffer:true } },
+});
+const scene = viewer.scene;
+window.viewer = viewer;  // for tools/probe.mjs
+scene.globe.baseColor = Cesium.Color.fromCssColorString('#0b1526');
+scene.globe.depthTestAgainstTerrain = false;
+// Visual quality: HDR + PBR-neutral tone mapping, sun-lit globe and atmosphere, 4k soft shadows, MSAA x4 + FXAA.
+scene.highDynamicRange = true;
+if (Cesium.Tonemapper?.PBR_NEUTRAL !== undefined) scene.postProcessStages.tonemapper = Cesium.Tonemapper.PBR_NEUTRAL;
+scene.postProcessStages.exposure = 1.0;
+scene.postProcessStages.fxaa.enabled = true;
+scene.globe.enableLighting = true;
+scene.globe.dynamicAtmosphereLighting = true;
+scene.globe.showGroundAtmosphere = true;
+scene.fog.enabled = true; scene.fog.density = 1.2e-4;
+viewer.shadowMap.softShadows = true;
+viewer.shadowMap.size = 4096;
+viewer.shadowMap.maximumDistance = 1500;
+viewer.clock.shouldAnimate = false;
+function setSunHour(hLocal) {  // 21 June 2026, EDT = UTC-4
+  const ms = Date.UTC(2026, 5, 21, 4, 0, 0) + hLocal * 3600e3;
+  viewer.clock.currentTime = Cesium.JulianDate.fromDate(new Date(ms));
+  const hh = Math.floor(hLocal), mm = Math.round((hLocal - hh) * 60);
+  document.querySelector('#sunL').textContent = `${hh}:${String(mm).padStart(2, '0')}`;
+  state.hour = hLocal;
+}
+setSunHour(18.5);
+
+const CONF = { lat: 37.2284, lon: -80.4234, h: 592.4 };
+let ANCHOR_IFC = { ...CONF };   // the active site's anchor (WGS84 ellipsoidal height)
+state.sites = {}; state.siteId = null;
+state.colorBy = 'class'; state.day = 0; state.live = false; state.audience = 'tech'; state.openGround = false; state.hour = 18.5;
+const activeSite = () => state.sites[state.siteId];
+const SITE_PIN = { tower: '#ffd166', confluence: '#ff5a5a', house: '#58d6ff', bridge: '#b78bff' };
+
+// Independent witness: our Python east-north-up frame (rotated by the file's IfcMapConversion angle) vs Cesium's own
+function enuExpected(a, thetaDeg) {
+  const m = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(a.lon, a.lat, a.h));
+  const rz = Cesium.Matrix4.fromRotation(Cesium.Matrix3.fromRotationZ(Cesium.Math.toRadians(thetaDeg)));
+  return Cesium.Matrix4.multiply(m, rz, new Cesium.Matrix4());
+}
+function enuCheck(tileset, anchor, thetaDeg = 0) {
+  const m = enuExpected(anchor, thetaDeg);
+  const t = tileset.root.transform;  // Matrix4, column-major like the JSON
+  let worst = 0;
+  for (let i = 0; i < 16; i++) {
+    const d = Math.abs(m[i] - t[i]);
+    worst = Math.max(worst, i >= 12 ? d / 1000 : d);  // origin compared in km so one scale reads both
+  }
+  return worst;
+}
+
+// ---- colours: by IFC class, phase, progress at the date, or a carbon / cost heat ramp (same bins in CesiumJS and three.js)
+const CLASS_COLORS = { IfcMember:'#7aa7d9', IfcFurnishingElement:'#c9a27a', IfcColumn:'#d0d4dc', IfcLightFixture:'#fff1a8',
+  IfcBeam:'#9fb8a0', IfcWindow:'#7fe0f0', IfcWall:'#e8e2d6', IfcSlab:'#a59d93', IfcRoof:'#8d8f99', IfcFooting:'#b59a7a',
+  IfcEarthworksFill:'#8a7458', IfcSign:'#ffd166', IfcRailing:'#9ad1d4', IfcBuildingElementProxy:'#c3b6e8', IfcChimney:'#d98f7a',
+  IfcAirTerminal:'#7ad9c2', IfcDuctSegment:'#6fb7e9', IfcDiscreteAccessory:'#e3c36f', IfcFurniture:'#c9a27a', IfcSensor:'#58d6ff' };
+const classColor = k => CLASS_COLORS[k] || `hsl(${[...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7)} 45% 68%)`;
+const PHASE_COLORS = { Earthworks:'#9b7b52', Foundations:'#b8905a', Structure:'#7aa7d9', Envelope:'#7fe0f0', Services:'#7ad9c2', 'Fit-out':'#e3a8d4' };
+const PROG = { built: '#5fd39a', going: '#ffb547', planned: '#46506a' };
+// v4: change at the revision on the slider (the same classes as x3d.loom's change-detection masks)
+const CHG = { 1: '#3cc85a', 3: '#f0b428', 4: '#3c82f0', same: '#59606e', other: '#59606e' };
+const isRevSite = site => !!site?.sum?.revisions;
+const inRev = (e, k) => e.revFrom <= k && e.revTo >= k;
+const HEAT = ['#2c7bb6', '#00a6ca', '#00ccbc', '#90eb9d', '#ffff8c', '#f9d057', '#f29e2e', '#e76818', '#d7191c'];
+function heatBins(site, key) {  // quantile thresholds of the positive values: 8 cuts -> 9 colours
+  site.bins ??= {};
+  if (site.bins[key]) return site.bins[key];
+  const v = site.index.elements.map(e => e[key]).filter(x => x > 0).sort((a, b) => a - b);
+  const cuts = []; for (let i = 1; i < 9; i++) cuts.push(v.length ? v[Math.min(v.length - 1, Math.floor(v.length * i / 9))] : 0);
+  return site.bins[key] = cuts;
+}
+function colorOf(e, mode, site, forThree) {
+  if (mode === 'natural') return null;
+  if (mode === 'class') return forThree ? null : classColor(e.ifcClass);
+  if (mode === 'phase') return PHASE_COLORS[e.phase] || '#888';
+  if (mode === 'progress') return e.endDay <= state.day ? PROG.built : e.startDay <= state.day ? PROG.going : PROG.planned;
+  if (mode === 'change') return !isRevSite(site) ? CHG.other : e.revFrom === state.rev && e.change > 0 ? CHG[e.change] : CHG.same;
+  if (mode === 'built') return !isRevSite(site) ? CHG.other : e.installedFrom <= state.rev ? PROG.built
+    : e.buildingFrom <= state.rev ? PROG.going : PROG.planned;
+  if (mode === 'carbon' || mode === 'cost') {
+    const v = e[mode], cuts = heatBins(site, mode); if (!(v > 0)) return HEAT[0];
+    let i = 0; while (i < cuts.length && v >= cuts[i]) i++; return HEAT[i];
+  }
+  return null;
+}
+const _rgb = {};
+const hexToRgb = h => _rgb[h] ??= (() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = h; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0] / 255, d[1] / 255, d[2] / 255].map(v => Math.pow(v, 2.2)); })();
+const dayISO = d => new Date(Date.parse(state.epoch) + d * 864e5).toISOString().slice(0, 10);
+
+function ifcStyle(site) {
+  const cond = [], active = site.id === state.siteId, mode = state.colorBy, day = state.day;
+  if (active && state.sel) cond.push([`\${globalId} === '${state.sel}'`, "color('#ffa31a')"]);
+  const idx = site.index.elements;
+  if (mode === 'class') for (const k of new Set(idx.map(e => e.ifcClass))) cond.push([`\${ifcClass} === '${k}'`, `color('${classColor(k)}')`]);
+  else if (mode === 'phase') for (const [k, c] of Object.entries(PHASE_COLORS)) cond.push([`\${phase} === '${k}'`, `color('${c}')`]);
+  else if (mode === 'progress') { cond.push([`\${endDay} <= ${day}`, `color('${PROG.built}')`], [`\${startDay} <= ${day}`, `color('${PROG.going}')`], ['true', `color('${PROG.planned}')`]); }
+  else if (mode === 'carbon' || mode === 'cost') {
+    const cuts = heatBins(site, mode);
+    for (let i = cuts.length - 1; i >= 0; i--) cond.push([`\${${mode}} >= ${cuts[i]}`, `color('${HEAT[i + 1]}')`]);
+    cond.push(['true', `color('${HEAT[0]}')`]);
+  }
+  else if (mode === 'change' || mode === 'built') {
+    const k = state.rev;
+    if (!isRevSite(site)) cond.push(['true', `color('${CHG.other}')`]);
+    else if (mode === 'change') for (const c of [1, 3, 4]) cond.push([`\${revFrom} === ${k} && \${change} === ${c}`, `color('${CHG[c]}')`]);
+    else cond.push([`\${installedFrom} <= ${k}`, `color('${PROG.built}')`],
+                   [`\${buildingFrom} <= ${k}`, `color('${PROG.going}')`], ['true', `color('${PROG.planned}')`]);
+    cond.push(['true', `color('${CHG.same}')`]);
+  }
+  if (mode !== 'natural') cond.push(['true', "color('#ffffff')"]);
+  // v4: a site with revisions shows the element versions standing in the revision on the slider, not a date
+  const parts = isRevSite(site) ? [`\${revFrom} <= ${state.rev}`, `\${revTo} >= ${state.rev}`, ...(mode === 'built' ? [`\${buildingFrom} <= ${state.rev}`] : [])]
+    : mode === 'progress' ? [] : [`\${startDay} <= ${day}`];
+  if (active) for (const c of state.hidden) parts.push(`\${ifcClass} !== '${c}'`);
+  const style = { show: parts.length ? parts.join(' && ') : 'true' };
+  if (cond.length) style.color = { conditions: cond };
+  return new Cesium.Cesium3DTileStyle(style);
+}
+function restyle() { for (const s of Object.values(state.sites)) s.ifc.style = ifcStyle(s); applyStates(); }
+
+async function loadSites() {
+  const idx = await (await fetch('data/sites/sites.json')).json();
+  state.asOf = idx.asOf; state.siteList = idx.sites; state.versions = idx.versions;
+  for (const s of idx.sites) {
+    const base = s.base;  // v4: the tower here, the v3 sites from ../v3
+    const [index, graph, run] = await Promise.all(['ifc-index.json', 'graph.json', 'run.json'].map(f => fetch(base + f).then(r => r.json())));
+    state.epoch = graph.schedule.epoch;
+    const ifc = await Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', { maximumScreenSpaceError: 4 });
+    ifc.shadows = Cesium.ShadowMode.ENABLED;
+    ifc.colorBlendMode = Cesium.Cesium3DTileColorBlendMode.MIX;  // HIGHLIGHT multiplies and hid the class colours
+    ifc.colorBlendAmount = 0.55;
+    scene.primitives.add(ifc);
+    const g = s.georef.placed;
+    const site = { id: s.id, sum: s, index, graph, run, ifc, base, byGid: new Map(index.elements.map(e => [e.globalId, e])),
+      anchor: { lat: g.lat, lon: g.lon, h: g.ellipsoidal }, theta: s.rotationDeg, footprint: s.footprint, detail: null, clamp: null };
+    state.sites[s.id] = site;
+    state.enu[s.id] = enuCheck(ifc, site.anchor, site.theta);
+    viewer.entities.add({ name: s.title, position: Cesium.Cartesian3.fromDegrees(g.lon, g.lat, g.ellipsoidal + 25),
+      point: { pixelSize: 11, color: Cesium.Color.fromCssColorString(SITE_PIN[s.id] || '#fff'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2,
+               distanceDisplayCondition: new Cesium.DistanceDisplayCondition(1500, 6e7), disableDepthTestDistance: Number.POSITIVE_INFINITY },
+      label: { text: 'Geo-BIM · ' + s.title.split(' (')[0], font: '600 13px system-ui, sans-serif', fillColor: Cesium.Color.WHITE, showBackground: true,
+               backgroundColor: Cesium.Color.fromCssColorString('#070a10cc'), pixelOffset: new Cesium.Cartesian2(0, -20),
+               distanceDisplayCondition: new Cesium.DistanceDisplayCondition(1500, 6e7), disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+  }
+  const sched = Object.values(state.sites).map(s => s.graph.schedule);
+  state.dayMin = Math.min(...sched.map(x => Date.parse(x.start))) / 864e5 - Date.parse(state.epoch) / 864e5 - 7;
+  state.dayMax = Math.max(...sched.map(x => Date.parse(x.finish))) / 864e5 - Date.parse(state.epoch) / 864e5 + 7;
+  state.dayAsOf = (Date.parse(state.asOf) - Date.parse(state.epoch)) / 864e5;
+  state.day = state.dayAsOf;
+}
+
+async function loadTilesets() {
+  await loadSites();
+  const rr = await (await fetch('../v1/data/range/range-receipt.json')).json();
+  const anchorRange = { lat: rr.anchor.lat, lon: rr.anchor.lon, h: rr.anchor.h_ellipsoidal };
+  for (const v of ['11', '10']) {
+    const t = await Cesium.Cesium3DTileset.fromUrl(`../v1/data/range/tileset_${v}.json`, { maximumScreenSpaceError: 8 });
+    t.show = v === state.format;
+    t.shadows = Cesium.ShadowMode.ENABLED;
+    scene.primitives.add(t); state['range' + v] = t;
+    state.enu['range' + v] = enuCheck(t, anchorRange);
+  }
+  state.rangeAnchor = anchorRange;
+}
+
+// ------------------------------------------------------------------ ground layers: geotiling region, Google Photorealistic 3D Tiles
+// A real-world ground mesh and a building placed on it never agree to the centimetre: the region terrain
+// (10 m class) sits 0.7 to 2.3 m above the floor of the demonstration placement. So each building is
+// (1) cut into the ground: a clipping polygon of its footprint removes the ground mesh inside it, and
+// (2) clamped: its floor is moved to the lower-quartile / median ground height around its footprint, measured by CesiumJS
+// sampleHeightMostDetailed on that layer alone. The shift is shown in the HUD; the tileset's own root transform is not changed.
+// The footprints are in each site's IFC local frame (east, north, metres), which is the tile frame.
+const siteWorld = (site, x, y, z = 0) => Cesium.Matrix4.multiplyByPoint(site.ifc.root.transform, new Cesium.Cartesian3(x, y, z), new Cesium.Cartesian3());
+function footprintWorld(site = activeSite()) { return site.footprint.map(([x, y]) => siteWorld(site, x, y)); }
+const allFootprints = () => Object.values(state.sites).map(s => new Cesium.ClippingPolygon({ positions: footprintWorld(s) }));
+function clipFootprint(tileset) {
+  tileset.clippingPolygons = new Cesium.ClippingPolygonCollection({ polygons: allFootprints() });
+}
+async function clampSite(site, layer, name) {
+  if (!layer || !scene.sampleHeightSupported) return;
+  const key = site.id + ':' + name;
+  if (state.clampCache[key]) { applyClamp(site, state.clampCache[key]); return; }
+  // 28 samples on a ring 2.5 m outside the footprint's bounding box: the ground the building meets. (Sampling inside would
+  // hit the clipped hole; lifting the clip for a sample replaces the collection, which CesiumJS destroys.)
+  const xs = site.footprint.map(p => p[0]), ys = site.footprint.map(p => p[1]), m = 2.5;
+  const x0 = Math.min(...xs) - m, x1 = Math.max(...xs) + m, y0 = Math.min(...ys) - m, y1 = Math.max(...ys) + m, pts = [];
+  for (let i = 0; i < 28; i++) {
+    const t = i / 28 * 4, side = Math.floor(t), f = t - side;
+    const [x, y] = side === 0 ? [x0 + (x1 - x0) * f, y0] : side === 1 ? [x1, y0 + (y1 - y0) * f] : side === 2 ? [x1 - (x1 - x0) * f, y1] : [x0, y1 - (y1 - y0) * f];
+    pts.push(Cesium.Cartographic.fromCartesian(siteWorld(site, x, y)));
+  }
+  const exclude = [...Object.values(state.sites).map(s => s.ifc), state.range11, state.range10, state.region, state.drillTerrain, state.drillDsm, state.google].filter(t => t && t !== layer);
+  const got = await scene.sampleHeightMostDetailed(pts, exclude);
+  const hs = got.map(c => c.height).filter(h => Number.isFinite(h)).sort((a, b) => a - b);
+  if (hs.length < 5) { site.clamp = { layer: name, failed: `${hs.length} of ${pts.length} samples hit` }; if (site.id === state.siteId) state.clamp = site.clamp; return; }
+  // A surface model (Drillfield DSM, Google mesh) also carries trees and kerbs: take the lower quartile there.
+  const q = name === 'region' ? 0.5 : 0.25;
+  const median = hs[Math.floor((hs.length - 1) * q)];
+  state.clampCache[key] = { layer: name, offset: median - site.anchor.h, spread: hs[hs.length - 1] - hs[0], samples: hs.length, stat: q === 0.5 ? 'median' : 'lower quartile', ground: median };
+  applyClamp(site, state.clampCache[key]);
+}
+function applyClamp(site, c) {
+  const up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(siteWorld(site, 0, 0), new Cesium.Cartesian3());
+  site.ifc.modelMatrix = Cesium.Matrix4.fromTranslation(Cesium.Cartesian3.multiplyByScalar(up, c.offset, up));
+  site.clamp = c; if (site.id === state.siteId) state.clamp = c;
+}
+function unclamp(site) { site.ifc.modelMatrix = Cesium.Matrix4.clone(Cesium.Matrix4.IDENTITY); site.clamp = null; if (site.id === state.siteId) state.clamp = null; }
+function groundLayer() {
+  return state.google?.show ? ['google', state.google] : state.drill?.show ? ['drillfield', state.drill]
+       : state.region?.show ? ['region', state.region] : null;
+}
+// The region gets holes for the building footprints, and for the Drillfield rectangle when that finer ground is on.
+function drillRectWorld(inset = 1) {
+  const t = state.drill.root.transform, hx = 200 - inset, hy = 150 - inset;
+  return [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([e, n]) => Cesium.Matrix4.multiplyByPoint(t, new Cesium.Cartesian3(e, n, 0), new Cesium.Cartesian3()));
+}
+function clipRegion() {
+  if (!state.region) return;
+  const polys = allFootprints();
+  if (state.drill?.show) polys.push(new Cesium.ClippingPolygon({ positions: drillRectWorld() }));
+  state.region.clippingPolygons = new Cesium.ClippingPolygonCollection({ polygons: polys });
+}
+
+async function setDrill(on) {
+  $('#lDrill').checked = on;
+  if (on && !state.drill) {
+    try {
+      state.drillTerrain = state.drill = await Cesium.Cesium3DTileset.fromUrl('../v3/data/ground/tileset.json', { maximumScreenSpaceError: 2 });
+      state.drill.shadows = Cesium.ShadowMode.RECEIVE_ONLY;
+      clipFootprint(state.drill); applyOpen(state.drill);
+      scene.primitives.add(state.drill);
+      state.drillReceipt = await (await fetch('../v3/data/receipts/ground-receipt.json')).json().catch(() => null);
+    } catch (e) { report('drillfield: ' + e.message); $('#nDrill').textContent = 'missing'; return; }
+  }
+  if (state.drill) state.drill.show = on && !state.google?.show;
+  if (state.drillDsm && state.drill !== state.drillDsm) state.drillDsm.show = false;
+  clipRegion();
+  syncCredit();
+  await reclamp();
+}
+function syncCredit() {
+  const google2d = (state.region?.show) || (state.drill?.show);
+  $('#credit').style.display = google2d ? 'block' : 'none';
+  $('#credit').textContent = state.openGround ? 'Open terrain: tint, contours and hillshade computed here from heights · AWS Terrain Tiles; Drillfield heights from Google Solar DSM · academic proof of concept' : 'Imagery and data: Google · terrain: AWS Terrain Tiles · academic proof of concept';
+}
+async function reclamp() {
+  const g = groundLayer();
+  for (const site of Object.values(state.sites)) {
+    if (!g) { unclamp(site); continue; }
+    try { await clampSite(site, g[1], g[0]); } catch (e) { report('clamp: ' + e.message); }
+  }
+  state.clamp = activeSite()?.clamp ?? null;
+}
+const applyOpen = t => { if (t && state.openGround) t.customShader = openShader; };
+
+async function setRegion(on) {
+  $('#lRegion').checked = on; $('#bRegion').classList.toggle('on', on);
+  if (on && !state.region) {
+    try {
+      state.region = await Cesium.Cesium3DTileset.fromUrl('../../geotiling/v1/tileset.json', { maximumScreenSpaceError: 6 });
+      state.region.shadows = Cesium.ShadowMode.RECEIVE_ONLY;
+      applyOpen(state.region);
+      scene.primitives.add(state.region);
+      state.region.tileVisible.addEventListener(tile => { const m = /z(\d+)_(\d+)_(\d+)\.glb/.exec(tile.content?.url || ''); if (m) visFrame.push([+m[1], +m[2], +m[3]]); });
+    } catch (e) { report('region: ' + e.message); $('#nRegion').textContent = 'missing'; return; }
+  }
+  if (state.region) state.region.show = on && !state.google?.show;
+  clipRegion(); syncCredit();
+  await reclamp();
+}
+
+const GKEY = 'geobim.googleMapsKey';
+async function setGoogle(on) {
+  $('#lGoogle').checked = on;
+  const key = ($('#gKey').value || '').trim() || localStorage.getItem(GKEY) || '';
+  if (on && !key) { $('#gKeyRow').style.display = 'flex'; $('#nGoogle').textContent = 'needs key'; $('#lGoogle').checked = false; return; }
+  if (on && !state.google) {
+    try {
+      state.google = await Cesium.createGooglePhotorealistic3DTileset(
+        { key, onlyUsingWithGoogleGeocoder: true },  // this page has no geocoder at all
+        { maximumScreenSpaceError: 8, showCreditsOnScreen: true });
+      state.google.shadows = Cesium.ShadowMode.RECEIVE_ONLY;
+      clipFootprint(state.google);
+      scene.primitives.add(state.google);
+      if ($('#gRemember').checked) localStorage.setItem(GKEY, key);
+    } catch (e) {
+      state.google = null; $('#lGoogle').checked = false; $('#gKeyRow').style.display = 'flex';
+      if (localStorage.getItem(GKEY) === key) localStorage.removeItem(GKEY);  // a stored key that fails is not kept
+      $('#nGoogle').textContent = 'key refused'; console.warn('Google 3D Tiles:', e?.statusCode || e?.message || e); return;
+    }
+  }
+  if (state.google) state.google.show = on;
+  scene.globe.show = !on;                      // Google tiles carry their own ground; the ellipsoid would z-fight it
+  if (state.region) state.region.show = !on && $('#lRegion').checked;
+  if (state.drill) state.drill.show = !on && $('#lDrill').checked;
+  if (state.drillDsm && state.drill !== state.drillDsm) state.drillDsm.show = false;
+  clipRegion(); syncCredit();
+  await reclamp();
+}
+
+function frame(tileset, range, pitch = -28, heading = 35) {
+  if (!tileset) return;
+  const bs = tileset.boundingSphere;
+  scene.camera.flyToBoundingSphere(bs, { duration: 1.6,
+    offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(heading), Cesium.Math.toRadians(pitch), range ?? bs.radius * 3.2) });
+}
+
+// local scene point (X3D Y-up, building frame) -> ECEF, through the tileset's own root transform
+function sceneToWorldRaw(p) {  // the X3D placement, as written (no clamp)
+  return Cesium.Matrix4.multiplyByPoint(state.ifc.root.transform, new Cesium.Cartesian3(p[0], -p[2], p[1]), new Cesium.Cartesian3());
+}
+function buildingFrame() {  // where CesiumJS draws the building: modelMatrix (clamp) x root transform
+  return Cesium.Matrix4.multiply(state.ifc.modelMatrix, state.ifc.root.transform, new Cesium.Matrix4());
+}
+function sceneToWorld(p) {
+  const local = new Cesium.Cartesian3(p[0], -p[2], p[1]);  // (east, north, up)
+  return Cesium.Matrix4.multiplyByPoint(buildingFrame(), local, new Cesium.Cartesian3());
+}
+function flyToElement(gid) {
+  const e = state.byGid.get(gid); if (!e || !e.centerScene) return;
+  const [a, b] = e.boundsScene;
+  const r = Math.max(2.5, 0.5 * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  scene.camera.flyToBoundingSphere(new Cesium.BoundingSphere(sceneToWorld(e.centerScene), r),
+    { duration: 1.2, offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(30), Cesium.Math.toRadians(-25), r * 5) });
+}
+
+// ------------------------------------------------------------------ selection (one owner: state.sel)
+function select(gid, from) {
+  state.sel = gid || null;
+  restyle();
+  const e = gid && state.byGid.get(gid);
+  if (!e) { $('#inspector').textContent = 'Nothing selected.'; xSelect(null); renderResults(); return; }
+  inspect(e);
+  xSelect(e);
+  renderResults();
+  if (from !== 'cesium') flyToElement(gid);
+  bizRender();
+  if (from !== 'studio') lanes.three?.focus?.(gid);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+
+const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
+handler.setInputAction(async ev => {
+  const p = scene.pick(ev.position);
+  const site = p instanceof Cesium.Cesium3DTileFeature && Object.values(state.sites).find(x => x.ifc === p.tileset);
+  if (site) {
+    const gid = p.getProperty('globalId');
+    if (site.id !== state.siteId) await setSite(site.id, { fly: false });
+    state.lastPick = { gid, from: 'CesiumJS (feature table)', tileName: p.getProperty('name') };
+    select(gid, 'cesium');
+  } else if (!p) select(null);
+}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+// inspector: identity, computed quantities, cost and carbon, schedule, then the property sets IfcOpenShell read (lazy detail.json)
+async function inspect(e) {
+  const site = activeSite(), L = [`<b>${esc(e.name)}</b>`, `${e.ifcClass}${e.predefinedType && e.predefinedType !== 'NOTDEFINED' ? ' · ' + e.predefinedType : ''}  ·  #${e.featureId}`,
+    `GlobalId  ${e.globalId}`, `discipline ${e.discipline} · ${e.storey || '–'}`, `material  ${e.material}`, `class     ${e.classification}`,
+    `quantity  ${e.volume.toFixed(3)} m3 · ${e.area.toFixed(2)} m2 · ${e.length.toFixed(2)} m long`,
+    `mass      ${e.mass.toFixed(0)} kg · carbon ${e.carbon.toFixed(0)} kgCO2e · cost $${e.cost.toFixed(0)}`,
+    `schedule  ${e.phase}: ${dayISO(e.startDay)} → ${dayISO(e.endDay)}`, `status    ${e.status} · ${e.role}${e.isExternal ? ' · external ' + e.isExternal : ''}${e.fireRating ? ' · fire ' + e.fireRating : ''}`,
+    `origin    ${e.provenance}`];
+  if (state.lastPick && state.lastPick.gid === e.globalId) L.push('', `picked in ${state.lastPick.from}; tile property read: ${state.lastPick.tileName ?? '-'}`);
+  $('#inspector').innerHTML = L.join('\n');
+  site.detail ??= await fetch(site.base + 'detail.json').then(r => r.json()).catch(() => ({}));
+  const d = site.detail[e.globalId];
+  if (d && state.sel === e.globalId) {
+    const ps = Object.entries(d.psets).map(([n, v]) => `<b>${esc(n)}</b>\n` + Object.entries(v).slice(0, 7).map(([k, x]) => `  ${esc(k)} = ${esc(String(x).slice(0, 40))}`).join('\n')).join('\n');
+    $('#inspector').innerHTML = L.join('\n') + '\n\n' + ps + `\n\nrate row ${esc(d.rateRow)} · ${d.tris} tris`;
+  }
+}
+
+// ------------------------------------------------------------------ panel
+function renderClasses() {
+  const counts = {};
+  for (const e of state.index.elements) counts[e.ifcClass] = (counts[e.ifcClass] || 0) + 1;
+  $('#classes').innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+    `<label><input type="checkbox" data-c="${k}" ${state.hidden.has(k) ? '' : 'checked'}><span class="sw" style="background:${classColor(k)}"></span>${k.replace(/^Ifc/, '')}<small>${n}</small></label>`).join('');
+  for (const cb of document.querySelectorAll('#classes input')) cb.onchange = () => {
+    cb.checked ? state.hidden.delete(cb.dataset.c) : state.hidden.add(cb.dataset.c); restyle(); xVisibility(); };
+}
+function renderResults() {
+  const q = $('#search').value.trim().toLowerCase();
+  const rows = state.index.elements.filter(e => !q || `${e.name} ${e.ifcClass} ${e.globalId}`.toLowerCase().includes(q)).slice(0, 200);
+  $('#results').innerHTML = rows.map(e => `<div data-g="${esc(e.globalId)}" class="${e.globalId === state.sel ? 'sel' : ''}">${esc(e.name)}<small>${e.ifcClass.replace(/^Ifc/, '')}</small></div>`).join('');
+  for (const d of $('#results').children) d.onclick = () => { state.lastPick = null; select(d.dataset.g, 'list'); };
+}
+$('#search').oninput = renderResults;
+$('#cAll').onclick = () => { state.hidden.clear(); renderClasses(); restyle(); xVisibility(); };
+$('#cNone').onclick = () => { for (const e of state.index.elements) state.hidden.add(e.ifcClass); renderClasses(); restyle(); xVisibility(); };
+$('#cColor').onclick = () => document.querySelector(`#cbSeg button[data-m="${state.colorBy === 'class' ? 'natural' : 'class'}"]`).click();
+$('#lIfc').onchange = e => { for (const x of Object.values(state.sites)) x.ifc.show = e.target.checked; };
+$('#lRange').onchange = e => { state.range10.show = e.target.checked && state.format === '10'; state.range11.show = e.target.checked && state.format === '11'; };
+for (const v of ['11', '10']) $('#f' + v).onclick = () => {
+  state.format = v; $('#f11').classList.toggle('on', v === '11'); $('#f10').classList.toggle('on', v === '10');
+  const on = $('#lRange').checked; state.range11.show = on && v === '11'; state.range10.show = on && v === '10'; };
+$('#lRegion').onchange = e => setRegion(e.target.checked);
+$('#lDrill').onchange = e => { setDrill(e.target.checked); lanes.three?.showGround?.(e.target.checked); };
+// Bare earth (default) or the surface model: the same photo, the same registration; the building clamp stays on bare earth.
+$('#lDsm').onchange = async e => {
+  const on = e.target.checked;
+  if (on && !state.drillDsm) {
+    try { state.drillDsm = await Cesium.Cesium3DTileset.fromUrl('../v3/data/ground/tileset-dsm.json', { maximumScreenSpaceError: 2 });
+          state.drillDsm.shadows = Cesium.ShadowMode.ENABLED; clipFootprint(state.drillDsm); applyOpen(state.drillDsm); scene.primitives.add(state.drillDsm); }
+    catch (err) { report('surface model: ' + err.message); return; }
+  }
+  const show = $('#lDrill').checked && !state.google?.show;
+  if (state.drillDsm) state.drillDsm.show = on && show;
+  state.drillTerrain.show = !on && show;
+  state.drill = on ? state.drillDsm : state.drillTerrain;
+};
+addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) $('#hud').classList.toggle('min'); });
+$('#lGoogle').onchange = e => setGoogle(e.target.checked);
+$('#gGo').onclick = () => setGoogle(true);
+$('#gForget').onclick = async () => {
+  localStorage.removeItem(GKEY); $('#gKey').value = '';
+  if (state.google) { await setGoogle(false); scene.primitives.remove(state.google); state.google = null; }
+  $('#nGoogle').textContent = 'off';
+};
+$('#lShadow').onchange = e => { viewer.shadows = e.target.checked; };
+$('#sunT').oninput = e => { setSunHour(+e.target.value); if (state.ifc) lanes.three?.setSun?.(sunLocal()); };
+$('#bFrame').onclick = () => frame(state.ifc, 70);
+$('#bRange').onclick = () => frame(state.format === '10' ? state.range10 : state.range11, 1300, -32, 20);
+$('#bRegion').onclick = async () => { await setRegion(true); scene.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(ANCHOR_IFC.lon, ANCHOR_IFC.lat - 0.07, 9000), orientation: { pitch: Cesium.Math.toRadians(-38) }, duration: 2 }); };
+$('#bGlobe').onclick = () => scene.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(ANCHOR_IFC.lon, ANCHOR_IFC.lat, 1.6e7), duration: 2.2 });
+let orbit = null;
+$('#bOrbit').onclick = () => {
+  if (orbit) { orbit(); orbit = null; $('#bOrbit').classList.remove('on'); scene.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); return; }
+  const c = state.ifc.boundingSphere.center; let h = 0.6;
+  const tick = scene.preRender.addEventListener(() => { h += 0.0025; scene.camera.lookAt(c, new Cesium.HeadingPitchRange(h, Cesium.Math.toRadians(-24), 70)); });
+  orbit = () => tick(); $('#bOrbit').classList.add('on');
+};
+
+const drillFrame = () => {
+  const c = state.drillReceipt?.centre || { lat: ANCHOR_IFC.lat, lon: ANCHOR_IFC.lon, h_ellipsoid: 590 };
+  scene.camera.flyToBoundingSphere(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(c.lon - 0.0003, c.lat, c.h_ellipsoid + 10), 200),
+    { offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(20), Cesium.Math.toRadians(-32), 520), duration: 2 });
+};
+$('#bDrill').onclick = async () => { if (!$('#lDrill').checked) await setDrill(true); drillFrame(); };
+
+// ------------------------------------------------------------------ sites: the active one drives the studio, inspector, search and KPIs
+const money = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + ' M' : '$' + Math.round(v).toLocaleString();
+const tonnes = kg => kg >= 1e6 ? (kg / 1e6).toFixed(2) + ' kt' : kg >= 1000 ? (kg / 1000).toFixed(1) + ' t' : Math.round(kg) + ' kg';
+function siteInfo() {
+  const s = activeSite(), g = s.graph.georef, d = g.declared, p = g.placed;
+  $('#siteInfo').innerHTML = `<b>${esc(s.sum.title)}</b><br><span class="dim">source</span> ${esc(s.sum.source)}<br>` +
+    `<span class="dim">files</span> ${s.sum.files.join(' + ')} · ${s.sum.elements} elements · ${s.sum.triangles.toLocaleString()} tris<br>` +
+    (d ? `<span class="dim">declared</span> IfcMapConversion ${esc(d.crs)} E ${d.eastings.toFixed(1)} N ${d.northings.toFixed(1)} H ${(+d.orthogonalHeight).toFixed(2)} · rot ${d.rotationDeg}° · ${d.lat.toFixed(4)}, ${d.lon.toFixed(4)}<br>`
+       : `<span class="dim">declared</span> none in the source file<br>`) +
+    `<span class="dim">placed</span> ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} · ortho ${p.orthometric} + geoid ${p.geoidN} = ${p.ellipsoidal.toFixed(1)} m ellipsoidal<br>` +
+    `<span class="dim">${esc(p.note)}</span>`;
+  for (const b of document.querySelectorAll('#siteSeg button')) b.classList.toggle('on', b.dataset.s === s.id);
+  $('#legSite').textContent = s.id;
+}
+function buildSiteButtons() {
+  $('#siteSeg').innerHTML = state.siteList.map(s => `<button data-s="${s.id}" title="${esc(s.title)}">${s.id[0].toUpperCase() + s.id.slice(1)}</button>`).join('');
+  for (const b of document.querySelectorAll('#siteSeg button')) b.onclick = () => setSite(b.dataset.s);
+}
+async function setSite(id, { fly = true } = {}) {
+  const site = state.sites[id]; if (!site) return;
+  state.siteId = id; state.ifc = site.ifc; state.index = site.index; state.byGid = site.byGid;
+  ANCHOR_IFC = site.anchor; state.clamp = site.clamp; state.enu.ifc = state.enu[id];
+  state.hidden.clear(); state.sel = null; IFCSUM = null; $('#search').value = '';
+  renderClasses(); renderResults(); siteInfo(); bizRender(); renderLegend(); liveBuild();
+  $('#inspector').textContent = 'Click the building in either view.';
+  $('#revBox').style.display = isRevSite(site) ? '' : 'none';
+  if (isRevSite(site)) setRev(state.rev);
+  restyle();
+  if (state.booted0) await resetLanes();
+  if (fly) frame(site.ifc, Math.max(70, site.ifc.boundingSphere.radius * 3.2));
+  hud();
+}
+async function resetLanes() {
+  for (const [k, l] of Object.entries(lanes)) { l.pause?.(); l.dispose?.(); delete lanes[k]; }
+  for (const id of ['#laneThree', '#laneXgpu', '#laneXite']) $(id).replaceChildren();
+  await showLane(state.lane);
+}
+
+// ------------------------------------------------------------------ v4: the revision slider (sites that carry revisions)
+state.rev = 6;
+function setRev(k) {
+  const site = activeSite(); if (!isRevSite(site)) return;
+  const revs = site.sum.revisions; k = Math.max(0, Math.min(revs.length - 1, k));
+  state.rev = k; $('#revT').max = revs.length - 1; $('#revT').value = k;
+  const r = revs[k], n = site.index.elements.filter(e => inRev(e, k) && e.ifcClass !== 'IfcSpace').length;
+  $('#revL').textContent = `${r.id} · ${r.date}`;
+  const counts = Object.entries(r.counts || {}).map(([a, b]) => `${a} ${b}`).join(', ') || 'first issue';
+  $('#revInfo').innerHTML = `<b>${esc(r.title)}</b> · ${n} elements shown<br>` +
+    (r.orders.length ? r.orders.map(o => `<span class="dim">${esc(o.id)}</span> ${esc(o.summary)}`).join('<br>') : '<span class="dim">no change orders</span>') +
+    `<br><span class="dim">IFC diff</span> ${esc(counts)}`;
+  const cl = site.graph.clashes.filter(c => c.revFrom <= k && c.revTo >= k);
+  $('#revClash').innerHTML = cl.length
+    ? `<div style="color:#ff7a7a;margin-bottom:2px">${cl.length} clashes in ${r.id} (ifcclash, 2 mm)</div>` +
+      cl.slice(0, 12).map(c => `<div><a href="#" data-g="${esc(c.a)}">${esc(c.aName)}</a> × <a href="#" data-g="${esc(c.b)}">${esc(c.bName)}</a></div>`).join('') +
+      (cl.length > 12 ? `<div class="dim">and ${cl.length - 12} more</div>` : '')
+    : `<span class="dim">no clashes in ${r.id}</span>`;
+  for (const a of document.querySelectorAll('#revClash a')) a.onclick = ev => { ev.preventDefault(); select(a.dataset.g); };
+  if (state.sel && !inRev(state.byGid.get(state.sel) || { revFrom: -1, revTo: -1 }, k)) state.sel = null;
+  restyle();
+}
+let revTimer = null;
+function playRevs() {
+  if (revTimer) { clearInterval(revTimer); revTimer = null; $('#revPlay').textContent = '▶ Revisions'; return; }
+  $('#revPlay').textContent = '■ Stop';
+  if (state.rev >= +$('#revT').max) setRev(0);
+  revTimer = setInterval(() => { if (state.rev >= +$('#revT').max) return playRevs(); setRev(state.rev + 1); }, 1400);
+}
+
+// ------------------------------------------------------------------ 4D: the date slider drives both engines
+function setDay(d) {
+  state.day = d; $('#dayT').value = d; $('#dayL').textContent = dayISO(d);
+  restyle(); bizRender();
+}
+let playTimer = null;
+function playDays() {
+  if (playTimer) { clearInterval(playTimer); playTimer = null; $('#dayPlay').textContent = '▶ Play'; return; }
+  if (state.day >= state.dayMax - 1) setDay(state.dayMin);
+  $('#dayPlay').textContent = '■ Stop';
+  playTimer = setInterval(() => { if (state.day >= state.dayMax) return playDays(); setDay(Math.min(state.dayMax, state.day + 3)); }, 120);
+}
+function applyStates() {
+  const t = lanes.three; if (!t?.setElementStates || !state.index) return;
+  const site = activeSite(), mode = state.colorBy, m = new Map();
+  for (const e of state.index.elements) {
+    const st = {};
+    if (isRevSite(site) ? !inRev(e, state.rev) || (mode === 'built' && e.buildingFrom > state.rev) : mode !== 'progress' && e.startDay > state.day) st.hide = true;
+    const c = colorOf(e, mode, site, true);
+    if (c) st.rgb = hexToRgb(c);
+    if (st.hide || st.rgb) m.set(e.featureId, st);
+  }
+  t.setElementStates(m, { data: ['phase', 'progress', 'carbon', 'cost', 'change', 'built'].includes(mode) });
+}
+function renderLegend() {
+  const mode = state.colorBy, site = activeSite();
+  let cols = [], lo = '', hi = '';
+  if (mode === 'carbon' || mode === 'cost') { cols = HEAT; const c = heatBins(site, mode); lo = '≤ ' + Math.round(c[0]).toLocaleString(); hi = '≥ ' + Math.round(c[c.length - 1]).toLocaleString() + (mode === 'carbon' ? ' kgCO2e' : ' USD'); }
+  else if (mode === 'phase') { cols = Object.values(PHASE_COLORS); lo = 'earthworks'; hi = 'fit-out'; }
+  else if (mode === 'progress') { cols = [PROG.planned, PROG.going, PROG.built]; lo = 'planned'; hi = 'built'; }
+  else if (mode === 'built') { cols = [PROG.going, PROG.built]; lo = 'under construction'; hi = 'installed (the rest not yet on site)'; }
+  else if (mode === 'change') { cols = [CHG.same, CHG[1], CHG[3], CHG[4]]; lo = 'unchanged'; hi = 'added · geometry · appearance'; }
+  $('#legend').innerHTML = cols.map(c => `<span style="background:${c}"></span>`).join('');
+  $('#legendL').innerHTML = cols.length ? `<span>${lo}</span><span>${hi}</span>` : '';
+}
+
+// ------------------------------------------------------------------ business view: what the numbers mean, for a client or an investor
+function earned(site, day) {  // cost-weighted progress at a date, from the element schedule
+  let done = 0, tot = 0, built = 0, going = 0;
+  for (const e of site.index.elements) {
+    const f = e.endDay <= day ? 1 : e.startDay >= day ? 0 : (day - e.startDay) / (e.endDay - e.startDay);
+    done += f * e.cost; tot += e.cost; if (f >= 1) built++; else if (f > 0) going++;
+  }
+  return { pct: tot ? 100 * done / tot : 0, built, going, spent: done, total: tot };
+}
+function bizRender() {
+  if (!state.siteId) return;
+  const s = activeSite(), t = s.sum.totals, ev = earned(s, state.day), g = s.graph;
+  const ids = g.ids, rate = (r) => { const a = Object.values(r).flat().reduce((x, y) => x + y.applicable, 0); return Object.values(r).flat().reduce((x, y) => x + y.passed, 0) / a * 100; };
+  const idsB = rate(ids.before), idsA = rate(ids.after);
+  const mats = Object.entries(g.materials).sort((a, b) => b[1].carbon - a[1].carbon).slice(0, 5), maxC = mats[0]?.[1].carbon || 1;
+  const phases = g.schedule.phases.map(p => {
+    const day0 = (Date.parse(p.start) - Date.parse(state.epoch)) / 864e5, day1 = (Date.parse(p.finish) - Date.parse(state.epoch)) / 864e5;
+    const pr = Math.max(0, Math.min(100, 100 * (state.day - day0) / (day1 - day0)));
+    return `<div class="ph"><span>${p.name}</span><div class="bar"><i class="${pr < 100 && pr > 0 ? 'c' : ''}" style="width:${pr}%"></i></div><span>${pr.toFixed(0)}%</span></div>`;
+  }).join('');
+  $('#biz').innerHTML = `<h3>${esc(s.sum.title.split(' (')[0])}</h3><div class="sub">As of ${dayISO(state.day)} · simulated programme · illustrative rates · every number comes from the IFC file</div>
+  <div class="cards">
+    <div class="card"><div class="k">Capital cost</div><div class="n">${money(t.cost)}</div><div class="d">${money(ev.spent)} in place (${Math.min(99, Math.floor(ev.pct))}%)</div></div>
+    <div class="card"><div class="k">Embodied carbon</div><div class="n">${tonnes(t.carbon).replace(/ (\w+)$/, ' <small>$1CO2e</small>')}</div><div class="d">${tonnes(t.mass)} of material</div></div>
+    <div class="card"><div class="k">Programme</div><div class="n">${(ev.built === s.sum.elements ? 100 : Math.min(99, Math.floor(ev.pct)))}<small> % complete</small></div><div class="d">${ev.built} built · ${ev.going} under way · ${s.sum.elements - ev.built - ev.going} to go</div></div>
+    <div class="card"><div class="k">Data readiness (IDS)</div><div class="n">${idsB.toFixed(0)}→${idsA.toFixed(0)}<small> %</small></div><div class="d">requirements met, as received → after enrichment</div></div>
+    <div class="card"><div class="k">Coordination</div><div class="n">${g.clashCount}<small> clashes</small></div><div class="d">${esc(Object.keys(g.relationships).length)} relationship kinds · ${Object.values(g.relationships).reduce((a, b) => a + b, 0)} links</div></div>
+    <div class="card"><div class="k">Quantities check</div><div class="n">${g.quantityCheck.volumeRatioMedian ?? '–'}<small> × declared</small></div><div class="d">${g.quantityCheck.declaredQtoElements} elements carry the author's own Qto to compare</div></div>
+  </div>
+  <h4>Programme by phase</h4>${phases}
+  <h4>Where the carbon is (kgCO2e by material)</h4>
+  ${mats.map(([k, v]) => `<div class="ph" style="grid-template-columns:200px 1fr 70px"><span title="${esc(k)}">${esc(k.length > 26 ? k.slice(0, 25) + '…' : k)}</span><div class="bar"><i style="width:${100 * v.carbon / maxC}%;background:linear-gradient(90deg,#7a5a1f,#ffb547)"></i></div><span>${Math.round(v.carbon).toLocaleString()}</span></div>`).join('')}
+  <p>Cost and carbon use round, labelled-illustrative rates (rates.csv) applied to quantities IfcOpenShell measured from the model's geometry, not to estimates. Drag the date to watch the build; pick a colour mode (carbon, cost, progress) to see it on the model.</p>`;
+}
+
+// ------------------------------------------------------------------ simulated live feed (clearly labelled; deterministic)
+const hash01 = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 100000) / 100000; };
+const bump = (h, c, w) => Math.exp(-((h - c) ** 2) / (2 * w * w));
+function simValue(s, hour, now) {
+  const r = hash01(s.guid), wob = Math.sin(now / 2300 + r * 9) * 0.5 + Math.sin(now / 710 + r * 5) * 0.25, day = Math.sin(2 * Math.PI * (hour - 15) / 24);
+  switch (s.type) {
+    case 'TEMPERATURESENSOR': return +(20.5 + 3 * day + 0.3 * wob + r).toFixed(1);
+    case 'HUMIDITYSENSOR': return +(52 - 10 * day + 1.2 * wob).toFixed(0);
+    case 'CO2SENSOR': return Math.round(430 + 520 * bump(hour, 14, 3.5) + 12 * wob);
+    case 'MOVEMENTSENSOR': return s.unit === 'veh/min' ? Math.max(0, Math.round(6 + 34 * (bump(hour, 8, 1.6) + bump(hour, 17.5, 1.8)) + 2 * wob)) : Math.max(0, Math.round(14 * bump(hour, 14, 3) + 1.2 * wob));
+    case 'LIGHTSENSOR': return Math.max(0, Math.round(900 * Math.max(0, Math.sin(Math.PI * (hour - 6) / 14.5)) + 40 + 25 * wob));
+    case 'WINDSENSOR': return +Math.max(0, 3.4 + 1.6 * Math.sin(hour / 3.7 + r * 6) + 1.1 * wob).toFixed(1);
+    case 'MOISTURESENSOR': return +(11.5 + 0.6 * wob + r).toFixed(1);
+    case 'SOUNDSENSOR': return Math.round(52 + 14 * (bump(hour, 8, 1.6) + bump(hour, 17.5, 1.8)) + 1.5 * wob);
+    default: return +wob.toFixed(2);
+  }
+}
+const sensorEntities = [];
+function liveBuild() {
+  for (const e of sensorEntities.splice(0)) viewer.entities.remove(e);
+  for (const site of Object.values(state.sites)) for (const s of site.graph.sensors) {
+    const ent = viewer.entities.add({ name: `${s.label} (simulated)`,
+      position: new Cesium.CallbackProperty(() => Cesium.Matrix4.multiplyByPoint(Cesium.Matrix4.multiply(site.ifc.modelMatrix, site.ifc.root.transform, new Cesium.Matrix4()),
+        new Cesium.Cartesian3(s.posScene[0], -s.posScene[2], s.posScene[1]), new Cesium.Cartesian3()), false),
+      show: state.live && site.id === state.siteId,
+      point: { pixelSize: 9, color: Cesium.Color.fromCssColorString('#58d6ff'), outlineColor: Cesium.Color.WHITE, outlineWidth: 1.5, disableDepthTestDistance: 1e5 },
+      label: { text: '', font: '600 12px ui-monospace, monospace', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('#06324ccc'),
+               pixelOffset: new Cesium.Cartesian2(0, -16), disableDepthTestDistance: 1e5, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 600) } });
+    ent._sensor = s; ent._site = site.id; sensorEntities.push(ent);
+  }
+}
+function liveTick() {
+  const on = state.live, now = performance.now(), site = activeSite(); if (!site) return;
+  $('#liveRows').innerHTML = on ? site.graph.sensors.map(s => `<div class="v"><span>${esc(s.label)}</span><b>${simValue(s, state.hour, now)} ${esc(s.unit)}</b></div>`).join('') : '<div class="v"><span>off</span></div>';
+  for (const e of sensorEntities) { e.show = on && e._site === state.siteId; if (e.show) e.label.text = `${simValue(e._sensor, state.hour, now)} ${e._sensor.unit}`; }
+  if (on && site.graph.sensors[0]) { const s = site.graph.sensors[0]; state.liveMsg = JSON.stringify({ topic: `geobim/${site.id}/${s.guid.slice(0, 8)}`, t: new Date().toISOString().slice(11, 19), v: simValue(s, state.hour, now), unit: s.unit, simulated: true }); $('#liveMsg').textContent = state.liveMsg; }
+  else $('#liveMsg').textContent = '';
+}
+setInterval(liveTick, 1000);
+
+// ------------------------------------------------------------------ the IfcOpenShell run, replayed
+let replayRun = 0;
+async function showRun() {
+  const my = ++replayRun, s = activeSite(), log = $('#runLog'); $('#runModal').classList.add('on'); log.innerHTML = '';
+  $('#runTitle').textContent = `IfcOpenShell run · ${s.sum.title.split(' (')[0]}`;
+  $('#runSub').textContent = `Replay of a real run recorded at build time (IfcOpenShell ${s.run.versions.ifcopenshell}, Python ${s.run.versions.python}). Timings are the recorded ones.`;
+  for (const st of s.run.steps) {
+    if (my !== replayRun) return;
+    log.insertAdjacentHTML('beforeend', `<span class="t">▸ ${esc(st.title.replace(s.id + ': ', ''))}</span>\n<span class="c">$ ${esc(st.call)}</span>\n`);
+    for (const l of st.lines) { if (my !== replayRun) return; log.insertAdjacentHTML('beforeend', '  ' + esc(l) + '\n'); log.scrollTop = 1e9; if (!state.fastRun) await wait(35); }
+    log.insertAdjacentHTML('beforeend', `<span class="${st.ok ? 'ok' : 'bad'}">  [${st.ok ? 'ok' : 'FAILED'} ${st.ms} ms]</span>\n\n`); log.scrollTop = 1e9;
+    if (!state.fastRun) await wait(120);
+  }
+  const g = s.graph, sum = s.sum;
+  log.insertAdjacentHTML('beforeend', `<span class="ok">done · ${sum.elements} elements · IDS ${sum.idsBefore}% → ${sum.idsAfter}% · ${g.clashCount} clashes · outputs: ${esc(s.id)}.glb, tileset.json, ${esc(s.id)}.x3d, graph.json, enriched .ifc</span>\n`);
+  const dl = sum.files.map(f => `<a href="${s.base}${s.id}-${f.toLowerCase()}-enriched.ifc" download>${f} enriched .ifc</a>`).join(' · ');
+  log.insertAdjacentHTML('beforeend', `\ndownload: ${dl}\n`);
+}
+$('#runClose').onclick = () => { replayRun++; $('#runModal').classList.remove('on'); };
+
+// ------------------------------------------------------------------ open ground: the same terrain, no imagery (hypsometric tint + contours + hillshade)
+let openShader = null;
+function makeOpenShader() {
+  const c = state.sites.confluence?.anchor || CONF;
+  const o = Cesium.Cartesian3.fromDegrees(c.lon, c.lat, c.h - 20);  // roughly the ground under the Drillfield
+  const up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(o, new Cesium.Cartesian3());
+  return new Cesium.CustomShader({
+    uniforms: { u_origin: { type: Cesium.UniformType.VEC3, value: o }, u_up: { type: Cesium.UniformType.VEC3, value: up } },
+    fragmentShaderText: `
+      vec3 ramp(float h){
+        vec3 c0=vec3(0.10,0.27,0.26), c1=vec3(0.36,0.55,0.34), c2=vec3(0.80,0.74,0.52), c3=vec3(0.62,0.46,0.36), c4=vec3(0.95,0.95,0.94);
+        float t=clamp((h+30.0)/300.0,0.0,1.0); t=sqrt(t)*4.0;   // sqrt: more colour steps near the valley floor
+        if(t<1.0) return mix(c0,c1,t); if(t<2.0) return mix(c1,c2,t-1.0); if(t<3.0) return mix(c2,c3,t-2.0); return mix(c3,c4,t-3.0);
+      }
+      float contour(float h, float step_, float fade){
+        float g = h/step_, w = max(fwidth(g), 1e-4);
+        return (1.0-clamp(abs(fract(g-0.5)-0.5)/w, 0.0, 1.0)) * (1.0-smoothstep(fade*0.5, fade, w));
+      }
+      void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material){
+        vec3 d = fsInput.attributes.positionWC - u_origin;
+        float hu = dot(d, u_up);
+        float h = hu + (dot(d,d) - hu*hu) / (2.0*6371000.0);   // height above the ground under the Drillfield, curvature-corrected
+        vec3 col = ramp(h);
+        vec3 nW = normalize(czm_inverseViewRotation * fsInput.attributes.normalEC);
+        float slope = 1.0 - clamp(dot(nW, u_up), 0.0, 1.0);
+        col = mix(col, vec3(0.50,0.40,0.31), smoothstep(0.015, 0.22, slope) * 0.7);       // steeper = browner
+        col = mix(col, col*0.62, contour(h, 10.0, 0.9) * 0.75);                             // a bold contour every 10 m
+        col = mix(col, col*0.78, contour(h, 2.0, 0.45) * 0.55);                             // a fine one every 2 m, only when close
+        material.diffuse = col;
+      }`,
+  });
+}
+function setOpenGround(on) {
+  state.openGround = on;
+  for (const b of document.querySelectorAll('#gndSeg button')) b.classList.toggle('on', (b.dataset.g === 'open') === on);
+  openShader ??= makeOpenShader();
+  for (const t of [state.region, state.drillTerrain, state.drillDsm]) if (t) t.customShader = on ? openShader : undefined;
+  lanes.three?.showGround?.(!on && $('#lDrill').checked);
+  syncCredit();
+}
+
+// ------------------------------------------------------------------ guided tour: globe -> region -> Drillfield -> building -> element
+let tourRun = 0;
+const toast = h => { $('#toast').innerHTML = h || ''; $('#toast').classList.toggle('on', !!h); };
+const fly = o => new Promise(res => scene.camera.flyTo({ ...o, complete: res, cancel: res }));
+const flySphere = (bs, o) => new Promise(res => scene.camera.flyToBoundingSphere(bs, { ...o, complete: res, cancel: res }));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function tour() {
+  const my = ++tourRun, live = () => my === tourRun;
+  $('#bTour').textContent = '■ Stop';
+  const A = ANCHOR_IFC;
+  const steps = [
+    [`<b>1 · Earth.</b> CesiumJS ${Cesium.VERSION}, offline, no ion token. The building is a red pin at ${A.lat}, ${A.lon}.`,
+      () => fly({ destination: Cesium.Cartesian3.fromDegrees(A.lon, A.lat, 1.4e7), duration: 2.5 })],
+    [`<b>2 · Region.</b> The geotiling pyramid, z7 to z15, as 3D Tiles. The inset (top right) shows the tiles two levels above the view.`,
+      () => fly({ destination: Cesium.Cartesian3.fromDegrees(A.lon, A.lat - 0.07, 9000), orientation: { pitch: Cesium.Math.toRadians(-38) }, duration: 4 })],
+    [`<b>3 · Drillfield.</b> Google Solar 0.25 m orthophoto on bare earth filtered from its surface model, registered to the region tiles (a 59 m east shift found by correlation).`,
+      async () => { if (!$('#lDrill').checked) await setDrill(true); const c = state.drillReceipt?.centre || { lat: A.lat, lon: A.lon, h_ellipsoid: 590 };
+        await flySphere(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(c.lon - 0.0003, c.lat, c.h_ellipsoid + 10), 200), { offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(20), Cesium.Math.toRadians(-32), 520), duration: 3.5 }); }],
+    [`<b>4 · IFC building.</b> 111 IFC products, each a feature of one 3D Tiles 1.1 tile. Its footprint is cut out of the ground and it sits on the measured ground height.`,
+      () => flySphere(state.ifc.boundingSphere, { offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(35), Cesium.Math.toRadians(-24), 62), duration: 3 })],
+    [`<b>5 · One element, two engines.</b> Selecting by GlobalId styles it in CesiumJS and highlights it in the three.js studio; the HUD shows its IFC data and where it sits on Earth.`,
+      async () => { const e = state.index.elements.find(x => x.ifcClass === 'IfcWindow') || state.index.elements[0]; select(e.globalId, 'tour'); await wait(1500); }],
+    [`<b>6 · Your turn.</b> Click any element in either view, search by name or GlobalId, drag the sun, or switch the studio to xgpu or X_ITE.`, () => wait(10)],
+  ];
+  for (const [msg, go] of steps) {
+    if (!live()) return;
+    toast(msg); await go(); if (!live()) return; await wait(2600);
+  }
+  await wait(3000); if (live()) { toast(''); $('#bTour').textContent = '▶ Tour'; }
+}
+$('#bTour').onclick = () => { if ($('#bTour').textContent.startsWith('■')) { tourRun++; toast(''); $('#bTour').textContent = '▶ Tour'; scene.camera.cancelFlight(); } else tour(); };
+
+// ------------------------------------------------------------------ HUD (reports only what it measured)
+// ------------------------------------------------------------------ HUD: dense, live readout of Cesium, IFC, geo and the studio
+const perf = { frames: 0, t0: performance.now(), fps: 0, ms: 0, last: performance.now(), acc: 0 };
+scene.postRender.addEventListener(() => {
+  const t = performance.now(); perf.acc += t - perf.last; perf.last = t; perf.frames++;
+  if (t - perf.t0 > 1000) { perf.fps = perf.frames * 1000 / (t - perf.t0); perf.ms = perf.acc / perf.frames; perf.frames = 0; perf.acc = 0; perf.t0 = t; }
+});
+const GPU = (() => {
+  try { const gl = scene.context._gl, x = gl.getExtension('WEBGL_debug_renderer_info');
+        return String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).replace(/ANGLE \(|\)$/g, '').replace(/\s*\(0x[0-9A-Fa-f]+\)/g, '').slice(0, 58); }
+  catch { return '?'; }
+})();
+const TONEMAP = (() => { const t = scene.postProcessStages.tonemapper; for (const [k, v] of Object.entries(Cesium.Tonemapper || {})) if (v === t) return k; return String(t); })();
+let IFCSUM = null;
+function ifcSummary() {
+  if (IFCSUM || !state.index) return IFCSUM;
+  const tally = k => { const m = new Map(); for (const e of state.index.elements) m.set(e[k], (m.get(e[k]) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (const e of state.index.elements) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], e.boundsScene[0][i]); hi[i] = Math.max(hi[i], e.boundsScene[1][i]); }
+  IFCSUM = { classes: tally('ifcClass'), storeys: tally('storey'), status: tally('status'), roles: tally('role'), psets: tally('discipline'), phases: tally('phase'), materials: tally('material'), surfaces: tally('surface'), lo, hi };
+  return IFCSUM;
+}
+const fmtB = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' kB';
+const deg = r => Cesium.Math.toDegrees(r);
+const R = (k, v) => `<div class="r"><span>${k}</span><span class="k">${v}</span></div>`;
+const tally = (arr, n = 4) => arr.slice(0, n).map(([k, c]) => `${esc(String(k).replace(/^Ifc/, ''))} ${c}`).join(' · ') + (arr.length > n ? ` · +${arr.length - n}` : '');
+// Screen point -> ground: the depth buffer first (tiles, terrain meshes), the ellipsoid only when nothing is drawn there.
+// (The ellipsoid lies ~590 m under Blacksburg, so an ellipsoid-only pick at a low oblique view lands kilometres away.)
+function groundAt(u, v) {
+  const c = new Cesium.Cartesian2(u, v);
+  let p;
+  if (scene.pickPositionSupported) { try { p = scene.pickPosition(c); } catch { p = undefined; } }
+  if (p && Cesium.Cartesian3.magnitude(p) > 6.3e6) return p;
+  return scene.camera.pickEllipsoid(c);
+}
+function viewCenter() {
+  const p = groundAt(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2);
+  return p ? Cesium.Cartographic.fromCartesian(p) : null;
+}
+function tsRow(name, t, extra = '') {
+  if (!t) return R(name, '<span style="color:#56627a">not loaded</span>');
+  const st = t.statistics || {};
+  const on = t.show ? '<span class="ok">on</span>' : '<span style="color:#56627a">off</span>';
+  return R(name, `${on} ${st.numberOfTilesWithContentReady ?? 0} ready · vis ${st.selected ?? '–'} · ${fmtB(t.totalMemoryUsageInBytes || 0)} · sse ${t.maximumScreenSpaceError}${extra}`);
+}
+function hud() {
+  const s = t => t ? `${t.statistics?.numberOfTilesWithContentReady ?? '?'} ready` : '–';
+  const f = (x, tol) => x === undefined ? '–' : `<span class="${x < tol ? 'ok' : 'bad'}">${x.toExponential(1)}</span>`;
+  let feats = 0;
+  if (state.ifc) { const c = state.ifc.root.content; feats = c ? c.featuresLength : 0; }
+  const site = activeSite(), G = site?.graph;
+  $('#nIfc').textContent = state.ifc ? `${feats} feat` : '…';
+  $('#nRange').textContent = state.range11 ? (state.format === '11' ? s(state.range11) : s(state.range10)) : '…';
+  if (state.region) $('#nRegion').textContent = state.region.show ? s(state.region) : 'off';
+  if (state.drill) $('#nDrill').textContent = state.drill.show ? (state.drill.statistics?.numberOfTilesWithContentReady ? '0.25 m' : 'loading') : 'off';
+  if (state.google) $('#nGoogle').textContent = state.google.show ? s(state.google) : 'off';
+  const gl = scene.context.webgl2 ? 'WebGL2' : 'WebGL1';
+  const cam = scene.camera, cc = Cesium.Cartographic.fromCartesian(cam.positionWC);
+  const vc = viewCenter();
+  const dist = vc ? Cesium.Cartesian3.distance(cam.positionWC, Cesium.Cartographic.toCartesian(vc)) : NaN;
+  const mpp = vc ? 2 * dist * Math.tan(cam.frustum.fovy / 2) / scene.canvas.clientHeight : NaN;
+  let sunTxt = '–';
+  try { const d = sunLocal(); const alt = deg(Math.asin(d[1])), az = (deg(Math.atan2(d[0], -d[2])) + 360) % 360; sunTxt = `alt ${alt.toFixed(1)}° az ${az.toFixed(0)}° · ${$('#sunL').textContent} EDT 21 Jun`; } catch {}
+  const S = ifcSummary();
+  const sumCls = S ? S.classes.map(([k, c]) => `<span class="bar" title="${k} ${c}" style="width:${Math.max(2, c * 1.6)}px;background:${classColor(k)}"></span>`).join('') : '';
+  const size = S ? `${(S.hi[0] - S.lo[0]).toFixed(1)} × ${(S.hi[2] - S.lo[2]).toFixed(1)} × ${(S.hi[1] - S.lo[1]).toFixed(2)} m` : '–';
+  const three = lanes.three?.stats?.();
+  const c = state.clamp;
+  const ground = c ? (c.failed ? `<span class="bad">clamp failed (${c.failed})</span>` : `${c.layer} · ${c.offset >= 0 ? '+' : ''}${c.offset.toFixed(2)} m (${c.stat} of ${c.samples}, spread ${c.spread.toFixed(1)} m)`) : 'ellipsoid · X3D placement as written';
+  const dr = state.drillReceipt?.registration;
+  let selHtml = R('selected', '– (click either view)');
+  const e = state.sel && state.byGid.get(state.sel);
+  if (e) {
+    const w = sceneToWorld(e.centerScene), g = Cesium.Cartographic.fromCartesian(w);
+    const b = e.boundsScene, dim = [0, 2, 1].map(i => (b[1][i] - b[0][i]).toFixed(2)).join(' × ');
+    selHtml = R('selected', `<span class="warn">${esc(e.name)}</span> · ${e.ifcClass} · #${e.featureId}`) +
+      R('GlobalId', esc(e.globalId)) +
+      R('props', `${esc(e.storey)} · ${esc(e.status)} · ${esc(e.surface)} · ${esc(e.discipline)} · ${esc(e.phase)}`) +
+      R('numbers', `${e.volume.toFixed(2)} m3 · ${e.mass.toFixed(0)} kg · ${e.carbon.toFixed(0)} kgCO2e · $${e.cost.toFixed(0)} · ${esc(e.material)}`) +
+      R('size', `${dim} m (E×N×U) · centre ${deg(g.latitude).toFixed(6)}, ${deg(g.longitude).toFixed(6)}, h ${g.height.toFixed(2)} m`) +
+      R('range', `${Cesium.Cartesian3.distance(cam.positionWC, w).toFixed(1)} m from camera`);
+  }
+  const html = `<div class="grid">
+  <div class="sec keep"><div class="h">CesiumJS ${Cesium.VERSION} · ${gl}</div>
+    ${R('gpu', esc(GPU))}
+    ${R('frame', `${perf.fps.toFixed(0)} fps · ${perf.ms.toFixed(1)} ms · ${scene.canvas.width}×${scene.canvas.height}`)}
+    ${R('render', `HDR ${scene.highDynamicRange ? 'on' : 'off'} · ${TONEMAP} · MSAA ×${scene.msaaSamples} · FXAA`)}
+    ${R('shadows', viewer.shadows ? `sun ${viewer.shadowMap.size}² ${viewer.shadowMap.softShadows ? 'soft' : 'hard'} · ${viewer.shadowMap.maximumDistance} m` : 'off')}
+    ${R('sun', sunTxt)}
+    ${R('data', 'offline · no ion token')}
+  </div>
+  <div class="sec keep"><div class="h">Camera</div>
+    ${R('position', `${deg(cc.latitude).toFixed(5)}, ${deg(cc.longitude).toFixed(5)}`)}
+    ${R('height', `${cc.height < 1e4 ? cc.height.toFixed(1) + ' m' : (cc.height / 1000).toFixed(1) + ' km'} ellipsoidal`)}
+    ${R('attitude', `hdg ${((deg(cam.heading) + 360) % 360).toFixed(0)}° · pitch ${deg(cam.pitch).toFixed(0)}° · fov ${deg(cam.frustum.fovy).toFixed(0)}°`)}
+    ${R('look-at', vc ? `${deg(vc.latitude).toFixed(5)}, ${deg(vc.longitude).toFixed(5)}` : 'sky')}
+    ${R('scale', Number.isFinite(mpp) ? `${mpp < 1 ? (mpp * 100).toFixed(1) + ' cm' : mpp < 1000 ? mpp.toFixed(1) + ' m' : (mpp / 1000).toFixed(1) + ' km'}/px at ${dist < 1e4 ? dist.toFixed(0) + ' m' : (dist / 1000).toFixed(0) + ' km'} · geotile z${state.above?.cur ?? '–'}` : '–')}
+    ${R('studio', `${state.lane} ${state.x3d ? state.x3d.status : 'loading'}${three ? ` · ${three.triangles.toLocaleString()} tris · ${three.quality}` : ''}`)}
+  </div>
+  <div class="sec wide"><div class="h">IFC4 model · ${state.index?.schema ?? ''} · EXT_structural_metadata</div>
+    ${R('features', `<span class="${feats === (state.index?.count) ? 'ok' : 'warn'}">${feats}</span> in tile / ${state.index ? state.index.count : '?'} in table · ${S ? S.classes.length : '–'} classes ${sumCls}`)}
+    ${S ? R('classes', tally(S.classes, 6)) : ''}
+    ${S ? R('storeys', tally(S.storeys, 4)) : ''}
+    ${S ? R('status', `${tally(S.status, 3)} · disciplines ${tally(S.psets, 3)} · phases ${S.phases.length}`) : ''}
+    ${S ? R('materials', tally(S.materials, 3)) : ''}
+    ${R('extent', `${size} (E×N×U) · ${S ? S.surfaces.length : '–'} surface kinds`)}
+    ${selHtml}
+  </div>
+  ${G ? `<div class="sec wide"><div class="h">IfcOpenShell data layer · ${esc(site.id)} · ${esc(state.versions?.ifcopenshell ?? '')}</div>
+    ${R('IDS', `${Object.values(G.ids.before).flat().reduce((a, r) => a + r.passed, 0)}/${Object.values(G.ids.before).flat().reduce((a, r) => a + r.applicable, 0)} as received → <span class="ok">${Object.values(G.ids.after).flat().reduce((a, r) => a + r.passed, 0)}/${Object.values(G.ids.after).flat().reduce((a, r) => a + r.applicable, 0)}</span> enriched (5 specs)`)}
+    ${R('relations', `${Object.values(G.relationships).reduce((a, b) => a + b, 0)} IfcRel* · ${Object.entries(G.relationships).slice(0, 3).map(([k, v]) => k.replace('IfcRel', '') + ' ' + v).join(' · ')}`)}
+    ${R('quantities', `computed ÷ declared Qto ${G.quantityCheck.volumeRatioMedian ?? 'n/a'} (${G.quantityCheck.declaredQtoElements} elements) · ${G.clashCount} clashes`)}
+    ${R('programme', `${G.schedule.start} → ${G.schedule.finish} · as of ${dayISO(state.day)} · ${earned(site, state.day).pct.toFixed(0)} % in place`)}
+    ${R('georef', G.georef.declared ? `file: ${esc(G.georef.declared.crs)} rot ${G.georef.declared.rotationDeg}° · placed ${G.georef.placed.lat.toFixed(5)}, ${G.georef.placed.lon.toFixed(5)}` : `none in file; added ${G.georef.placed.lat.toFixed(5)}, ${G.georef.placed.lon.toFixed(5)}`)}
+  </div>` : ''}
+  <div class="sec wide"><div class="h">Geo · 3D Tiles</div>
+    ${R('anchor', `${ANCHOR_IFC.lat.toFixed(5)}, ${ANCHOR_IFC.lon.toFixed(5)}, h ${ANCHOR_IFC.h.toFixed(1)} m WGS84 · rot ${site?.theta ?? 0}° · ENU vs Cesium ${f(state.enu.ifc, 1e-6)} range ${f(state.enu.range11, 1e-6)}`)}
+    ${R('ground', ground + ', footprint clipped')}
+    ${dr ? R('drillfield', `registered to z15 tiles: ${dr.east_m} m E, ${dr.north_m} m N (r ${dr.peak}) · geoid N ${state.drillReceipt.centre.geoid_N} m`) : ''}
+    ${Object.values(state.sites).map(x => tsRow(x.id + (x.id === state.siteId ? ' ◂' : ''), x.ifc, ` · MIX ${x.ifc.colorBlendAmount}`)).join('')}
+    ${tsRow(state.drill === state.drillDsm && state.drill ? 'drill DSM' : 'drillfield', state.drill)}
+    ${tsRow('region', state.region)}
+    ${tsRow('range ' + (state.format === '11' ? '1.1' : '1.0'), state.format === '11' ? state.range11 : state.range10)}
+    ${state.google ? tsRow('google', state.google) : ''}
+  </div>
+  ${state.errors.length ? `<div class="sec wide keep">${state.errors.slice(-3).map(x => `<div class="r"><span class="bad">${esc(x)}</span></div>`).join('')}</div>` : ''}
+  </div>`;
+  $('#hud').innerHTML = html;
+}
+setInterval(hud, 500);
+
+// ------------------------------------------------------------------ above: the geotiles two levels up from the view
+// The geotiling pyramid is z7..z15 (XYZ Web Mercator, tex/z{z}_{x}_{y}.jpg). "Current level" is the deepest region
+// tile Cesium drew last frame that contains the look-at point (else the deepest drawn); the inset shows level - 2
+// around that point, outlines the tiles in view, and draws the view footprint, the Drillfield and the building.
+let visFrame = [];
+scene.preUpdate.addEventListener(() => { state.visTiles = visFrame; visFrame = []; });
+const TEX = '../../geotiling/v1/tex/';
+const texCache = new Map();
+let pyramid = null;  // z_x_y keys that exist, from the region tileset (the pyramid is sparse; no 404 probing)
+fetch('../../geotiling/v1/tileset.json').then(r => r.json()).then(t => {
+  const set = new Set(), walk = n => { const m = /z(\d+_\d+_\d+)\.glb/.exec(n.content?.uri || ''); if (m) set.add(m[1]); (n.children || []).forEach(walk); };
+  walk(t.root); pyramid = set; aboveDirty = true;
+}).catch(() => { pyramid = new Set(); });
+function tex(z, x, y) {
+  const k = `${z}_${x}_${y}`;
+  if (!pyramid || !pyramid.has(k)) return { bad: true };
+  if (!texCache.has(k)) { const im = new Image(); im.onload = () => { im.ok = true; aboveDirty = true; }; im.onerror = () => { im.bad = true; }; im.src = `${TEX}z${k}.jpg`; texCache.set(k, im); }
+  return texCache.get(k);
+}
+const merc = (latD, lonD, z) => { const n = 2 ** z, s = Math.sin(latD * Math.PI / 180);
+  return [(lonD + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
+const unmerc = (x, y, z) => { const n = 2 ** z; return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI, x / n * 360 - 180]; };
+let aboveDirty = true;
+scene.camera.changed.addEventListener(() => { aboveDirty = true; });
+scene.camera.percentageChanged = 0.01;
+state.above = { cur: null, shown: null };
+function drawAbove() {
+  const cv = $('#aboveC'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const vc = viewCenter();
+  const lat = vc ? deg(vc.latitude) : ANCHOR_IFC.lat, lon = vc ? deg(vc.longitude) : ANCHOR_IFC.lon;
+  const vis = state.visTiles || [];
+  const containing = vis.filter(([z, x, y]) => { const [mx, my] = merc(lat, lon, z); return Math.floor(mx) === x && Math.floor(my) === y; });
+  const pool = containing.length ? containing : vis;
+  let cur = pool.reduce((m, t) => Math.max(m, t[0]), 0);
+  if (!cur) {  // region off or nothing drawn: estimate from the view scale
+    const cc = Cesium.Cartographic.fromCartesian(scene.camera.positionWC);
+    cur = Math.round(Math.log2(40075016 * Math.cos(lat * Math.PI / 180) / Math.max(1, cc.height * 1.5)));
+  }
+  cur = Math.min(15, Math.max(9, cur));
+  const L = cur - 2;
+  state.above = { cur, shown: L, lat, lon };
+  const [cx, cy] = merc(lat, lon, L);
+  const T = 200;  // px per tile at level L on the 600x452 canvas: 3 x 2.3 tiles visible
+  const ox = W / 2 - cx * T, oy = H / 2 - cy * T;
+  const P = (la, lo) => { const [x, y] = merc(la, lo, L); return [ox + x * T, oy + y * T]; };
+  g.fillStyle = '#0a0f17'; g.fillRect(0, 0, W, H);
+  const x0 = Math.floor(cx - W / 2 / T), x1 = Math.floor(cx + W / 2 / T), y0 = Math.floor(cy - H / 2 / T), y1 = Math.floor(cy + H / 2 / T);
+  g.imageSmoothingQuality = 'high';
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+    const im = tex(L, x, y), px = ox + x * T, py = oy + y * T;
+    let anc = null;  // the pyramid is sparse: fall back to the nearest coarser tile that exists, cropped
+    if (!im.ok) for (let d = 1; L - d >= 7 && !anc; d++) { const a = tex(L - d, x >> d, y >> d); if (a.ok) anc = [a, d]; }
+    if (im.ok) g.drawImage(im, px, py, T, T);
+    else if (anc) { const [a, d] = anc, n = 2 ** d, sz = 256 / n; g.drawImage(a, (x % n) * sz, (y % n) * sz, sz, sz, px, py, T, T);
+      g.fillStyle = '#05070b55'; g.fillRect(px, py, T, T); g.fillStyle = '#ffffff70'; g.font = '13px ui-monospace,monospace'; g.fillText(`from z${L - d}`, px + 6, py + 18); }
+    else { g.fillStyle = '#0d131d'; g.fillRect(px, py, T, T); g.fillStyle = '#334055'; g.font = '15px ui-monospace,monospace'; g.fillText(im.bad ? 'outside pyramid' : 'loading', px + 10, py + T / 2); }
+    g.strokeStyle = '#ffffff55'; g.lineWidth = 1.5; g.strokeRect(px + 0.5, py + 0.5, T, T);
+    g.fillStyle = '#ffffffb0'; g.font = '15px ui-monospace,monospace'; g.fillText(`z${L}/${x}/${y}`, px + 6, py + T - 8);
+  }
+  // tiles drawn by Cesium at the current level (scaled into level L)
+  const k = 2 ** (cur - L);
+  g.strokeStyle = '#ffb547'; g.lineWidth = 2.5; g.fillStyle = '#ffb54722';
+  for (const [z, x, y] of vis) if (z === cur) { const px = ox + x / k * T, py = oy + y / k * T; g.fillRect(px, py, T / k, T / k); g.strokeRect(px, py, T / k, T / k); }
+  // view footprint: canvas border rays on the ellipsoid
+  const cw = scene.canvas.clientWidth, ch = scene.canvas.clientHeight, ring = [];
+  for (const [u, v] of [[0, 0], [.5, 0], [1, 0], [1, .5], [1, 1], [.5, 1], [0, 1], [0, .5]]) {
+    const p = groundAt(u * cw, Math.max(v * ch, v === 0 ? ch * 0.08 : 0));
+    if (p) { const c = Cesium.Cartographic.fromCartesian(p); ring.push(P(deg(c.latitude), deg(c.longitude))); }
+  }
+  if (ring.length > 2) { g.beginPath(); ring.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = '#58d6ff1c'; g.fill(); g.strokeStyle = '#58d6ff'; g.lineWidth = 2; g.stroke(); }
+  // Drillfield rectangle
+  if (state.drillReceipt) {
+    const c = state.drillReceipt.centre, dlat = 150 / 111132, dlon = 200 / (111320 * Math.cos(c.lat * Math.PI / 180));
+    const a = P(c.lat + dlat, c.lon - dlon), b = P(c.lat - dlat, c.lon + dlon);
+    g.strokeStyle = '#5fd39a'; g.lineWidth = 2; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+  }
+  // camera position and heading
+  const cc = Cesium.Cartographic.fromCartesian(scene.camera.positionWC), [qx, qy] = P(deg(cc.latitude), deg(cc.longitude));
+  const hd = scene.camera.heading;
+  g.save(); g.translate(qx, qy); g.rotate(hd); g.fillStyle = '#58d6ff'; g.beginPath(); g.moveTo(0, -14); g.lineTo(8, 8); g.lineTo(0, 3); g.lineTo(-8, 8); g.closePath(); g.fill(); g.restore();
+  // IFC building
+  const [bx, by] = P(ANCHOR_IFC.lat, ANCHOR_IFC.lon);
+  g.fillStyle = '#ff5a5a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(bx, by, 7, 0, 7); g.fill(); g.stroke();
+  // centre cross
+  g.strokeStyle = '#ffffffaa'; g.lineWidth = 1; g.beginPath(); g.moveTo(W / 2 - 9, H / 2); g.lineTo(W / 2 + 9, H / 2); g.moveTo(W / 2, H / 2 - 9); g.lineTo(W / 2, H / 2 + 9); g.stroke();
+  const band = g.createLinearGradient(0, 0, 0, 84); band.addColorStop(0, '#05070be6'); band.addColorStop(1, '#05070b00');
+  g.fillStyle = band; g.fillRect(0, 0, W, 84);
+  const band2 = g.createLinearGradient(0, H - 40, 0, H); band2.addColorStop(0, '#05070b00'); band2.addColorStop(1, '#05070bd0');
+  g.fillStyle = band2; g.fillRect(0, H - 40, W, 40);
+  const mppL = 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** L, mppC = mppL / 4;
+  const drawn = vis.filter(t => t[0] === cur).length;
+  $('#aboveL').innerHTML = `<b>ABOVE · z${L}</b> (view is on z${cur}${state.drill?.show && cur === 15 ? ' + Drillfield 0.25 m' : ''})<br>${mppL.toFixed(1)} m/px here, view tiles ${mppC.toFixed(1)} m/px · ${drawn} z${cur} tiles drawn`;
+  aboveDirty = false;
+}
+setInterval(() => { if (aboveDirty || (state.visTiles || []).length) { try { drawAbove(); } catch (e) { console.warn('above', e); } } }, 400);
+$('#above').onclick = ev => {
+  const a = state.above; if (!a?.shown) return;
+  const r = $('#aboveC').getBoundingClientRect(), W = 600, H = 452, T = 200;
+  const [cx, cy] = merc(a.lat, a.lon, a.shown);
+  const mx = cx + ((ev.clientX - r.left) / r.width * W - W / 2) / T, my = cy + ((ev.clientY - r.top) / r.height * H - H / 2) / T;
+  const [la, lo] = unmerc(mx, my, a.shown);
+  const range = Math.max(150, Cesium.Cartesian3.distance(scene.camera.positionWC, Cesium.Cartesian3.fromDegrees(a.lon, a.lat)));
+  scene.camera.flyToBoundingSphere(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(lo, la, 600), 1),
+    { offset: new Cesium.HeadingPitchRange(scene.camera.heading, Math.min(-0.35, scene.camera.pitch), range), duration: 1.4 });
+};
+
+
+// ------------------------------------------------------------------ studio pane: three.js | xgpu | X_ITE
+// One selection owner (state.sel); each lane only draws it. Lanes are created on first use and
+// paused when hidden, so only one extra GL context renders at a time.
+const lanes = {};
+state.lane = 'three';
+const cap = t => { $('#cap').innerHTML = t; };
+
+// Building frame <-> Cesium: X3D/glTF local (x east, y up, z south) = tile frame (e, n, u) turned
+function cesiumCameraLocal() {
+  const inv = Cesium.Matrix4.inverseTransformation(buildingFrame(), new Cesium.Matrix4());
+  const c = scene.camera;
+  const p = Cesium.Matrix4.multiplyByPoint(inv, c.positionWC, new Cesium.Cartesian3());
+  const d = Cesium.Matrix4.multiplyByPointAsVector(inv, c.directionWC, new Cesium.Cartesian3());
+  const u = Cesium.Matrix4.multiplyByPointAsVector(inv, c.upWC, new Cesium.Cartesian3());
+  const t = v => [v.x, v.z, -v.y];
+  return { pos: t(p), dir: t(d), up: t(u), fovy: c.frustum.fovy };
+}
+// Cesium's own sun at the clock time, as a unit vector in the building frame
+function sunLocal() {
+  const t = viewer.clock.currentTime;
+  const sunI = Cesium.Simon1994PlanetaryPositions.computeSunPositionInEarthInertialFrame(t);
+  const m = Cesium.Transforms.computeTemeToPseudoFixedMatrix(t) || Cesium.Matrix3.IDENTITY;
+  const sunF = Cesium.Matrix3.multiplyByVector(m, sunI, new Cesium.Cartesian3());
+  const inv = Cesium.Matrix4.inverseTransformation(state.ifc.root.transform, new Cesium.Matrix4());
+  const site = state.ifc.root.transform; const origin = new Cesium.Cartesian3(site[12], site[13], site[14]);
+  const toSun = Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(sunF, origin, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+  const l = Cesium.Matrix4.multiplyByPointAsVector(inv, toSun, new Cesium.Cartesian3());
+  return [l.x, l.z, -l.y];
+}
+
+// Where the Drillfield ground sits in the active site's frame (x east, y up, z south, turned by the file's rotation), clamp included.
+function groundSpec(extra = {}) {
+  const r = state.drillReceipt, site = activeSite(); if (!r || !site) return null;
+  const conf = state.sites.confluence, c = state.clamp?.layer === 'drillfield' ? state.clamp.offset : 0;
+  const rel = Cesium.Matrix4.multiplyByPoint(Cesium.Matrix4.inverseTransformation(Cesium.Transforms.eastNorthUpToFixedFrame(siteWorld(conf, 0, 0)), new Cesium.Matrix4()),
+    siteWorld(site, 0, 0), new Cesium.Cartesian3());      // this site's origin in the Confluence ENU frame
+  const xs = site.footprint.map(p => p[0]), ys = site.footprint.map(p => p[1]);
+  return { glbUrl: '../v3/data/ground/drillfield.glb', jpgUrl: '../v3/data/ground/drillfield.jpg',
+           offset: [r.registration.east_m - rel.x, r.centre.h_ellipsoid - (site.anchor.h + c), -(r.registration.north_m - rel.y)],
+           rotY: -Cesium.Math.toRadians(site.theta), footprint: [Math.min(...xs), -Math.max(...ys), Math.max(...xs), -Math.min(...ys)], ...extra };
+}
+// The three.js studio stands on the same Drillfield ground as CesiumJS, in the site frame (clamp included).
+async function threeGround() {
+  const t = lanes.three, g = groundSpec();
+  if (!t?.setGround || !g) return;
+  try { state.threeGround = await t.setGround({ url: g.glbUrl, offset: g.offset, footprint: g.footprint, rotY: g.rotY });
+        t.showGround($('#lDrill').checked && !state.openGround); }
+  catch (e) { report('three ground: ' + e.message); }
+}
+
+async function ensureLane(name) {
+  if (lanes[name]) return lanes[name];
+  const host = { three: '#laneThree', xgpu: '#laneXgpu', xite: '#laneXite' }[name];
+  cap(`${name} · loading…`);
+  try {
+    if (name === 'three') {
+      const site = activeSite(), sb = site.sum.boundsScene, half = Math.max(sb[1][0] - sb[0][0], sb[1][2] - sb[0][2]) * 0.62 + 6;
+      lanes.three = await createThreeStudio($(host), { glbUrl: `${site.base}${site.id}.glb`, index: state.index, shadowHalf: half,
+        onPick: (gid, from) => { state.lastPick = { gid, from }; select(gid, 'studio'); } });
+      lanes.three.setSun(sunLocal());
+      threeGround(); applyStates();
+    } else if (name === 'xgpu') {
+      const { createXgpuStudio } = await import('../v3/app/xgpu-studio.js');
+      lanes.xgpu = await createXgpuStudio($(host), { x3dUrl: `${activeSite().base}${state.siteId}.x3d`, ground: state.siteId === 'confluence' ? groundSpec() : null });
+    } else {
+      lanes.xite = await createXite($(host));
+    }
+  } catch (e) {
+    lanes[name] = { failed: String(e.message || e), pause() {}, resume() {}, select() {}, setHidden() {}, stats: () => ({ failed: String(e.message || e) }) };
+    report(`${name} lane: ${e.message || e}`);
+  }
+  lanes[name].setHidden?.(state.hidden);
+  lanes[name].select?.(state.sel);
+  return lanes[name];
+}
+async function showLane(name) {
+  state.lane = name;
+  for (const [k, id] of Object.entries({ three: 'eThree', xgpu: 'eXgpu', xite: 'eXite' })) $('#' + id).classList.toggle('on', k === name);
+  for (const [k, id] of Object.entries({ three: 'laneThree', xgpu: 'laneXgpu', xite: 'laneXite' })) $('#' + id).classList.toggle('on', k === name);
+  for (const [k, l] of Object.entries(lanes)) if (k !== name) l.pause?.();
+  const lane = await ensureLane(name);
+  lane.resume?.();
+  $('#tLink').disabled = name !== 'three'; $('#tQ').disabled = name !== 'three';
+  laneCaption();
+}
+function laneCaption() {
+  const l = lanes[state.lane]; if (!l) return;
+  const s = l.stats();
+  if (s.failed) return cap(`<span style="color:#ff6b6b">${state.lane} failed: ${esc(s.failed)}</span>`);
+  if (state.lane === 'three') cap(`${s.engine} · ${s.triangles.toLocaleString()} tris · ${s.features} IFC features · ${s.quality}`);
+  else if (state.lane === "xgpu") cap(`x3d.wgpu · ${esc(String(s.adapter).split(" on ")[0])} · ${esc(s.load)} · view only (no pick API yet)`);
+  else cap(`X_ITE ${esc(s.version || '')} · X3D with ${state.index.count} IFC MetadataSets · pick syncs`);
+}
+$('#eThree').onclick = () => showLane('three');
+$('#eXgpu').onclick = () => showLane('xgpu');
+$('#eXite').onclick = () => showLane('xite');
+$('#tBig').onclick = () => { $('#twin').classList.toggle('big'); };
+let linked = false;
+$('#tLink').onclick = () => {
+  linked = !linked; $('#tLink').classList.toggle('on', linked); lanes.three?.setLinked(linked);
+};
+scene.postRender.addEventListener(() => {
+  if (linked && state.lane === 'three' && lanes.three?.setCamera) { const c = cesiumCameraLocal(); lanes.three.setCamera(c.pos, c.dir, c.up, c.fovy); }
+});
+const QUALITY = ['high', 'medium', 'low'];
+$('#tQ').onclick = () => {
+  const q = QUALITY[(QUALITY.indexOf(lanes.three?.stats().quality || 'high') + 1) % 3];
+  lanes.three?.setQuality(q); $('#tQ').textContent = q[0].toUpperCase() + q.slice(1); laneCaption();
+};
+setInterval(laneCaption, 1000);
+
+// ---- X_ITE reference lane (the X3D file itself, with its IFC MetadataSets)
+async function createXite(host) {
+  if (!window.X3D) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = XITE_SRC; s.onload = ok; s.onerror = () => bad(new Error('X_ITE not found at ' + XITE_SRC)); document.head.appendChild(s); });
+  const canvas = document.createElement('x3d-canvas');
+  for (const [k, v] of [['splashScreen', 'false'], ['contextMenu', 'false'], ['notifications', 'false']]) canvas.setAttribute(k, v);
+  host.appendChild(canvas);
+  const browser = X3D.getBrowser(canvas);
+  await browser.loadURL(new X3D.MFString(`${activeSite().base}${state.siteId}.x3d`));
+  const xs = browser.currentScene;
+  const touch = xs.getNamedNode('TOUCH');
+  touch.addFieldCallback('geobim', 'touchTime', () => {
+    const p = touch.hitPoint_changed; const pt = [p.x, p.y, p.z];
+    const gid = elementAt(pt);
+    state.lastPick = { gid, from: `X_ITE (TouchSensor hit ${pt.map(v => v.toFixed(2)).join(' ')})` };
+    if (gid) select(gid, 'studio');
+  });
+  return {
+    pause() { browser.beginUpdate && browser.endUpdate && browser.endUpdate(); },
+    resume() { browser.beginUpdate && browser.beginUpdate(); },
+    stats: () => ({ version: browser.version ? 'v' + browser.version : '' }),
+    select(gid) {
+      const sel = xs.getNamedNode('SEL'); const e = gid && state.byGid.get(gid);
+      if (!e || !e.boundsScene) { sel.scale = new X3D.SFVec3f(0.0001, 0.0001, 0.0001); return; }
+      const [a, b] = e.boundsScene, pad = 0.08;
+      sel.translation = new X3D.SFVec3f((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+      sel.scale = new X3D.SFVec3f(b[0] - a[0] + pad, b[1] - a[1] + pad, b[2] - a[2] + pad);
+    },
+    setHidden(hidden) {
+      for (const e of state.index.elements) {
+        const n = xs.getNamedNode('g' + e.globalId.replace(/\$/g, '__'));
+        if (n && 'visible' in n) n.visible = !hidden.has(e.ifcClass);
+      }
+    },
+  };
+}
+// An X3D hit point is in the building frame; the element is the smallest IFC box containing it.
+function elementAt(pt) {
+  let best = null, bestVol = Infinity;
+  const eps = 0.03;
+  for (const e of state.index.elements) {
+    if (!e.boundsScene || state.hidden.has(e.ifcClass)) continue;
+    const [a, b] = e.boundsScene;
+    if (pt.every((v, i) => v >= a[i] - eps && v <= b[i] + eps)) {
+      const vol = (b[0] - a[0] + eps) * (b[1] - a[1] + eps) * (b[2] - a[2] + eps);
+      if (vol < bestVol) { bestVol = vol; best = e.globalId; }
+    }
+  }
+  return best;
+}
+function xSelect(e) { for (const l of Object.values(lanes)) l.select?.(e ? e.globalId : null); }
+function xVisibility() { for (const l of Object.values(lanes)) l.setHidden?.(state.hidden); }
+
+// ------------------------------------------------------------------ wiring of the v3 controls
+for (const b of document.querySelectorAll('#audSeg button')) b.onclick = () => {
+  state.audience = b.dataset.a; for (const x of document.querySelectorAll('#audSeg button')) x.classList.toggle('on', x === b);
+  $('main').classList.toggle('biz', b.dataset.a === 'biz'); bizRender();
+};
+for (const b of document.querySelectorAll('#gndSeg button')) b.onclick = () => setOpenGround(b.dataset.g === 'open');
+for (const b of document.querySelectorAll('#cbSeg button')) b.onclick = () => {
+  state.colorBy = b.dataset.m; for (const x of document.querySelectorAll('#cbSeg button')) x.classList.toggle('on', x === b);
+  $('#cColor').classList.toggle('on', state.colorBy === 'class'); renderLegend(); restyle();
+};
+$('#dayT').oninput = e => setDay(+e.target.value);
+$('#dayPlay').onclick = playDays;
+$('#revT').oninput = e => setRev(+e.target.value);
+$('#revPlay').onclick = playRevs;
+$('#lLive').onchange = e => { state.live = e.target.checked; liveTick(); };
+$('#bRun').onclick = showRun;
+
+// hooks for tools/probe.mjs
+state.api = { select, sceneToWorld, elementAt, lanes, showLane, cesiumCameraLocal, sunLocal, reclamp, tour, setSite, setDay, earned, simValue, activeSite, setOpenGround, applyStates, showRun, colorOf, heatBins, setRev };
+
+// ------------------------------------------------------------------ boot
+(async () => {
+  try {
+    await loadTilesets();
+    buildSiteButtons();
+    $('#dayT').min = Math.floor(state.dayMin); $('#dayT').max = Math.ceil(state.dayMax); setDay(state.dayAsOf);
+    const first = state.siteList.find(x => x.id === (new URLSearchParams(location.search).get('site') || 'tower')) || state.siteList[0];
+    await setSite(first.id, { fly: false });
+    frame(state.ifc, Math.max(70, state.ifc.boundingSphere.radius * 3.2));
+    await setRegion(true);
+    await setDrill(true);
+    liveBuild();
+    if (localStorage.getItem(GKEY)) setGoogle(true);
+    hud();
+  } catch (e) { report(e); }
+  state.booted0 = true;
+  await showLane('three');
+  state.x3d = { status: lanes.three?.failed ? 'failed' : 'ready' };
+  state.booted = true; hud();
+})();
+</script>
+</body>
+</html>
