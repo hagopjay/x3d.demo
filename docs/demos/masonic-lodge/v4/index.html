@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Masonic Lodge XR v3: Giza in section, over every lodge</title>
-<meta name="description" content="Phone AR (AR.js, location-based) overlays a cutaway X3D Giza on Masonic buildings found in OpenStreetMap near you.">
+<title>Masonic Lodge XR v4.1: Giza in section, at your town centre</title>
+<meta name="description" content="Phone AR (AR.js, location-based) overlays a cutaway X3D Giza at the centre of your town (nearest city hall, police station and so on, from OpenStreetMap).">
 <style>
 :root{--bg:#0d0f14;--fg:#e9e4d6;--mut:#9a9486;--gold:#d9b25a;--card:#171a22;--ln:#2b3040}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
@@ -23,18 +23,18 @@ main{max-width:980px}
 </style></head><body>
 <main id="ui">
 <h1>Masonic Lodge XR <span class="mut">v3 · Blenderized</span></h1>
-<p class="mut">The Great Pyramid in section, standing over each Masonic building OpenStreetMap lists near you. v3 is built in Blender course by course and cut on the plane of its passages, so the chambers open as real voids, lit from inside; the morning sun is baked into the stone. A gilt capstone hovers at the original apex height: a symbol, not Giza data. Public data only: building name and position. No member data, no meeting times, no rituals. <a href="README.md">What changed</a> · <a href="../v2/">v2</a></p>
+<p class="mut">The Great Pyramid in section, standing at the centre of your town: the nearest city hall, or failing that a courthouse, police or fire station, as OpenStreetMap lists it. v3 is built in Blender course by course and cut on the plane of its passages, so the chambers open as real voids, lit from inside; the morning sun is baked into the stone. A gilt capstone hovers at the original apex height: a symbol, not Giza data. Public data only: building name and position. No member data, no meeting times, no rituals. <a href="README.md">What changed</a> · <a href="../v2/">v2</a></p>
 <button id="goAR">Start AR (camera + location)</button>
 <button id="goPrev" class="alt">Preview without camera</button>
 <button id="goFix" class="alt">Test points (no network)</button>
-<div class="card mut" id="status">Idle. AR needs HTTPS, camera and location permission. GPS drift is typically 5 to 20 m outdoors, so the overlay is anchored to the lodge coordinate, not to the facade.</div>
+<div class="card mut" id="status">Idle. AR needs HTTPS, camera and location permission. GPS drift is typically 5 to 20 m outdoors, so the overlay is anchored to the town-centre coordinate, not to a facade.</div>
 <div id="x3dview"><x3d-canvas id="xc" src="giza-lodge.x3d" contentScale="auto" splashScreen="false" notifications="false"></x3d-canvas></div>
 <div class="vps" id="vps"><button class="alt" data-vp="CA_Section">Section</button><button class="alt" data-vp="CA_Into_the_section">Into the section</button><button class="alt" data-vp="CA_King_s_Chamber_and_relieving_chambers">King's Chamber</button><button class="alt" data-vp="CA_The_three_pyramids">Three pyramids</button><button class="alt" data-vp="CA_Capstone">Capstone</button></div>
 <h2>Near you</h2><div id="list" class="mut">No search yet.</div>
 <h2>Sources and terms</h2>
 <ul class="mut">
 <li>Model: Khufu 230.33 m base, 146.6 m original height, interior from Petrie 1883 (as in <a href="../../blender-giza-crawl/">Giza Crawl</a>); Khafre and Menkaure at Petrie's offsets (v1 and v2 had them north-west; they lie south-west). Course heights, the pit and the capstone are illustrative or Authored.</li>
-<li>Lodges: OpenStreetMap contributors, ODbL 1.0, via Overpass API (read-only, cached 24 h per ~1 km cell, one query per cell). No national list is stored or published here; lodges load live for your position only.</li>
+<li>Town centre: OpenStreetMap contributors, ODbL 1.0, via the Overpass API (indexed civic tags only, mirrors tried in turn, Nominatim as fallback, cached 24 h per ~1 km cell). Nothing about lodges or people is queried or stored.</li>
 <li>Nearby articles: Wikipedia GeoSearch API (free, CORS). Giza dimensions: Wikipedia (Great Pyramid 146.6 m, base 230.34 m). Interior positions are schematic.</li>
 <li>Sun azimuth and altitude: local low-precision solar formula (no network).</li>
 <li>COGSNA and LodgeLocator are not used; their terms are unchecked.</li>
@@ -46,6 +46,7 @@ main{max-width:980px}
 <script src="../v1/vendor/aframe-1.4.2.min.js"></script>
 <script src="../v1/vendor/aframe-ar-3.4.7.js"></script>
 <script src="x3d2three.js"></script>
+<script src="town-center.js"></script>
 <script src="lodges.js"></script>
 <script>
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search);
@@ -61,25 +62,26 @@ function render(pos, lodges) {
   const rows = lodges.map(l => ({ ...l, d: Lodges.distance(pos, l) })).sort((a, b) => a.d - b.d);
   $('#list').innerHTML = `<div class="card">You: ${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}${pos.acc ? ' (+/- ' + Math.round(pos.acc) + ' m)' : ''}<br>
   Giza is ${Math.round(gd).toLocaleString()} km away at bearing ${gb.toFixed(1)} deg (great circle, haversine R=6371.0088 km). Sun now: azimuth ${sd.az.toFixed(1)} deg, altitude ${sd.alt.toFixed(1)} deg.</div>` +
-    (rows.length ? '<table><tr><th>Lodge</th><th>m</th><th>Source</th></tr>' + rows.map(r => `<tr><td>${r.name.replace(/</g, '&lt;')}</td><td>${Math.round(r.d)}</td><td>${r.src}</td></tr>`).join('') + '</table>' : 'No Masonic buildings found within the search radius in OpenStreetMap.');
+    (rows.length ? '<table><tr><th>Town-centre candidate</th><th>m</th><th>Source</th></tr>' + rows.map(r => `<tr><td>${r.name.replace(/</g, '&lt;')}</td><td>${Math.round(r.d)}</td><td>${r.src}</td></tr>`).join('') + '</table>' : 'No civic landmark found; using your position.');
   return rows;
 }
 async function findLodges(pos, fixture) {
   if (fixture) return Lodges.fixture(pos.lat, pos.lon);
-  log('Querying OpenStreetMap (Overpass) within 2 km...');
-  return Lodges.overpass(pos.lat, pos.lon, +q.get('r') || 2000);
+  log('Finding the town centre (city hall, police station...) via OpenStreetMap...');
+  return Lodges.overpass(pos.lat, pos.lon);
 }
 async function start(mode) {
   try {
-    const fixture = mode === 'fixture';
+    const fixture = mode === 'fixture'; fixtureMode = fixture;
     log('Getting position...');
     const pos = fixture && !navigator.geolocation ? { lat: 38.8977, lon: -77.0365 } : await getPos().catch(e => { if (fixture) return { lat: 38.8977, lon: -77.0365 }; throw e; });
     const lodges = await findLodges(pos, fixture), rows = render(pos, lodges);
-    log(`${rows.length} Masonic building(s) from ${fixture ? 'test fixture' : 'OpenStreetMap'}.`);
+    const tc = window.__townCenter; log(fixture ? `${rows.length} test point(s).` : `Town centre: ${rows[0].name}${tc && tc.method !== 'overpass' ? ' [via ' + tc.method + ']' : ''}${tc && tc.notes && tc.notes.length ? ' (' + tc.notes.length + ' mirror problem(s) handled: ' + tc.notes[0] + ')' : ''}`);
     if (mode === 'preview') return;
     await startAR(pos, rows);
   } catch (e) { log('Error: ' + (e.message || e) + (e.code === 1 ? ' (location permission denied)' : '')); }
 }
+let fixtureMode = false;
 async function startAR(pos, rows) {
   const model = X3D2THREE.load(await x3d(), AFRAME.THREE, new URL('giza-lodge.x3d', location.href).href);
   $('#ui').style.display = 'none'; $('#hud').style.display = 'block';
@@ -88,7 +90,7 @@ async function startAR(pos, rows) {
   sc.setAttribute('arjs', 'sourceType: webcam; videoTexture: true; debugUIEnabled: false');
   sc.innerHTML = '<a-camera gps-new-camera="gpsMinDistance: 3; positionMinAccuracy: 60" far="20000" near="0.1"></a-camera><a-light type="ambient" intensity="0.8"></a-light><a-light type="directional" position="1 2 1" intensity="0.9"></a-light>';
   document.body.appendChild(sc);
-  const near = (rows.length ? rows : []).slice(0, 12);
+  const near = (rows.length ? rows : []).slice(0, fixtureMode ? 12 : 1);  // one model, at the town centre
   near.forEach(r => {
     const e = document.createElement('a-entity');
     e.setAttribute('gps-new-entity-place', `latitude: ${r.lat}; longitude: ${r.lon}`);
@@ -96,7 +98,7 @@ async function startAR(pos, rows) {
     e.setAttribute('data-lodge', r.id); sc.appendChild(e);
   });
   $('#scale').oninput = ev => { scale = +ev.target.value; $('#sv').textContent = scale; placed.forEach(g => g.scale.setScalar(1 / scale)); };
-  $('#hudtxt').textContent = near.length + ' lodge overlay(s)';
+  $('#hudtxt').textContent = fixtureMode ? near.length + ' test overlay(s)' : 'at ' + (near[0] ? near[0].name : 'town centre');
   window.__ar = { placed, n: near.length };
 }
 document.querySelectorAll('#vps button').forEach(b => b.onclick = () => { try { X3D.getBrowser('#xc').currentScene.getNamedNode(b.dataset.vp).set_bind = true; } catch (e) { log('Viewpoint: ' + e.message); } });

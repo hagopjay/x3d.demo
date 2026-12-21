@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Tour Eiffel in AR · X3D to iPhone, WebXR and your town square</title>
+<meta name="description" content="The Eiffel Tower X3D model, baked for augmented reality: iPhone Quick Look, WebXR, and a GPS Town Square mode that stands it at your town centre.">
+<meta name="theme-color" content="#0b1020">
+<style>
+:root{--gold:#e0b46c;--ink:#0b1020;--fg:#f4ecdc;--mut:#b6ad9a;--card:#141a2cd9;--ln:#ffffff22}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--fg);font:15px/1.45 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(#26396a 0%,#8a6a7e 55%,#e9b07a 100%)}body.night{background:linear-gradient(#030612,#0c1230 60%,#251c2e)}
+body.camera{background:#000}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:0}body.camera #cam{display:block}
+#stage{position:fixed;inset:0;z-index:1}#stage canvas{display:block;touch-action:none}
+.ui{position:fixed;z-index:3;left:0;right:0;padding:max(14px,env(safe-area-inset-top)) 16px 0}
+#top{top:0;pointer-events:none}h1{margin:0;font:600 clamp(26px,6vw,44px)/1.05 Georgia,'Times New Roman',serif;letter-spacing:.02em;text-shadow:0 2px 18px #0008}
+h1 small{display:block;font:500 12px system-ui;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+#sub{color:#fff;opacity:.85;margin:.4em 0 0;font-size:14px;max-width:34em;text-shadow:0 1px 10px #0009}
+#panel{bottom:0;padding:0 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:stretch;max-width:760px;margin:0 auto}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.btn,button{font:inherit;cursor:pointer}
+.tile,.btn{flex:1 1 150px;background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--ln);color:var(--fg);border-radius:16px;padding:12px 14px;text-align:left}
+.btn b{display:block;color:var(--gold);font-size:15px}.btn span{display:block;font-size:12px;line-height:1.3;color:var(--mut)}
+.btn:active{transform:scale(.98)}
+.chip{background:#ffffff14;border:1px solid var(--ln);color:var(--fg);border-radius:999px;padding:7px 12px;font-size:13px}.chip.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+#ql{display:none;gap:10px}body.has-ql #ql{display:flex}
+.qlc{flex:1 1 150px;background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--gold);border-radius:16px;padding:10px;display:flex;gap:12px;align-items:center;color:var(--fg)}
+.qlc a{position:relative;display:block;flex:none;width:72px;height:72px;border-radius:12px;overflow:hidden;background:#0006}.qlc a img{width:100%;height:100%;object-fit:cover;display:block}
+.qlc a::after{content:'AR';position:absolute;right:4px;bottom:4px;background:var(--gold);color:#1a1405;font:700 10px system-ui;border-radius:6px;padding:2px 5px}
+.qlc b{display:block;color:var(--gold)}.qlc span{font-size:12.5px;color:var(--mut)}
+#goXR{display:none}body.has-xr #goXR{display:block}
+#goDesk{display:block}body.has-ql #goDesk,body.has-xr #goDesk{display:none}
+#qr{display:none;width:96px;height:96px;background:#fff;border-radius:10px;padding:4px;flex:none}body.has-qr #qr{display:block}
+#qrbox{display:none;gap:12px;align-items:center;color:#fff;font-size:13px}body.has-qr #qrbox{display:flex}
+#loading{position:fixed;inset:0;z-index:9;display:grid;place-content:center;gap:14px;text-align:center;background:linear-gradient(#26396a,#8a6a7e 55%,#e9b07a);transition:opacity .6s}#loading.done{opacity:0;pointer-events:none}
+#loading i{display:block;height:3px;width:220px;background:#fff3;border-radius:3px;overflow:hidden}#loadbar{display:block;height:100%;width:0;background:var(--gold)}
+body:not([data-mode='hero']) .heroonly,body:not([data-mode]) .heroonly{}
+body[data-mode='desk'] #panel,body[data-mode='town'] #panel,body[data-mode='xr'] #panel,body[data-mode='desk'] #top,body[data-mode='town'] #top,body[data-mode='xr'] #top{display:none}
+#hud{display:none;top:0;pointer-events:none}body[data-mode='desk'] #hud,body[data-mode='town'] #hud{display:block}
+#hudbox{background:#0b1020b3;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px;padding:9px 12px;max-width:34em}
+#hudtitle{font:600 15px Georgia,serif;color:var(--gold)}#hudline{font-size:12.5px;opacity:.9}
+#bar{display:none;bottom:0;padding:0 14px max(14px,env(safe-area-inset-bottom));flex-direction:column;gap:8px}
+body[data-mode='desk'] #bar,body[data-mode='town'] #bar{display:flex}
+#cands{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}#cands .chip{white-space:nowrap}body[data-mode='desk'] #cands{display:none}
+#ctl{display:flex;gap:8px;align-items:center}#ctl button{flex:none}#size{flex:1;min-width:60px;accent-color:#e0b46c}
+#edge{position:fixed;z-index:4;bottom:120px;left:50%;transform:translateX(-50%);background:#0b1020cc;color:var(--gold);border-radius:999px;padding:6px 14px;font-weight:700;display:none}#edge.show{display:block}
+#toast{position:fixed;z-index:8;left:50%;top:max(70px,env(safe-area-inset-top));transform:translateX(-50%);background:#0b1020ee;border:1px solid var(--ln);border-radius:12px;padding:10px 14px;max-width:92vw;font-size:13px;display:none}#toast.show{display:block}
+#xrui{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}body.xr #xrui{display:block}#xrui .in{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:0;right:0;display:flex;gap:8px;justify-content:center;pointer-events:auto;flex-wrap:wrap;padding:0 10px}#xrui p{position:absolute;top:20px;left:0;right:0;text-align:center;text-shadow:0 1px 6px #000}
+details{font-size:12.5px;color:#fff;opacity:.9}details summary{cursor:pointer}details p{margin:.4em 0 0;background:#0b1020b3;border-radius:10px;padding:8px 10px}
+.foot{font-size:11px;color:#fff;opacity:.6;text-align:center}.foot a{color:#fff}
+body.poster .ui,body.poster #toast{display:none!important}
+</style></head><body data-mode="hero">
+<video id="cam" playsinline muted></video>
+<div id="stage"></div>
+<div id="loading"><div style="font:600 28px Georgia,serif">La Tour Eiffel</div><i><b id="loadbar"></b></i><div id="loadtxt" style="font-size:13px;opacity:.8">Loading 94,000 triangles…</div></div>
+
+<div id="top" class="ui"><h1><small>X3D → augmented reality</small>La Tour Eiffel</h1>
+<p id="sub">334 m of wrought iron, rebuilt from an X3D 4.0 model. Put it on your table, or stand it in the middle of your town.</p></div>
+
+<div id="hud" class="ui"><div id="hudbox"><div id="hudtitle"></div><div id="hudline"></div></div></div>
+<div id="edge"></div>
+
+<div id="panel" class="ui">
+  <div id="ql" class="row">
+    <div class="qlc"><a rel="ar" href="eiffel-desk.usdz#allowsContentScaling=1"><img src="poster.png" alt="View the Eiffel Tower on your desk in AR"></a><div><b>On my desk</b><span>1:1000 · 33 cm tall · Apple AR Quick Look. Pinch to resize.</span></div></div>
+    <div class="qlc"><a rel="ar" href="eiffel-room.usdz#allowsContentScaling=1"><img src="poster.png" alt="View the Eiffel Tower in your room in AR"></a><div><b>In the room</b><span>1:200 · 1.7 m, about your height. Walk around it.</span></div></div>
+  </div>
+  <div class="row">
+    <button class="btn" id="goTown"><b>Town Square</b><span>Stands it at your town’s city hall or police station (camera, GPS, compass)</span></button>
+    <button class="btn" id="goXR"><b>Enter AR (WebXR)</b><span>Android Chrome / Quest: tap a surface to place</span></button>
+    <button class="btn" id="goDesk"><b>Camera desk</b><span>Webcam backdrop; drag to turn, scroll to resize</span></button>
+    <button class="btn" id="btnNight"><b>Night sparkle</b><span>The hourly light show</span></button>
+  </div>
+  <div id="qrbox"><div id="qr"></div><div>Open this page on your iPhone for real AR: point its camera at this code.</div></div>
+  <details><summary>Why is there no WebXR button on iPhone?</summary><p>Safari on iOS does not offer WebXR AR. Apple’s route is Quick Look (the first two tiles, only shown in Safari). Town Square works on every phone because it only needs camera, GPS and motion sensors.</p></details>
+  <div class="foot">Model: Eiffel X3D 4.0 masterclass (MIT), educational, not for construction · Town centres: © OpenStreetMap contributors (ODbL) · three.js (MIT)</div>
+</div>
+
+<div id="bar" class="ui"><div id="cands"></div><div id="ctl"><button class="chip" id="btnExit">✕ Exit</button><input id="size" type="range" min="0.2" max="6" step="0.01" value="1" aria-label="size"><button class="chip" id="btnNight2" aria-label="night">🌙</button><button class="chip" id="btnSnap">📷 Photo</button></div></div>
+<div id="xrui"><p>Aim at a floor or table, then tap to place</p><div class="in"><button class="chip" data-xrscale="1000">1:1000</button><button class="chip" data-xrscale="500">1:500</button><button class="chip" data-xrscale="200">1:200</button><button class="chip" data-xrscale="100">1:100</button><button class="chip" id="xrExit">Exit AR</button></div></div>
+<div id="toast"></div>
+<noscript><p style="position:fixed;top:40%;width:100%;text-align:center">This page needs JavaScript.</p></noscript>
+<script src="town-center.js"></script>
+<script src="app.js"></script>
+</body></html>
