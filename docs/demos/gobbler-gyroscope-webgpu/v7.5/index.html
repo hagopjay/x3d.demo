@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gobbler Gyroscope v7.5</title>
+<meta name="claude:search" content="An interactive 3D picture of a year-end software record: thirteen flywheels carry every commit, file change and merged pull request of the public x3d repositories, replayed day by day. Switch between a nested gyroscope, linked circles from four dimensions, a star from eight, a lattice from twenty-four and a Christmas tree. Play it as sound or as a short film, and point at any plume to read its commit. Panels show measured results, graded topics and growth.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304090c'/%3E%3Cg fill='none' stroke='%23ffcf6b' stroke-width='2'%3E%3Cellipse cx='16' cy='16' rx='12' ry='5'/%3E%3Cellipse cx='16' cy='16' rx='5' ry='12'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<canvas id="view" aria-label="Thirteen flywheels turning around a star, carrying the project's commits"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<header id="top">
+  <h1>Gobbler Gyroscope</h1>
+  <p id="lede">Every spark is a file changed by a real commit.</p>
+</header>
+<div id="modes" role="group" aria-label="Dimensions">
+  <button data-m="3" aria-pressed="true"><b>3D</b> Gyroscope</button><button data-m="4" aria-pressed="false"><b>4D</b> Linked wheels</button><button data-m="8" aria-pressed="false"><b>8D</b> Star</button><button data-m="24" aria-pressed="false"><b>24D</b> Lattice</button><button data-m="25" aria-pressed="false"><b>25th</b> Tree</button>
+</div>
+<p id="modenote"></p>
+
+<section id="counts" aria-label="Totals at the playhead"></section>
+
+<aside id="left" class="panel">
+  <h2>Thirteen flywheels <button class="fold" aria-label="Fold the flywheel panel">–</button></h2>
+  <div class="body"><p class="note">Spin is commits in the last 7 days at the playhead. Pick a wheel to isolate it.</p><div id="wheels"></div><div id="wheelinfo"></div></div>
+</aside>
+
+<aside id="right" class="panel">
+  <h2><span id="tabs" role="tablist"><button role="tab" data-t="proof" aria-selected="true">Proof</button><button role="tab" data-t="lanes" aria-selected="false">Lanes</button><button role="tab" data-t="loom" aria-selected="false">Loom</button><button role="tab" data-t="threads" aria-selected="false">Threads</button><button role="tab" data-t="latest" aria-selected="false">Latest</button><button role="tab" data-t="about" aria-selected="false">About</button></span><button class="fold" aria-label="Fold the evidence panel">–</button></h2>
+  <div class="body" id="tab"></div>
+</aside>
+
+<footer id="time">
+  <button id="play" aria-label="Pause the replay">Pause</button>
+  <div id="track"><canvas id="hist"></canvas><input id="scrub" type="range" min="0" max="10000" value="0" aria-label="Date on the record"></div>
+  <button id="sound" class="alt" aria-pressed="false" title="Hear the record (M)">Sound</button><button id="film" class="alt" title="A 93-second film (F). Shift-click also saves it as a video">Film</button>
+  <label>Speed <select id="speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="3">3×</option></select></label>
+</footer>
+<div id="tip" hidden></div>
+<p id="caption" aria-live="polite"></p>
+<a id="ticker" target="_blank" rel="noopener"></a>
+<p id="status" role="status">Reading the record…</p>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
