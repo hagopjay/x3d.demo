@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Town Square Wonders · six landmarks at real size, in your town square</title>
-<meta name="description" content="The Eiffel Tower, a 250 m observation wheel, a geodesic sphere, the Pantheon (Gaussian splats to mesh), Giza and a suspension bridge, at real size: in 3D, in your town square through the camera, in WebXR, and in iPhone Quick Look.">
+<title>World’s Fair v2 · Town Square Wonders</title>
+<meta name="description" content="The Eiffel Tower, a 250 m observation wheel, a geodesic sphere, a see-through Pantheon with its real captured interior, Giza and a suspension bridge, at real size: in 3D, in your town square through the camera, in WebXR, and in iPhone Quick Look.">
 <meta name="theme-color" content="#0a0e1a">
-<meta property="og:title" content="Town Square Wonders"><meta property="og:description" content="Six wonders of the world at real size, standing in your town square."><meta property="og:image" content="assets/og.jpg">
+<meta property="og:title" content="Town Square Wonders"><meta property="og:description" content="Six wonders at real size, or up to 10×. Stand under the oculus, on the bridge, inside the sphere."><meta property="og:image" content="assets/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%97%BC%3C/text%3E%3C/svg%3E">
 <style>
-:root{--ink:#0a0e1a;--fg:#f5efe2;--mut:#b8b0a0;--gold:#e7bd73;--card:#121829d9;--ln:#ffffff1f;--r:16px}
+:root{--ink:#0a0e1a;--fg:#f5efe2;--mut:#b8b0a0;--gold:#e7bd73;--card:#0f1526e0;--ln:#ffffff1f;--r:16px}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--fg);font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:linear-gradient(#1d2c52,#6f5f78 60%,#e3a873)}body.camera{background:#000}
 #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:0}body.camera #cam{display:block}
@@ -58,54 +58,124 @@ body[data-mode=town] #top{justify-content:flex-end;padding-top:max(12px,env(safe
 #xrui .in{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto;padding:0 10px}
 #xrhint{position:absolute;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;font-weight:600;text-shadow:0 1px 6px #000}
 #xrcards{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+
+.lbl b,.cb b{color:var(--fg)}.lbl b::before,.cb b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:6px}#uisw button{white-space:nowrap}
+[hidden]{display:none!important}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#side{top:max(196px,calc(env(safe-area-inset-top) + 186px));max-height:calc(100vh - 330px);background:var(--card);border:1px solid var(--ln);border-radius:var(--r);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);gap:0;overflow:hidden;width:340px}
+#tabs{display:flex;border-bottom:1px solid var(--ln);flex:none}#tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font:600 13px system-ui;padding:11px 4px 9px;cursor:pointer}#tabs button.on{color:var(--fg);border-color:var(--gold)}#sheetX{display:none;flex:0 0 40px!important}
+#panes{overflow-y:auto;padding:12px 14px 14px;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}#fact{background:none;border:0;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}#acts{margin-top:10px}
+.row{margin:0 0 14px}.row>label,.lab{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--fg);margin-bottom:5px;font-weight:600}.row output,.lab output{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:600}.row input[type=range]{width:100%;accent-color:var(--gold);margin:0;height:24px;display:block}.note{font-size:11.5px;color:var(--mut);margin:3px 0 0;line-height:1.35}
+.seg{display:flex;gap:4px;margin-top:5px}.seg button{flex:1;font:600 12px system-ui;background:#ffffff12;border:1px solid transparent;color:var(--fg);border-radius:8px;padding:7px 2px;cursor:pointer}.seg button.on,.rose button.on{background:var(--gold);color:#1a1405}
+.roses{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rose{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}.rose button{aspect-ratio:1.25;font:600 12px system-ui;background:#ffffff12;border:0;color:var(--fg);border-radius:7px;cursor:pointer;padding:0}.rose button[data-d=auto]{font-size:11px;color:var(--mut)}.rose button.on[data-d=auto]{color:#1a1405}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:7px 0;cursor:pointer}.chk input{accent-color:var(--gold);width:16px;height:16px;margin:0}
+#spots h4{margin:12px 0 5px;font:600 12px system-ui;color:var(--mut)}#spots h4:first-child{margin-top:0}#spots button,#scenes button{display:block;width:100%;text-align:left;font:500 13.5px system-ui;background:#ffffff0f;border:0;color:var(--fg);border-radius:9px;padding:9px 11px;margin-bottom:4px;cursor:pointer}#spots button:hover,#scenes button:hover{background:#ffffff1f}#spots button.on{background:var(--gold);color:#1a1405}
+.row>.chk{justify-content:flex-start;font-weight:500}#scenes{display:grid;grid-template-columns:1fr 1fr;gap:5px}#scenes button{margin:0;padding:8px 10px}#scenes b{display:block;font:600 12.5px/1.2 system-ui}#scenes span{font-size:11px;color:var(--mut)}
+#uisw{pointer-events:auto;display:flex;gap:2px;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:3px;margin-bottom:9px}#uisw button{flex:1;font:600 12px system-ui;background:none;border:0;color:var(--mut);padding:6px 9px;border-radius:7px;cursor:pointer}#uisw button.on{background:#ffffff22;color:var(--fg)}
+#mmwrap{display:flex;flex-direction:column;align-items:center}
+.nightbtn.on{outline:1px solid var(--gold)}#timebar .nightbtn{padding:4px 10px}
+#standbar,#joy,#restore{display:none;position:fixed;z-index:4}body.standing #standbar{display:flex}#standbar{left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);gap:12px;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:7px 8px 7px 14px;max-width:calc(100vw - 24px)}#standbar b{display:block;font:600 14.5px system-ui}#standbar span{font-size:11.5px;color:var(--mut);white-space:nowrap}#standbar .chip{white-space:nowrap}
+#joy{left:22px;bottom:calc(150px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;background:#0b102080;border:1px solid #ffffff40;touch-action:none}#joy i{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:#ffffffb0}@media (pointer:coarse){body.standing #joy{display:block}}
+#restore{right:14px;bottom:max(14px,env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0}#restore::after{content:'';display:block;width:10px;height:10px;margin:17px;border-radius:50%;background:#fff;opacity:.5;box-shadow:0 0 4px #000}
+body[data-ui=clean] .ui,body[data-ui=clean] #labels,body[data-ui=clean] #edge,body[data-ui=clean] #standbar,body[data-ui=clean] #joy,body[data-ui=clean] #mission,body[data-ui=clean] .dimtag{display:none!important}body[data-ui=clean] #restore{display:block}
+body.standing #top>div:first-child{visibility:hidden}
+#mission{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;font:12px/1.4 system-ui}body[data-ui=busy] #mission{display:block}body[data-mode=xr] #mission{display:none!important}
+.mp{position:absolute;background:#0b1020d9;border:1px solid var(--ln);border-radius:12px;padding:9px 11px;pointer-events:auto;color:#efefef}.mp h3{margin:0 0 6px;font:600 12.5px system-ui;color:#efefef}.mp canvas{display:block;width:100%}
+#mL{position:absolute;left:14px;top:14px;width:412px;bottom:140px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;scrollbar-width:none;pointer-events:auto}#mL .mp{position:static;flex:none}#mL::-webkit-scrollbar{display:none}
+#mcomp{left:50%;transform:translateX(-50%);top:14px;width:min(620px,calc(100vw - 860px));padding:6px 10px 2px}#mcompass{height:54px}#mheights{height:158px;cursor:pointer}#msun{height:104px}#mfps{height:34px}
+#mtable{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:11px}#mtable th{font-weight:500;color:#9ca3b5;text-align:right;padding:2px 3px}#mtable td{text-align:right;padding:3px;border-top:1px solid #ffffff14;white-space:nowrap}#mtable th:first-child,#mtable td:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;max-width:92px}#mtable tr{cursor:pointer}#mtable tr.on td{background:#ffffff1c}#mtable tr.off{opacity:.45}#mtable i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+#mx3d{margin:0;font:10.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#c3d3ea;white-space:pre-wrap;word-break:break-all;max-height:150px;overflow:auto;user-select:text;-webkit-user-select:text}#mcopy{float:right;padding:2px 9px;font-size:11.5px}#mstats{color:#9ca3b5;margin-top:4px}#mstats b{color:#efefef;font-variant-numeric:tabular-nums}
+#mtip{display:none;position:fixed;z-index:9;background:#0b1020f5;border:1px solid var(--ln);border-radius:8px;padding:6px 9px;font-size:12px;pointer-events:none}.dimtag{display:none;position:fixed;left:0;top:0;z-index:1;font:600 12px system-ui;background:#0b1020d9;color:#efefef;padding:2px 7px;border-radius:6px;pointer-events:none;border:1px solid #ffd28a88}
+body[data-ui=busy] #top>div:first-child{visibility:hidden}body[data-ui=busy] #minimap{width:150px;height:150px}body[data-ui=busy] #side{top:226px;max-height:calc(100vh - 360px)}body[data-ui=busy].standing #standbar{top:88px}body[data-ui=busy] #labels .lbl{font-size:11px}
+body[data-mode=town][data-ui=busy] #mL{top:92px}
+body[data-mode=town].sheet #side,body[data-mode=xr].sheet #side{display:flex;pointer-events:auto;z-index:6;position:fixed;top:auto;bottom:140px;max-height:56vh}body[data-mode=town].sheet #sheetX,body[data-mode=xr].sheet #sheetX{display:block}
+body[data-mode=town].standing #hud{display:none}body[data-mode=xr] #joy{display:none!important}
+#acts .btn{border-radius:10px;padding:9px 12px}#mstrip{display:none}
 #loading{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:radial-gradient(#1b2546,#070a14);transition:opacity .8s,visibility .8s}
 #loading.done{opacity:0;visibility:hidden}#loading i{display:block;width:min(320px,70vw);height:3px;background:#ffffff1a;border-radius:3px;overflow:hidden}#loading b{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 #toast{position:fixed;z-index:8;left:50%;top:18%;transform:translateX(-50%);background:#0b1020ee;border:1px solid var(--ln);border-radius:12px;padding:10px 14px;max-width:min(92vw,520px);font-size:13px;opacity:0;pointer-events:none;transition:opacity .3s}#toast.show{opacity:1}
 #btnPanel{display:none;margin-top:6px}
 details{font-size:12px;color:var(--mut)}summary{cursor:pointer}
 body.poster .ui,body.poster #labels,body.poster #edge{display:none!important}
+@media (max-width:1180px){#mcomp{display:none}}
 @media (max-width:860px){
- #side{left:12px;right:12px;top:auto;bottom:calc(122px + env(safe-area-inset-bottom));width:auto;max-height:52vh}
- #facts,#qrbox,details,.foot{display:none!important}#btnPanel{display:inline-block}
- body.more #facts{display:block!important}body.more details,body.more .foot{display:block!important}
- #acts{flex-direction:row;flex-wrap:wrap}#acts .btn{flex:1 1 130px;padding:8px 11px}#acts .btn span{display:none}#acts .btn.hero span{display:block}
- #fact{padding:9px 12px}#ftitle{font-size:16px}#fline{font-size:12px;display:none}body.more #fline{display:block}#btnPanel{position:absolute;right:10px;top:7px;margin:0;padding:3px 10px}#fact{position:relative}h1 small{letter-spacing:.18em;font-size:10px}
- #mmwrap{display:none}body[data-mode=town] #mmwrap{display:block}#minimap{width:96px;height:96px}#sub{display:none}.tl{display:none}}
+ #uisw{margin:0}#mmwrap{align-items:flex-end}#minimap,#mmscale{display:none}body[data-mode=town] #minimap{display:block;width:92px;height:92px;margin-top:8px}#sub,.tl,#qrbox{display:none!important}h1{font-size:24px;max-width:8em}h1 small{letter-spacing:.12em;font-size:10px}
+ #side,body[data-ui=busy] #side,body[data-mode=town].sheet #side,body[data-mode=xr].sheet #side{left:10px;right:10px;top:auto;bottom:calc(136px + env(safe-area-inset-bottom));width:auto;max-height:52vh}
+ #panes{display:none}body.sheet #panes{display:block}body.sheet #sheetX{display:block}body[data-mode=town] #side,body[data-mode=xr] #side{max-height:50vh}
+ body.standing #joy{bottom:calc(200px + env(safe-area-inset-bottom))}body.standing.sheet #joy{display:none}body.standing #standbar{top:calc(58px + env(safe-area-inset-top))}#hud{top:calc(46px + env(safe-area-inset-top))}body[data-mode=town].standing #standbar{top:calc(58px + env(safe-area-inset-top));left:12px;transform:none;max-width:calc(100vw - 150px)}#standbar{white-space:normal}#standbar span{white-space:normal}
+ #timebar span{white-space:nowrap}
+ body[data-ui=busy] #mcomp{display:block;left:10px;right:10px;width:auto;transform:none;top:calc(58px + env(safe-area-inset-top))}body[data-ui=busy] #mL{left:0;right:0;width:auto;top:calc(130px + env(safe-area-inset-top));bottom:auto;flex-direction:row;overflow-x:auto;padding:0 10px;scroll-snap-type:x mandatory}#mL .mp{width:min(86vw,360px);scroll-snap-align:center}#mL #mp3{display:none}#mheights{height:120px}#mtable{font-size:10.5px}
+ body[data-ui=busy] #minimap{width:92px;height:92px}body[data-ui=busy].standing #standbar{top:auto;bottom:calc(200px + env(safe-area-inset-bottom))}body[data-ui=busy].sheet #mL{display:none}body[data-ui=busy] #labels{display:none}
+ body[data-mode=town][data-ui=busy] #mcomp,body[data-mode=town][data-ui=busy] #mL{display:none}body[data-mode=town][data-ui=busy] #labels{display:block}
+}
+@media (max-height:760px) and (min-width:861px){#sub{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body data-mode="fair">
 <video id="cam" playsinline muted></video>
 <div id="stage"></div>
 <div id="labels"></div>
-<div id="loading"><div style="font:600 28px Georgia,serif">Town Square Wonders</div><i><b id="loadbar"></b></i><div id="loadtxt" style="font-size:13px;opacity:.8">Loading…</div></div>
+<div id="loading"><div style="font:600 28px Georgia,serif">World’s Fair v2</div><i><b id="loadbar"></b></i><div id="loadtxt" style="font-size:13px;opacity:.8">Loading…</div></div>
 
 <div id="top" class="ui">
-  <div><h1><small>X3D · Gaussian splats · WebXR · Quick Look</small>Town Square Wonders</h1>
-  <p id="sub">Six wonders at their real size. Fly around them here, then stand them in your own town square through your phone’s camera.</p></div>
-  <div id="mmwrap"><canvas id="minimap" aria-label="map of the wonders around you"></canvas><span id="mmscale"></span></div>
+  <div><h1><small>Town Square Wonders</small>World’s Fair v2</h1>
+  <p id="sub">Six wonders at true size, or up to ten times it. Fly over them, stand inside them, then put them in your own town square.</p></div>
+  <div id="mmwrap"><div id="uisw" role="group" aria-label="interface"><button data-setui="clean" title="Hide everything (H)">Clean</button><button data-setui="std">Standard</button><button data-setui="busy" title="Mission control (M)">Mission control</button></div><canvas id="minimap" aria-label="map of the wonders around you"></canvas><span id="mmscale"></span></div>
 </div>
 
 <div id="hud" class="ui"><div id="hudbox"><div id="hudtitle"></div><div id="hudline"></div></div></div>
 <div id="edge"></div>
 
 <div id="side" class="ui">
-  <div id="fact"><div id="ftitle"></div><div id="fline"></div><ul id="facts"></ul><button class="chip" id="btnPanel" aria-label="more">More ▾</button></div>
-  <div id="acts">
-    <button class="btn hero" id="goTown"><b>Put it in my town square</b><span>Camera, GPS and compass. Any phone.</span></button>
-    <button class="btn" id="goXR"><b>WebXR: tap to place</b><span>Android Chrome, Quest. Life size to 1:1000.</span></button>
-    <button class="btn" id="btnNight"><b>Night lights</b><span>Sparkle, LED rim, necklace, son et lumière</span></button>
+  <div id="tabs" role="tablist"><button data-tab="about" class="on" role="tab">About</button><button data-tab="stand" role="tab">Stand here</button><button data-tab="size" role="tab">Size, place</button><button data-tab="glass" role="tab">Glass</button><button id="sheetX" aria-label="close panel">✕</button></div>
+  <div id="panes">
+  <div data-pane="about">
+    <div id="fact"><div id="ftitle"></div><div id="fline"></div><ul id="facts"></ul></div>
+    <div id="acts">
+      <button class="btn hero" id="goTown"><b>Put it in my town square</b><span>Camera, GPS and compass. Any phone.</span></button>
+      <button class="btn" id="goXR"><b>WebXR: tap to place</b><span>Android Chrome, Quest. Over-scale, life size, down to 1:1000.</span></button>
+    </div>
+    <div class="lab" style="margin-top:14px">Tours</div><div id="scenes"></div>
+    <div id="qrbox" style="margin-top:12px"><div id="qr"></div><div><b style="color:var(--fg)">Best on a phone.</b> Scan this. On iPhone each card has an <b>AR</b> tile (Quick Look) that carries your size, heading and foundation; on Android, WebXR.</div></div>
+    <details style="margin-top:10px"><summary>How it is placed, and what to trust</summary><p>Every model is in metres. Town Square asks OpenStreetMap for your nearest city hall (then courthouse, police or fire station, post office, library, town node) and stands the wonder there, or in whichever of the eight directions you choose. GPS is good to 5 to 20 m and phone compasses to about 10 degrees, so drag sideways to trim. Nothing is tracked to your surfaces in that mode: for that use WebXR (Android) or Quick Look (iPhone). The Pantheon’s shell and portico are modelled to real dimensions; its interior is your capture. The sphere’s ride deck is invented.</p><p>Keys: H clean, M mission control, N night, 0 to 6 pick a wonder, + and − size, W A S D walk, Shift run, Esc back.</p></details>
+    <div class="foot" style="margin-top:10px">Eiffel and wheel: the repo’s X3D 4.0 masterclasses · Giza: Masonic Lodge v4 Cycles bake · Pantheon interior: World Labs Marble capture from x3d.poc · Town centres © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) · three.js (MIT) · <a href="README.md">How it was made</a></div>
   </div>
-  <div id="qrbox"><div id="qr"></div><div><b style="color:var(--fg)">Best on a phone.</b> Scan this. On iPhone each card gets an <b>AR life size</b> tile (Apple Quick Look); on Android, WebXR.</div></div>
-  <details><summary>How big is “real size”, and how is it placed?</summary><p>Every model is in metres. Town Square asks OpenStreetMap for your nearest city hall (then courthouse, police or fire station, post office, library, town node) and stands the wonder there; if you are already at the centre it steps back so you can see it. “All six” lays out the whole fair, 3 km across, with you at its Belvedere. GPS is good to 5 to 20 m and phone compasses to about 10 degrees, so drag sideways to trim. Nothing is tracked to your surfaces in this mode: for that use WebXR (Android) or Quick Look (iPhone).</p></details>
-  <div class="foot">Eiffel and wheel: the repo’s X3D 4.0 engineering masterclasses · Giza: the Masonic Lodge v4 Cycles bake · Pantheon: World Labs Marble splats via x3d-blender-io, baked to a fitted mesh · Sphere and bridge: procedural, real dimensions · Town centres © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) · three.js (MIT) · <a href="README.md">How it was made</a></div>
+  <div data-pane="stand" hidden><p class="note" style="margin:0 0 9px">Your eyes stay 1.7 m above the floor whatever the wonder’s size. Drag to look, W A S D or the stick to walk, scroll or pinch to zoom.</p><div id="spots"></div></div>
+  <div data-pane="size" hidden>
+    <div class="row"><label for="k">Over-scale: <span id="who" style="flex:1;margin-left:.3em;color:var(--mut);font-weight:500"></span><output id="kv"></output></label><input id="k" type="range" min="0" max="1" step="0.005"><div class="seg"><button data-k="1">True</button><button data-k="2">×2</button><button data-k="4">×4</button><button data-k="6">×6</button><button data-k="10">×10</button></div><p class="note" id="kh"></p><label class="chk"><input type="checkbox" id="linkAll">Apply changes to all six</label></div>
+    <div class="row"><label for="lift">Foundation <output id="liftv"></output></label><input id="lift" type="range" min="-10" max="10" step="0.5"><div class="seg"><button data-lift="-10">−10 m</button><button data-lift="-5">−5</button><button data-lift="0">Street</button><button data-lift="5">+5</button><button data-lift="10">+10 m</button></div><p class="note">Raised foundations get a stepped stone plinth. Sunk ones go into the ground.</p></div>
+    <div class="row roses"><div><div class="lab">Stand it to the</div><div class="rose" id="roseTo"></div></div><div><div class="lab">Front faces</div><div class="rose" id="roseFace"></div></div></div><p class="note" id="tonote" style="margin:-8px 0 12px"></p>
+    <div class="row"><label for="dist">Distance in town <output id="distv"></output></label><input id="dist" type="range" min="50" max="3000" step="10"><div class="seg"><button id="distAuto">Auto distance</button></div></div>
+    <div class="seg"><button id="btnReset">Reset all</button><button id="btnLink">Copy link to this view</button></div>
+  </div>
+  <div data-pane="glass" hidden>
+    <div class="row"><label for="alpha">Shell <output id="alphav"></output></label><input id="alpha" type="range" min="0" max="1" step="0.01"><p class="note">Solid at the right, gone at the left. Works on the selected wonder, or all six.</p></div>
+    <div class="row"><label for="cut">Section cut <output id="cutv"></output></label><input id="cut" type="range" min="0" max="0.98" step="0.01"><p class="note">Slides a cutting plane in from the front.</p></div>
+    <div id="panrow"><div class="row"><label for="ia">Pantheon interior <output id="iav"></output></label><input id="ia" type="range" min="0" max="1" step="0.01"></div>
+    <div class="row"><div class="lab">Pantheon interior drawn as</div><div class="seg"><button data-rep="mesh">Mesh</button><button data-rep="splats">Live splats</button></div><p class="note" id="repnote">The capture fused to a 200,000-triangle mesh with a baked texture. Light enough for a phone.</p></div></div>
+    <label class="chk"><input type="checkbox" id="wire">Wireframe</label><label class="chk"><input type="checkbox" id="people">People and traffic at true size</label>
+  </div>
+  </div>
 </div>
 <div id="dock" class="ui">
   <div id="cards"></div>
-  <div id="timebar">☀︎<input id="hour" type="range" min="4.5" max="21.5" step="0.05" aria-label="time of day"><span id="hourlbl"></span><span class="tl">solar time, 21 June</span></div>
+  <div id="timebar">☀︎<input id="hour" type="range" min="4.5" max="21.5" step="0.05" aria-label="time of day"><span id="hourlbl"></span><span class="tl">solar time, 21 June</span><button class="chip nightbtn" id="btnNight" aria-label="night lights">☾ Night</button></div>
 </div>
 
-<div id="bar" class="ui"><div id="tcards"></div><div id="cands"></div><div id="ctl"><button class="chip" id="btnExit">✕ Exit</button><input id="size" type="range" min="1" max="6" step="0.01" value="1" aria-label="size"><button class="chip" id="btnNight2" aria-label="night">🌙</button><button class="chip" id="btnSnap">📷 Photo</button></div></div>
-<div id="xrui"><div id="xrhint">Aim at the ground, then tap to place</div><div class="in"><div id="xrcards"></div><button class="chip" data-xrscale="1">Life size</button><button class="chip" data-xrscale="10">1:10</button><button class="chip" data-xrscale="100">1:100</button><button class="chip" data-xrscale="1000">1:1000</button><button class="chip" id="xrExit">Exit AR</button></div></div>
+<div id="bar" class="ui"><div id="tcards"></div><div id="cands"></div><div id="ctl"><button class="chip" id="btnExit">✕ Exit</button><input id="size" type="range" min="1" max="10" step="0.05" value="1" aria-label="over-scale"><button class="chip adjust">Adjust</button><button class="chip nightbtn" id="btnNight2" aria-label="night lights">☾</button><button class="chip" id="btnSnap">Photo</button></div></div>
+<div id="standbar"><div><b id="stname"></b><span id="stsub"></span></div><button class="chip" id="stexit">Step back</button></div>
+<div id="joy" aria-label="walk"><i></i></div><button id="restore" aria-label="show the interface"></button>
+<div id="mission">
+  <div class="mp" id="mcomp"><canvas id="mcompass" aria-label="compass"></canvas></div>
+  <div id="mL">
+    <div class="mp"><h3>Heights at your scale, metres</h3><canvas id="mheights" role="img" aria-label="height of each wonder at its current scale; values are in the table below"></canvas></div>
+    <div class="mp"><h3>From where you are</h3><table id="mtable"><thead><tr><th>Wonder</th><th>Scale</th><th>Height</th><th>Away</th><th>Bearing</th><th>Looks</th><th>Faces</th><th>Base</th><th>Solid</th></tr></thead><tbody id="mrows"></tbody></table></div>
+    <div class="mp"><h3>Sun today on this plaza</h3><canvas id="msun" role="img" aria-label="sun height through the day"></canvas></div>
+    <div class="mp"><h3>Renderer</h3><canvas id="mfps" role="img" aria-label="frames per second"></canvas><div id="mstats"></div></div>
+    <div class="mp" id="mp3"><button class="chip" id="mcopy">Copy</button><h3>This view as X3D</h3><pre id="mx3d"></pre></div>
+  </div>
+</div><div id="mtip"></div><div class="dimtag" id="dimH"></div><div class="dimtag" id="dimW"></div>
+<div id="xrui"><div id="xrhint">Aim at the ground, then tap to place</div><div class="in"><div id="xrcards"></div><button class="chip" data-xrscale="1">Life size</button><button class="chip" data-xrscale="10">1:10</button><button class="chip" data-xrscale="100">1:100</button><button class="chip" data-xrscale="1000">1:1000</button><button class="chip adjust">Adjust</button><button class="chip" id="xrExit">Exit AR</button></div></div>
 <div id="toast"></div>
 <noscript><p style="position:fixed;top:40%;width:100%;text-align:center">This page needs JavaScript.</p></noscript>
 <script src="town-center.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body></html>
