@@ -832,3 +832,10 @@ Written for this site on top of v5 (v1 to v5 untouched). v5's content on v4's fl
 | file | sha256 | bytes |
 |---|---|---|
 | assets/xgpu-shader-lab.jpg | 9f07a77d4a9d227e970ad001862a370ee423a05c9d69f3393d236140656a917c | 136428 |
+
+## gobbler-gyroscope-webgpu v7 (Demo 23, v112)
+Own page and data (git history of the public repositories, read by `v7/source/build_data.py`). `v7/vendor/` holds three.js r188 (MIT), Marcellus and IBM Plex Sans Condensed (SIL OFL), with licences. `v7/bird/` is unchanged from v6.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/gobbler-gyroscope-record.jpg | d6958e22a374e1f97decb5fb521ad01f481c443a0dedad3e5cdddd3aff40daac | 136930 |
