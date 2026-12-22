@@ -78,6 +78,9 @@ body[data-mode=town] #top{justify-content:flex-end;padding-top:max(12px,env(safe
 #restore{right:14px;bottom:max(14px,env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0}#restore::after{content:'';display:block;width:10px;height:10px;margin:17px;border-radius:50%;background:#fff;opacity:.5;box-shadow:0 0 4px #000}
 body[data-ui=clean] .ui,body[data-ui=clean] #labels,body[data-ui=clean] #edge,body[data-ui=clean] #standbar,body[data-ui=clean] #joy,body[data-ui=clean] #mission,body[data-ui=clean] .dimtag{display:none!important}body[data-ui=clean] #restore{display:block}
 body.standing #top>div:first-child{visibility:hidden}
+.qr{background:#fff;border-radius:8px;padding:3px}.qr svg{width:100%;height:100%;display:block}body.has-ql .noql{display:none!important}body:not(.has-ql) .qlonly{display:none}
+.arbtn{display:flex;align-items:center;gap:8px;text-decoration:none;color:#1b1206;background:linear-gradient(135deg,#e7bd73,#d39a5a);border:0;border-radius:11px;padding:6px 10px 6px 6px;font:inherit;text-align:left;cursor:pointer;min-height:44px}.arbtn img{width:34px;height:34px;border-radius:7px;object-fit:cover;flex:none}.arbtn b{display:block;font:700 13px/1.15 system-ui}.arbtn i{font:500 11px/1.2 system-ui;color:#3a2a14}
+.arbtn:active{transform:scale(.97)}#arbar{display:none;flex-wrap:wrap;gap:6px;padding:8px;border-bottom:1px solid var(--ln);flex:none}body.has-ql #arbar,body.has-xr #arbar{display:flex}#arbar .arbtn{flex:1 1 104px;min-width:0;gap:6px;padding-right:6px}#arbar .xr{display:none}#arbar img{width:26px;height:26px}body.has-xr:not(.has-ql) #arbar .xr{display:flex}body.has-xr:not(.has-ql) #arbar a{display:none}#arbar button{padding-left:10px!important}#barTown{background:#ffffff1c;color:var(--fg)}#barTown i{color:var(--mut)}body[data-mode=town] #arbar,body[data-mode=xr] #arbar{display:none!important}.arlist{display:flex;flex-direction:column;gap:6px}
 #mission{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;font:12px/1.4 system-ui}body[data-ui=busy] #mission{display:block}body[data-mode=xr] #mission{display:none!important}
 .mp{position:absolute;background:#0b1020d9;border:1px solid var(--ln);border-radius:12px;padding:9px 11px;pointer-events:auto;color:#efefef}.mp h3{margin:0 0 6px;font:600 12.5px system-ui;color:#efefef}.mp canvas{display:block;width:100%}
 #mL{position:absolute;left:14px;top:14px;width:412px;bottom:140px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;scrollbar-width:none;pointer-events:auto}#mL .mp{position:static;flex:none}#mL::-webkit-scrollbar{display:none}
@@ -99,7 +102,7 @@ body.poster .ui,body.poster #labels,body.poster #edge{display:none!important}
 @media (max-width:1180px){#mcomp{display:none}}
 @media (max-width:860px){
  #uisw{margin:0}#mmwrap{align-items:flex-end}#minimap,#mmscale{display:none}body[data-mode=town] #minimap{display:block;width:92px;height:92px;margin-top:8px}#sub,.tl,#qrbox{display:none!important}h1{font-size:24px;max-width:8em}h1 small{letter-spacing:.12em;font-size:10px}
- #side,body[data-ui=busy] #side,body[data-mode=town].sheet #side,body[data-mode=xr].sheet #side{left:10px;right:10px;top:auto;bottom:calc(136px + env(safe-area-inset-bottom));width:auto;max-height:52vh}
+ #side,body[data-ui=busy] #side,body[data-mode=town].sheet #side,body[data-mode=xr].sheet #side{left:10px;right:10px;top:auto;bottom:calc(136px + env(safe-area-inset-bottom));width:auto;max-height:58vh}
  #panes{display:none}body.sheet #panes{display:block}body.sheet #sheetX{display:block}body[data-mode=town] #side,body[data-mode=xr] #side{max-height:50vh}
  body.standing #joy{bottom:calc(200px + env(safe-area-inset-bottom))}body.standing.sheet #joy{display:none}body.standing #standbar{top:calc(58px + env(safe-area-inset-top))}#hud{top:calc(46px + env(safe-area-inset-top))}body[data-mode=town].standing #standbar{top:calc(58px + env(safe-area-inset-top));left:12px;transform:none;max-width:calc(100vw - 150px)}#standbar{white-space:normal}#standbar span{white-space:normal}
  #timebar span{white-space:nowrap}
@@ -125,7 +128,8 @@ body.poster .ui,body.poster #labels,body.poster #edge{display:none!important}
 <div id="edge"></div>
 
 <div id="side" class="ui">
-  <div id="tabs" role="tablist"><button data-tab="about" class="on" role="tab">About</button><button data-tab="stand" role="tab">Stand here</button><button data-tab="size" role="tab">Size, place</button><button data-tab="glass" role="tab">Glass</button><button id="sheetX" aria-label="close panel">✕</button></div>
+  <div id="arbar"><a class="arbtn artable" rel="ar" href="assets/eiffel.usdz"><img class="arimg" src="assets/eiffel-poster.jpg" alt=""><span><b></b><i></i></span></a><a class="arbtn arlife" rel="ar" href="assets/eiffel.usdz"><img class="arimg" src="assets/eiffel-poster.jpg" alt=""><span><b></b><i></i></span></a><a class="arbtn armine" rel="ar" href="assets/eiffel.usdz"><img class="arimg" src="assets/eiffel-poster.jpg" alt=""><span><b></b><i></i></span></a><button class="arbtn xr" data-xrgo="table"><span><b>AR on a table</b><i>tap to place</i></span></button><button class="arbtn xr" data-xrgo="life"><span><b>AR life size</b><i>tap to place</i></span></button><button class="arbtn" id="barTown"><span><b>My town square</b><i>camera and GPS</i></span></button></div>
+  <div id="tabs" role="tablist"><button data-tab="about" class="on" role="tab">About</button><button data-tab="stand" role="tab">Stand</button><button data-tab="size" role="tab">Size</button><button data-tab="glass" role="tab">Glass</button><button data-tab="ar" role="tab">AR</button><button id="sheetX" aria-label="close panel">✕</button></div>
   <div id="panes">
   <div data-pane="about">
     <div id="fact"><div id="ftitle"></div><div id="fline"></div><ul id="facts"></ul></div>
@@ -134,7 +138,7 @@ body.poster .ui,body.poster #labels,body.poster #edge{display:none!important}
       <button class="btn" id="goXR"><b>WebXR: tap to place</b><span>Android Chrome, Quest. Over-scale, life size, down to 1:1000.</span></button>
     </div>
     <div class="lab" style="margin-top:14px">Tours</div><div id="scenes"></div>
-    <div id="qrbox" style="margin-top:12px"><div id="qr"></div><div><b style="color:var(--fg)">Best on a phone.</b> Scan this. On iPhone each card has an <b>AR</b> tile (Quick Look) that carries your size, heading and foundation; on Android, WebXR.</div></div>
+    <div id="qrbox" style="margin-top:12px"><div id="qr" class="qr"></div><div><b style="color:var(--fg)">Best on a phone.</b> Scan this. On iPhone the <b>AR</b> buttons open each wonder in Quick Look, on a table or at life size; on Android, WebXR.</div></div>
     <details style="margin-top:10px"><summary>How it is placed, and what to trust</summary><p>Every model is in metres. Town Square asks OpenStreetMap for your nearest city hall (then courthouse, police or fire station, post office, library, town node) and stands the wonder there, or in whichever of the eight directions you choose. GPS is good to 5 to 20 m and phone compasses to about 10 degrees, so drag sideways to trim. Nothing is tracked to your surfaces in that mode: for that use WebXR (Android) or Quick Look (iPhone). The Pantheon’s shell and portico are modelled to real dimensions; its interior is your capture. The sphere’s ride deck is invented.</p><p>Keys: H clean, M mission control, N night, 0 to 6 pick a wonder, + and − size, W A S D walk, Shift run, Esc back.</p></details>
     <div class="foot" style="margin-top:10px">Eiffel and wheel: the repo’s X3D 4.0 masterclasses · Giza: Masonic Lodge v4 Cycles bake · Pantheon interior: World Labs Marble capture from x3d.poc · Town centres © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) · three.js (MIT) · <a href="README.md">How it was made</a></div>
   </div>
@@ -145,6 +149,13 @@ body.poster .ui,body.poster #labels,body.poster #edge{display:none!important}
     <div class="row roses"><div><div class="lab">Stand it to the</div><div class="rose" id="roseTo"></div></div><div><div class="lab">Front faces</div><div class="rose" id="roseFace"></div></div></div><p class="note" id="tonote" style="margin:-8px 0 12px"></p>
     <div class="row"><label for="dist">Distance in town <output id="distv"></output></label><input id="dist" type="range" min="50" max="3000" step="10"><div class="seg"><button id="distAuto">Auto distance</button></div></div>
     <div class="seg"><button id="btnReset">Reset all</button><button id="btnLink">Copy link to this view</button></div>
+  </div>
+  <div data-pane="ar" hidden>
+    <div class="lab"><span id="arwho"></span></div>
+    <div class="arlist"><a class="arbtn artable" rel="ar" href="assets/eiffel.usdz"><img class="arimg" src="assets/eiffel-poster.jpg" alt=""><span><b></b><i></i></span></a><a class="arbtn arlife" rel="ar" href="assets/eiffel.usdz"><img class="arimg" src="assets/eiffel-poster.jpg" alt=""><span><b></b><i></i></span></a><a class="arbtn armine" rel="ar" href="assets/eiffel.usdz"><img class="arimg" src="assets/eiffel-poster.jpg" alt=""><span><b></b><i></i></span></a></div><p class="note" id="arnote" role="status"></p>
+    <div class="row" style="margin-top:12px"><div class="lab">Another size</div><div class="seg"><button data-arscale="0.001">1:1000</button><button data-arscale="0.01">1:100</button><button data-arscale="0.1">1:10</button></div><div class="seg"><button data-arscale="1">Life size</button><button data-arscale="2">×2</button><button data-arscale="4">×4</button><button data-arscale="10">×10</button></div></div>
+    <p class="note qlonly">Point the phone at a table or the floor and let it settle. Drag to move, twist to turn, pinch to resize. A double tap in AR snaps back to the exact size. Life size needs open space: you start close to the building, so walk back or look up. Use Safari for the sizes made here.</p>
+    <p class="note noql">On a computer these buttons download the iPhone file (.usdz). AirDrop or message it to an iPhone or iPad and tap it, or scan this code to open this same view on the phone.</p><div class="qr noql" style="width:132px;height:132px;margin-top:8px"></div>
   </div>
   <div data-pane="glass" hidden>
     <div class="row"><label for="alpha">Shell <output id="alphav"></output></label><input id="alpha" type="range" min="0" max="1" step="0.01"><p class="note">Solid at the right, gone at the left. Works on the selected wonder, or all six.</p></div>
@@ -177,5 +188,5 @@ body.poster .ui,body.poster #labels,body.poster #edge{display:none!important}
 <div id="toast"></div>
 <noscript><p style="position:fixed;top:40%;width:100%;text-align:center">This page needs JavaScript.</p></noscript>
 <script src="town-center.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body></html>

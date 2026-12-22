@@ -32,7 +32,7 @@ const D2R = Math.PI / 180;
 const S = { mode: 'fair', night: qs.has('night'), focus: qs.get('w') && (byId[qs.get('w')] || qs.get('w') === 'all') ? qs.get('w') : 'all', all: true, hour: null, snap: false, xrScale: 1, bloom: !coarse,
   ui: ['clean', 'std', 'busy'].includes(qs.get('ui')) ? qs.get('ui') : 'std', bear: DIRS.includes(qs.get('to')) ? DIRS.indexOf(qs.get('to')) * 45 : null, dist: +qs.get('dist') > 0 ? Math.min(5000, +qs.get('dist')) : null,
   ia: 1, cut: 0, rep: qs.get('rep') === 'splats' ? 'splats' : 'mesh', wire: false, people: true, stand: null, linkAll: false };
-const ASSET_VER = '2', EYE = 1.7;
+const ASSET_VER = '3', EYE = 1.7;
 // per-wonder settings: k = over-scale, lift = foundation height (m), face = compass bearing the front looks at (null = at you), a = solidity
 const CFG = Object.fromEntries(LANDMARKS.map((L) => [L.id, { k: 1, lift: 0, face: null, a: ALPHA0[L.id], a0: ALPHA0[L.id] }]));
 unpackCfg(qs.get('cfg'), CFG);
@@ -158,7 +158,7 @@ function loadWonder(id) {
     });
     if (g.animations.length) { w.mixer = new THREE.AnimationMixer(m); g.animations.forEach((a) => w.mixer.clipAction(a).play()); }
     prepare(w); applyAlpha(w, CFG[id], S.ia, S.wire); crowd(w); w.crowd.visible = S.people;
-    buildGlow(w); applyNight(); progress[id] = 1; updateLoadbar(); res(w); syncAR();
+    buildGlow(w); applyNight(); progress[id] = 1; updateLoadbar(); res(w);
     if (id === 'pantheon' && S.rep === 'splats') setRep('splats');
     if (S.stand && S.stand.id === id) aimStand();
     if (S.mode === 'fair' && id === S.focus && !S.stand) frameFocus(false);
@@ -296,7 +296,7 @@ function cards() {
   [{ id: 'all', name: 'All six', place: 'The whole fair', h: null, color: '#e7bd73' }, ...LANDMARKS].forEach((L) => {
     const el = document.createElement('div'); el.className = 'card' + ((S.focus === L.id) ? ' on' : ''); el.dataset.id = L.id; el.style.setProperty('--c', L.color);
     el.innerHTML = `<button class="cb"><b>${L.name}</b><span>${L.place}</span>${L.h ? `<i class="hh">${L.h} m</i>` : '<i>3 km</i>'}</button>` +
-      (ql && L.id !== 'all' ? `<a class="qlink" rel="ar" data-ar="${L.id}" href="assets/${L.id}.usdz#allowsContentScaling=1"><img src="assets/${L.id}-poster.jpg" alt="${L.name} in AR, life size"><em>AR life size</em></a>` : '');
+      (ql && L.id !== 'all' ? `<a class="qlink" rel="ar" href="${arLife(L.id)}"><img src="assets/${L.id}-poster.jpg" alt="${L.name} in AR, life size"><em>AR life size</em></a>` : '');
     el.querySelector('.cb').onclick = () => select(L.id); box.appendChild(el);
   });
   ['#tcards', '#xrcards'].forEach((sel) => { const b = $(sel); b.innerHTML = '';
@@ -311,6 +311,7 @@ function facts() {
 }
 function select(id, keepStand) {
   if (S.stand && !keepStand && S.stand.id !== id) leaveStand(false);
+  if (S.focus !== id) arPick = null;
   S.focus = id; document.querySelectorAll('.card,.wchip').forEach((c) => c.classList.toggle('on', c.dataset.id === id));
   { const box = $('#cards'), c = box.querySelector('.on'); if (c) box.scrollLeft = c.offsetLeft - box.offsetLeft - 60; }
   if (id !== 'all') loadWonder(id).catch(() => {});
@@ -334,7 +335,7 @@ function relayout() {
 }
 function setCfg(patch, { frame: reframe = false } = {}) {
   targets().forEach((id) => { const c = CFG[id]; Object.assign(c, patch); c.k = THREE.MathUtils.clamp(c.k, 1, 10); c.lift = THREE.MathUtils.clamp(c.lift, -10, 10); });
-  relayout(); if ('a' in patch) glass(); if (S.mode === 'fair' && !S.stand && reframe) frameFocus(true); facts(); syncUI(); syncAR(); url();
+  relayout(); if ('a' in patch) glass(); if (S.mode === 'fair' && !S.stand && reframe) frameFocus(true); facts(); syncUI(); url();
 }
 function glass() { Object.values(W).forEach((w) => applyAlpha(w, CFG[w.def.id], S.ia, S.wire)); }
 function setBear(b) { S.bear = b; if (S.mode !== 'town' || !S.stand) relayout(); if (S.mode === 'fair' && !S.stand) frameFocus(true); syncUI(); url(); }
@@ -662,7 +663,7 @@ const SCENES = [
   { name: 'Colossal sphere', sub: '×8, over the whole fair', go: () => { reset(); CFG.geosphere.k = 8; relayout(); setHour(18.6); select('geosphere'); } },
   { name: 'Inside the sphere', sub: 'On the ride deck', go: () => { reset(); setHour(10); enterStand('geosphere', 'inside'); } },
   { name: 'Mythic fair', sub: 'All six at ×3, night', go: () => { reset(); LANDMARKS.forEach((L) => { CFG[L.id].k = 3; }); relayout(); S.night = true; applyNight(); select('all'); } }];
-function reset() { if (S.stand) leaveStand(false); LANDMARKS.forEach((L) => Object.assign(CFG[L.id], { k: 1, lift: 0, face: null, a: ALPHA0[L.id] })); S.bear = null; S.dist = null; S.ia = 1; S.cut = 0; S.wire = false; S.night = false; S.linkAll = false; glass(); relayout(); applyNight(); syncAR(); }
+function reset() { if (S.stand) leaveStand(false); LANDMARKS.forEach((L) => Object.assign(CFG[L.id], { k: 1, lift: 0, face: null, a: ALPHA0[L.id] })); S.bear = null; S.dist = null; S.ia = 1; S.cut = 0; S.wire = false; S.night = false; S.linkAll = false; glass(); relayout(); applyNight(); }
 const rose = (el, fn) => { const o = [['NW', 'N', 'NE'], ['W', null, 'E'], ['SW', 'S', 'SE']]; $(el).innerHTML = o.flat().map((d) => `<button data-d="${d == null ? 'auto' : DIRS.indexOf(d) * 45}">${d || 'Auto'}</button>`).join(''); $(el).onclick = (e) => { const b = e.target.closest('button'); if (b) fn(b.dataset.d === 'auto' ? null : +b.dataset.d); }; };
 rose('#roseTo', setBear); rose('#roseFace', (d) => setCfg({ face: d }, { frame: true }));
 $('#k').oninput = (e) => setCfg({ k: 10 ** +e.target.value }); $('#k').onchange = () => { if (S.mode === 'fair' && !S.stand) frameFocus(true); };
@@ -674,7 +675,7 @@ $('#linkAll').onchange = (e) => { S.linkAll = e.target.checked; syncUI(); }; $('
 document.querySelectorAll('[data-rep]').forEach((b) => b.onclick = () => setRep(b.dataset.rep));
 $('#btnReset').onclick = () => { reset(); if (S.mode === 'fair') frameFocus(true); facts(); syncUI(); url(); toast('Everything back to true size.'); };
 $('#btnLink').onclick = async () => { url(); await new Promise((r) => setTimeout(r, 300)); try { await navigator.clipboard.writeText(location.href); toast('Link copied. It reopens exactly this view.'); } catch (e) { toast('Copy the address bar: it holds this exact view.'); } };
-function tab(t) { document.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); }); document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== t; }); $('#panes').scrollTop = 0; }
+function tab(t) { document.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); }); document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== t; }); $('#panes').scrollTop = 0; if (t === 'ar') setTimeout(drawQR, 320); }
 document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { const again = b.classList.contains('on') && innerWidth <= 860; tab(b.dataset.tab); document.body.classList.toggle('sheet', !again || !document.body.classList.contains('sheet')); });
 document.querySelectorAll('.adjust').forEach((b) => b.onclick = () => { document.body.classList.toggle('sheet'); if (document.body.classList.contains('sheet')) tab('size'); });
 $('#sheetX').onclick = () => document.body.classList.remove('sheet');
@@ -692,22 +693,38 @@ function syncUI() {
   $('#alpha').value = c.a; $('#alphav').textContent = `${Math.round(c.a * 100)}%`; $('#ia').value = S.ia; $('#iav').textContent = `${Math.round(S.ia * 100)}%`; $('#cut').value = S.cut; $('#cutv').textContent = S.cut ? `${Math.round(S.cut * 100)}%` : 'off';
   $('#dist').value = S.dist || 600; $('#distv').textContent = S.dist ? metres(S.dist) : 'auto'; $('#linkAll').checked = S.linkAll || !one; $('#linkAll').disabled = !one; $('#wire').checked = S.wire; $('#people').checked = S.people;
   document.querySelectorAll('[data-rep]').forEach((b) => b.classList.toggle('on', b.dataset.rep === S.rep)); $('#panrow').hidden = !(S.focus === 'pantheon' || S.focus === 'all');
+  syncAR();
   const key = S.focus + (S.stand ? S.stand.id + S.stand.spot.id : ''); if (key !== spotKey) { spotKey = key;
     const list = one ? [one] : LANDMARKS; $('#spots').innerHTML = list.map((L) => (one ? '' : `<h4>${L.name}</h4>`) + SPOTS[L.id].map((s) => `<button data-w="${L.id}" data-sp="${s.id}" class="${S.stand && S.stand.id === L.id && S.stand.spot === s ? 'on' : ''}">${s.name}</button>`).join('')).join(''); }
 }
 $('#spots').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (innerWidth <= 860 || S.mode !== 'fair') document.body.classList.remove('sheet'); if (S.stand && S.stand.id === b.dataset.w && S.stand.spot.id === b.dataset.sp) leaveStand(); else enterStand(b.dataset.w, b.dataset.sp); };
 
-// iPhone: the AR tiles carry your scale, heading and foundation
-const arURL = {}; let arT = null;
-async function arFile(id) { const c = CFG[id]; return buildUSDZ(`assets/${id}.usdz`, { k: c.k, lift: c.lift, yaw: c.face == null ? 0 : -c.face, name: id }); }
-function syncAR() {
-  if (!S.ql) return; clearTimeout(arT); arT = setTimeout(() => LANDMARKS.forEach(async ({ id }) => {
-    const c = CFG[id], a = document.querySelector(`[data-ar="${id}"]`); if (!a) return; const key = [c.k.toFixed(2), c.lift, c.face].join(), plain = c.k === 1 && !c.lift && c.face == null;
-    if (a.dataset.key === key) return; a.dataset.key = key; const em = a.querySelector('em');
-    if (plain) { a.href = `assets/${id}.usdz#allowsContentScaling=1`; em.textContent = 'AR life size'; return; }
-    try { em.textContent = 'Preparing…'; const b = await arFile(id); if (a.dataset.key !== key) return; if (arURL[id]) URL.revokeObjectURL(arURL[id]); arURL[id] = URL.createObjectURL(b); a.href = arURL[id] + '#allowsContentScaling=1'; em.textContent = `AR ×${c.k.toFixed(1)}`; } catch (e) { a.href = `assets/${id}.usdz#allowsContentScaling=1`; em.textContent = 'AR life size'; }
-  }), 500);
+// ------------------------------------------------------------------------------------------------ AR: iPhone files (USDZ) and WebXR, table to life size
+const TABLE = { eiffel: 600, ferris: 500, geosphere: 100, pantheon: 150, giza: 1200, bridge: 2500, all: 2500 };   // same numbers as tools/ar.py
+const MB = { eiffel: 4.2, ferris: 1.7, geosphere: 1.3, pantheon: 5.3, giza: 2.3, bridge: 0.8, all: 15.5 };
+const arLife = (id) => `assets/${id}.usdz?v=${ASSET_VER}#allowsContentScaling=1`, arTable = (id) => `assets/${id === 'all' ? 'fair' : id}-table.usdz?v=${ASSET_VER}#allowsContentScaling=1`;
+const arName = (k) => (k > 1.001 ? `×${+k.toFixed(1)}` : k > 0.999 ? 'Life size' : `1:${Math.round(1 / k)}`);
+async function arFile(id, k = kOf(id)) {
+  if (id === 'all') return buildUSDZ(`assets/fair-table.usdz?v=${ASSET_VER}`, { k, base: 1 / TABLE.all, z: -420 * k });
+  const c = CFG[id]; return buildUSDZ(`assets/${id}.usdz?v=${ASSET_VER}`, { k, lift: c.lift * Math.min(1, k), yaw: c.face == null ? 0 : -c.face });
 }
+let arT = null, arKey = null, arURL = null, arPick = null;                        // arPick: a scale chosen in the AR tab
+const setLink = (a, href, label, sub) => { a.hidden = !href; if (href) a.href = href; a.querySelector('b').textContent = label; a.querySelector('i').textContent = sub; };
+function syncAR() {
+  const id = S.focus, L = byId[id], c = CFG[id], k = arPick || (L ? c.k : Math.min(...LANDMARKS.map((l) => kOf(l.id)))), img = L ? `assets/${id}-poster.jpg?v=${ASSET_VER}` : 'assets/og.jpg';
+  document.querySelectorAll('.arimg').forEach((e) => { if (e.getAttribute('src') !== img) e.src = img; }); $('#arwho').textContent = L ? L.name : 'All six wonders, together';
+  document.querySelectorAll('.artable').forEach((a) => setLink(a, arTable(id), 'AR on a table', `1:${TABLE[id]}`)); document.querySelectorAll('.arlife').forEach((a) => setLink(a, L ? arLife(id) : null, 'AR life size', L ? `${L.h} m tall` : ''));
+  document.querySelectorAll('[data-arscale]').forEach((b) => b.classList.toggle('on', Math.abs(+b.dataset.arscale / k - 1) < 0.01));
+  const custom = L ? Math.abs(k - 1) > 0.001 || c.lift || c.face != null : arPick, key = custom ? [id, k.toFixed(4), L && c.lift, L && c.face].join() : ''; if (key === arKey) return; arKey = key; clearTimeout(arT);
+  const mine = document.querySelectorAll('.armine'); mine.forEach((a) => { a.hidden = true; }); $('#arnote').textContent = ''; if (!key || !(S.ql || arPick)) return;
+  $('#arnote').textContent = 'Preparing your size…';
+  arT = setTimeout(async () => { try { const f = await arFile(id, k); if (arKey !== key) return; if (arURL) URL.revokeObjectURL(arURL); arURL = URL.createObjectURL(f); mine.forEach((a) => { setLink(a, arURL, `AR at ${arName(k)}`, L ? `${metres(L.h * k)} tall` : 'the whole fair'); a.download = S.ql ? '' : `${id}-${arName(k).replace(/[^\w.]/g, '-')}.usdz`; if (S.ql) a.removeAttribute('download'); }); $('#arnote').textContent = ''; }
+    catch (e) { if (arKey === key) { arKey = ''; $('#arnote').textContent = 'That size could not be prepared. Use Table or Life size and pinch.'; } } }, 350);
+}
+document.querySelectorAll('[data-arscale]').forEach((b) => b.onclick = () => { arPick = +b.dataset.arscale; if (S.focus !== 'all' && arPick >= 1) { const v = arPick; arPick = null; setCfg({ k: v }, { frame: true }); } syncAR(); });
+document.querySelectorAll('[data-xrgo]').forEach((b) => b.onclick = () => { S.xrScale = b.dataset.xrgo === 'table' ? TABLE[S.focus] : 1; $('#goXR').click(); });
+$('#barTown').onclick = () => $('#goTown').click();
+function drawQR() { if (!document.body.classList.contains('has-qr')) return; try { const q = qrcode(0, 'M'); q.addData(location.href.split('#')[0]); q.make(); document.querySelectorAll('.qr').forEach((e) => { e.innerHTML = q.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); }); } catch (e) { /* too long for a code */ } }
 const mission = createMission({ select, toast, mode: () => S.mode, focus: () => S.focus, heading: () => heading(), hour: () => S.mode === 'fair' ? S.hour : (Date.now() / 3600e3 + (T.pos ? T.pos.lon : 0) / 15 + 48) % 24,
   sun: () => ({ alt: S.sunAlt || 0, az: S.sunDir ? bearingOf(S.sunDir.x, S.sunDir.z) : 0 }),
   place: () => { const lat = T.pos ? T.pos.lat : 41.9, lon = T.pos ? T.pos.lon : 12.5, y = new Date(), base = S.mode === 'fair' ? Date.UTC(y.getUTCFullYear(), 5, 21) : Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate()); return { lat, lon, at: (h) => new Date(base + (h - lon / 15) * 3600e3) }; },
@@ -716,10 +733,10 @@ const mission = createMission({ select, toast, mode: () => S.mode, focus: () => 
   project: (v) => { v.project(camera); return v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 ? [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] : null; } });
 scene.add(mission.rose);
 
-S.ql = (() => { const a = document.createElement('a'); return !!(a.relList && a.relList.supports && a.relList.supports('ar')); })();
+S.ql = (() => { const a = document.createElement('a'); return !!(a.relList && a.relList.supports && a.relList.supports('ar')) || /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); })();
 if (S.ql) document.body.classList.add('has-ql');
 xrSupported().then((ok) => { if (ok) document.body.classList.add('has-xr'); });
-if (!coarse && !qs.has('poster')) { try { const q = qrcode(0, 'M'); q.addData(location.href.split('#')[0]); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); document.body.classList.add('has-qr'); } catch (e) { /* ignore */ } }
+if (!coarse && !qs.has('poster')) { try { const q = qrcode(0, 'M'); q.addData(location.href.split('#')[0]); q.make(); document.querySelectorAll('.qr').forEach((e) => { e.innerHTML = q.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); }); document.body.classList.add('has-qr'); } catch (e) { /* ignore */ } }
 
 // ------------------------------------------------------------------------------------------------ boot
 if (qs.has('ia')) S.ia = THREE.MathUtils.clamp(+qs.get('ia') || 0, 0, 1); if (qs.has('cut')) S.cut = THREE.MathUtils.clamp(+qs.get('cut') || 0, 0, 1);
