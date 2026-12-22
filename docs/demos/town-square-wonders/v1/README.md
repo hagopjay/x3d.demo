@@ -1,55 +1,68 @@
-# Town Square Wonders
+# World's Fair v2 · Town Square Wonders
 
-Six landmarks at their real size, standing in your own town square.
+Six landmarks at their real size, or up to ten times it. Fly over them, stand inside them, then put them in your own town square.
 
-| Wonder | Source | Size | Triangles | GLB (meshopt) | USDZ |
-|---|---|---|---|---|---|
-| Tour Eiffel | `structures/eiffel/eiffel_engineering.x3d` (the repo's masterclass) | 334.5 m to the antenna tip | 93,948 | 1.15 MB | 4.2 MB |
-| Observation wheel (Aurelia Horizon 250) | `structures/ferris/ferris_engineering.x3d` | 250 m rim, 269.7 m to the top capsule | 74,308 | 0.56 MB | 1.7 MB |
-| Geodesic sphere | procedural, after Spaceship Earth (EPCOT, 1982) | 50.3 m sphere, 54.9 m tall | 18,360 | 0.43 MB | 1.3 MB |
-| Pantheon | `gobbler-worlds-within/.../pantheon.x3d`, 50,058 Gaussian splats, converted to mesh | 43.3 m rotunda | 31,332 | 0.65 MB | 1.5 MB |
-| Giza | `masonic-lodge/v4/giza-lodge.x3d` (Cycles bake) | Khufu 230 m base, 138.5 m today | 5,641 + baked textures | 1.69 MB | 2.3 MB |
-| Suspension bridge | procedural, Golden Gate proportions | 1,280 m main span, 227 m towers, 3.1 km overall | 18,788 | 0.21 MB | 0.75 MB |
+| Wonder | Source | Size | GLB | USDZ |
+|---|---|---|---|---|
+| Tour Eiffel | the repo's X3D 4.0 engineering masterclass | 334.5 m to the antenna tip | 1.15 MB | 4.2 MB |
+| Observation wheel | the repo's wheel masterclass | 250 m rim, 269.7 m to the top capsule | 0.56 MB | 1.7 MB |
+| Geodesic sphere | procedural, after Spaceship Earth (EPCOT, 1982) | 50.3 m sphere, 54.9 m tall | 1.39 MB | 1.3 MB |
+| Pantheon | interior: the capture in `x3d.poc/pantheon.html`; shell and portico procedural | 43.3 m rotunda | 4.3 MB (+7.4 MB for live splats, only if you ask) | 11.6 MB |
+| Pyramids of Giza | Masonic Lodge v4 Cycles bake | Khufu 230 m base, 138.5 m today | 1.69 MB | 2.3 MB |
+| Suspension bridge | procedural, Golden Gate proportions | 1,280 m main span, 227 m towers | 0.21 MB | 0.75 MB |
 
-All six download as 5.6 MB of GLB, one at a time and the one you picked first.
+All six come to 9.3 MB of GLB, loaded one at a time, the one you picked first.
 
-## Four ways to see it
+## What is new in v2
 
-- **The fair (any browser).** All six on one 3 km plaza at true relative scale. Orbit, fly to each one, scrub the sun through 21 June (solar time), switch on **Night lights**: the tower sparkles, the wheel's rim runs a rainbow chase and turns once every 90 s with its 36 capsules held level, the sphere's facets glint, the bridge wears its necklace, and Giza gets a slow son et lumière colour wash. Bloom runs at night only.
-- **Town Square (any phone).** Camera, GPS and compass. `town-center.js` (from the Eiffel AR kit) asks OpenStreetMap for the nearest city hall, then courthouse, police or fire station, post office, library or town node, and stands the chosen wonder there. "All six" lays out the whole fair with you at its Belvedere, 420 m south of the tower, turned so the tower is ahead of you. Labels give each wonder's distance; an arrow points to the ones behind you; a mini-map shows all six and your view cone. The real sun at your place and time lights the models and casts their shadows onto a shadow catcher at street level. Drag sideways to trim the compass, pinch or use the slider to scale up to 6x. 📷 saves or shares a photo with the camera image composited.
-- **WebXR (Android Chrome, Quest).** Hit-test placement at life size, 1:10, 1:100 or 1:1000. At life size the wonder is pushed back so its nearest edge lands where you tapped, and the camera's far plane goes to 20 km so the whole bridge draws.
-- **Quick Look (iPhone, iPad).** Each card gets an **AR life size** tile: a real `<a rel="ar">` to a 1:1 USDZ. Pinch to shrink it. The wheel animates in Quick Look too (rotor and counter-rotating capsules as USD time samples).
+- **Glass.** A shell slider for every wonder, a separate one for the Pantheon's interior, a section cut that slides in from the front, and a wireframe switch. The Pantheon and the sphere start see-through. The near wall of the Pantheon drops away when you look from outside, so the interior is always visible. Inside the sphere there is now a spiral ramp and a ride deck (invented, not EPCOT's).
+- **Over-scale, x1 to x10,** per wonder or all six. Bigger wonders slide back along their own sight line until nothing overlaps (`src/layout.js`, tested on 2,000 random mixes). People and cars stay at true size, which is what makes the scale read.
+- **Eight directions, twice.** Which way the fair (or, in Town Square, the wonder) stands from you, and which way each front faces. Auto keeps the v1 behaviour. In WebXR there is no compass, so there only the facing applies, relative to you.
+- **Foundation, -10 m to +10 m.** Raised ones get a stepped stone plinth. Sunk ones go into the ground, also over a camera feed, through a depth-only street.
+- **Stand here.** 29 first-person spots with your eyes 1.7 m above the floor: under the oculus, through the bronze doors, on the oculus rim, at the foot of the bridge tower, on the roadway, on the tower top, along the main cable, in the King's Chamber, in a wheel capsule, on the sphere's ramp and more. At street spots you keep your true distance from the building, so x4 looms four times taller. Works in the fair, in Town Square and in life-size WebXR.
+- **Three interfaces.** Clean (H: nothing but the scene and one small dot), Standard, and Mission control (M: compass tape, heights at your scale, a live table of distance, bearing and apparent size, the sun's day, renderer stats, dimension lines, range rings, and the view as X3D you can copy).
+- **Links hold everything.** The address bar always reproduces the view.
+- **Quick Look carries your settings.** Each AR tile is rebuilt in the browser with your scale, heading and foundation (`src/quicklook.js` wraps the shipped USDZ in a small root layer). At true size it is the untouched file.
 
-## The Pantheon: Gaussian splats to mesh
+## The Pantheon's interior
 
-The capture is a 50,058-splat World Labs Marble world (via x3d-blender-io). It is not survey data, so it is scaled once, isotropically, so floor to dome top is 43.3 m (factor 2.20). Then:
+The linked page is not a mesh: it is 500,000 Gaussian splats (a World Labs Marble world, drawn by X_ITE). To get a mesh out of it (`tools/pantheon/`):
 
-1. **Fit a surface.** A surface of revolution is fitted to the splats: the drum by 1.5 m height bands (55th percentile of radius, so columns in front of the wall do not pull it in), the dome by 4-degree bands of angle about its springing (20.4 m). The wall comes out at 22.9 m radius (the real one is 21.65 m).
-2. **Bake the splats into its texture.** Each of the 13,580 splats within 4.5 m of that surface is drawn into a 2048 x 1024 texture with its own Gaussian footprint (geometric mean of its two widest axes), weighted by its opacity and by its distance from the surface. The 21,469 floor splats are baked top-down into a separate 1024 x 1024 texture. The capture saw 51% of the room. The rest is filled from the building's own symmetry, eight bays in the drum and 28 coffers to a ring in the dome (the real Pantheon's counts), which brings coverage to 99.9%. A pull-push pass fills what is left.
-3. **Keep what stands free.** Splats more than 0.8 m in front of the surface (columns, aediculae, altars) stay as surfels: flat hexagons on their two widest axes, cut at their alpha 0.15 contour, coloured through a 32-level palette texture that Quick Look can read. 4,392 of them.
-4. **Build the building.** The drum, its string courses, the stepped rings, the low outer dome, the oculus rim, and a portico with 16 columns, entablature and pediment are procedural at real dimensions. A 104-degree wedge is cut open toward you, and its two section faces are drawn, so you can see in from the street. In daylight a shaft of sun falls through the oculus along the real sun direction.
+1. **Level and scale it** (`align.py`, `metric.py`). The floor was 4.1 degrees off level and the dome leaned; both are corrected and the room is scaled once so floor to dome top is 43.3 m.
+2. **Fuse it** (`tsdf.py`). Depth is rendered from 21 points inside the room and fused in a truncated signed distance field at 13 cm, then turned into triangles with marching cubes and simplified to about 200,000.
+3. **Bake it** (`tex.py`). Each triangle takes its colour from the point that sees it best, into one 4096 x 4608 atlas. 82% of the triangles are textured that way; the rest get a flat colour from the nearest splats.
+4. **House it** (`build_pantheon.py`). Drum, stepped dome, portico, doors and oculus rim at real dimensions. The plain band around the oculus was blown out by glare in the capture, so it is modelled. Surfaces the capture never saw (behind the columns) are plain.
 
-Splat source and licence: the scene's metadata says `license NONE`, and `SOURCES.md` notes that the Pantheon splats' source is not stated. It is already published in this repo under `gobbler-worlds-within`; this page shows a derived mesh of it.
+**Live splats** draws 485,470 of the original Gaussians in your browser, sorted in a worker and drawn with their own shader (`src/splats.js`). It is sharper than the mesh and much heavier.
+
+The sun's disc on the coffers and floor is computed per pixel from the real sun direction through an 8.2 m oculus. The capture's own light is baked in, so it does not move with the slider.
+
+Licence: the source page's metadata says `license NONE`.
+
+## Keys and URL
+
+H clean · M mission control · N night · 0 to 6 pick a wonder · + and - size · W A S D or arrows walk, Shift runs · Esc step back.
+
+`?w=<id|all>` · `&spot=pantheon.oculus` · `&ui=clean|std|busy` · `&cfg=giza~4~-5~90~1` (id, scale, foundation, front bearing or `a`, solidity; join several with `_`) · `&to=NE` · `&dist=400` · `&rep=splats` · `&ia=` `&cut=` (0 to 1) · `&night` · `&hour=8.8` · `&lat=..&lon=..` (test position) · `&nocache`. v1 links still work.
 
 ## Rebuild
 
 ```
-pip install numpy pillow usd-core
-python3 tools/build_landmarks.py                      # all six -> assets/*.glb, assets/*.usdz, assets/manifest.json
-npm i three@0.188 esbuild qrcode-generator @gltf-transform/cli
-tools/compress.sh "$PWD/node_modules"                 # meshopt + quantisation; Giza's textures to WebP
+npm i three@0.188 esbuild qrcode-generator @gltf-transform/cli meshoptimizer
 tools/build.sh "$PWD/node_modules"                    # src/*.js + three.js -> app.js
 node tests/sun-layout.test.mjs && node tests/town-center.test.cjs
+
+pip install numpy scipy pillow scikit-image numba usd-core     # the Pantheon, from the saved x3d scene; run in one scratch folder
+python3 look.py pantheon.x3d && python3 align.py && python3 tsdf.py && python3 tex.py 240000 && python3 build_pantheon.py out && python3 pack.py
+gltf-transform webp out/pantheon.glb a.glb --quality 86 && gltf-transform meshopt a.glb pantheon.glb --level high
 ```
 
-`tools/bakelib.py` is a small dependency-light baker: an X3D reader (DEF/USE, Transform with center and scaleOrientation, Switch, IndexedFaceSet with or without texCoordIndex, Box, Sphere, Cylinder, PhysicalMaterial with sRGB decoding, UnlitMaterial with textures), a glTF 2.0 writer (KHR_materials_unlit, KHR_materials_emissive_strength, rotation animations) and an ARKit USDZ writer (UsdPreviewSurface, UsdUVTexture, rotate time samples). `assets/manifest.json` records each model's triangle count, bounds and file sizes, plus the Pantheon fit numbers.
+`tools/build_landmarks.py` bakes the other five. Its Pantheon and its opaque sphere USDZ are v1's: do not overwrite the v2 files with them.
 
 ## Checked, and not checked
 
-Checked in headless Chromium with software WebGL: all six load and render (fair by day and by night, each wonder framed on its own), the phone layout at 390 x 800, Town Square with a fake camera and a fixed position (`?lat=..&lon=..`) with OpenStreetMap unreachable (it falls back to your own position and says so), every USDZ opens in OpenUSD with its default prim and the wheel's 2,160 time codes, `node tests/sun-layout.test.mjs` (solar noon in Rome on 21 June: 71.5 degrees at azimuth 180, matching NOAA) and the 11 town-centre tests.
+Checked in headless Chromium with software WebGL: every slider and button, all 29 spots at x1 and x5, all eight headings both ways, the tours, WebXR placement maths with a stand-in hit test, Town Square with a fake camera and position, the layout at 390 px, and the rebuilt USDZ files in OpenUSD.
 
-Not checked: a physical iPhone, Android phone or headset, compass accuracy outdoors, and frame rate on real GPUs. The GPS anchoring is metres-accurate at best, which is fine for a 330 m tower and not for a facade.
+Not checked: a physical iPhone, Android phone or headset, compass accuracy outdoors, and frame rate on a real GPU. GPS anchoring is metres-accurate at best.
 
-URL options: `?w=eiffel|ferris|geosphere|pantheon|giza|bridge|all`, `&night`, `&hour=8.8`, `&lat=..&lon=..` (test position), `&nocache`, `?poster=<id>` (no UI, for screenshots).
-
-Data: town centres © OpenStreetMap contributors (ODbL). three.js (MIT). The Eiffel and wheel models come from the repo's X3D 4.0 engineering masterclasses; they are educational reconstructions, not for construction.
+Data: town centres © OpenStreetMap contributors (ODbL). three.js (MIT). Educational reconstructions, not for construction.
