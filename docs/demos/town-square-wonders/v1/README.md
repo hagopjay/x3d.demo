@@ -7,7 +7,7 @@ Six landmarks at their real size, or up to ten times it. Fly over them, stand in
 | Tour Eiffel | the repo's X3D 4.0 engineering masterclass | 334.5 m to the antenna tip | 1.15 MB | 4.2 MB |
 | Observation wheel | the repo's wheel masterclass | 250 m rim, 269.7 m to the top capsule | 0.56 MB | 1.7 MB |
 | Geodesic sphere | procedural, after Spaceship Earth (EPCOT, 1982) | 50.3 m sphere, 54.9 m tall | 1.39 MB | 1.3 MB |
-| Pantheon | interior: the capture in `x3d.poc/pantheon.html`; shell and portico procedural | 43.3 m rotunda | 4.3 MB (+7.4 MB for live splats, only if you ask) | 11.6 MB |
+| Pantheon | interior: the capture in `x3d.poc/pantheon.html`; shell and portico procedural | 43.3 m rotunda | 4.3 MB (+7.4 MB for live splats, only if you ask) | 5.3 MB |
 | Pyramids of Giza | Masonic Lodge v4 Cycles bake | Khufu 230 m base, 138.5 m today | 1.69 MB | 2.3 MB |
 | Suspension bridge | procedural, Golden Gate proportions | 1,280 m main span, 227 m towers | 0.21 MB | 0.75 MB |
 
@@ -22,7 +22,7 @@ All six come to 9.3 MB of GLB, loaded one at a time, the one you picked first.
 - **Stand here.** 29 first-person spots with your eyes 1.7 m above the floor: under the oculus, through the bronze doors, on the oculus rim, at the foot of the bridge tower, on the roadway, on the tower top, along the main cable, in the King's Chamber, in a wheel capsule, on the sphere's ramp and more. At street spots you keep your true distance from the building, so x4 looms four times taller. Works in the fair, in Town Square and in life-size WebXR.
 - **Three interfaces.** Clean (H: nothing but the scene and one small dot), Standard, and Mission control (M: compass tape, heights at your scale, a live table of distance, bearing and apparent size, the sun's day, renderer stats, dimension lines, range rings, and the view as X3D you can copy).
 - **Links hold everything.** The address bar always reproduces the view.
-- **Quick Look carries your settings.** Each AR tile is rebuilt in the browser with your scale, heading and foundation (`src/quicklook.js` wraps the shipped USDZ in a small root layer). At true size it is the untouched file.
+- **iPhone AR, on a table or at life size.** Every wonder ships as two USDZ files, `<id>-table.usdz` (30 to 75 cm, the bridge 1.25 m) and `<id>.usdz` (metres), plus `fair-table.usdz` with all six. The AR tab makes any other size from 1:1000 to x10 with your heading and foundation: `src/quicklook.js` changes the one placement matrix inside the shipped file, so the result is still a single plain USDZ. On a computer the same buttons download the file.
 
 ## The Pantheon's interior
 
@@ -56,6 +56,8 @@ pip install numpy scipy pillow scikit-image numba usd-core     # the Pantheon, f
 python3 look.py pantheon.x3d && python3 align.py && python3 tsdf.py && python3 tex.py 240000 && python3 build_pantheon.py out && python3 pack.py
 gltf-transform webp out/pantheon.glb a.glb --quality 86 && gltf-transform meshopt a.glb pantheon.glb --level high
 ```
+
+`python3 tools/ar.py <folder of per-wonder usdz> assets` writes the iPhone files (life size, table, fair). For AR the Pantheon's interior is baked at 85,000 triangles (`tex.py 85000`) with a 2048 x 2304 atlas.
 
 `tools/build_landmarks.py` bakes the other five. Its Pantheon and its opaque sphere USDZ are v1's: do not overwrite the v2 files with them.
 
