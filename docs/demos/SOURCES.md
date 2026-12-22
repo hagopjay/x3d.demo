@@ -839,3 +839,10 @@ Own page and data (git history of the public repositories, read by `v7/source/bu
 | file | sha256 | bytes |
 |---|---|---|
 | assets/gobbler-gyroscope-record.jpg | d6958e22a374e1f97decb5fb521ad01f481c443a0dedad3e5cdddd3aff40daac | 136930 |
+
+## gobbler-gyroscope-webgpu v7.5 (Demo 23, v113)
+Own page and data, as v7. `v7.5/vendor/` is v7's. `twin.html` loads the X_ITE copy in `blenderizer-live/v1/vendor/x_ite/` (MIT). The carol is the melody of "Joy to the World" in Lowell Mason's setting of 1839 (public domain), typed as notes in `js/sound.js`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/gobbler-gyroscope-tree.jpg | 56278b6b510fc99c8b9cfe23cf75d6451399e6a8a927d87541c8378791413972 | 139001 |
