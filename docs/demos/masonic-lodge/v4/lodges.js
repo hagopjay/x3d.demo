@@ -1,4 +1,4 @@
-/* Public-source helpers: OSM Overpass lodges (ODbL), Wikipedia GeoSearch, sun position, great-circle to Giza. */
+/* Public-source helpers: OSM town-centre finder (ODbL, via town-center.js), Wikipedia GeoSearch, sun position, great-circle to Giza. */
 (function (global) {
   const GIZA = { lat: 29.97917, lon: 31.13417 }; // Great Pyramid, Wikipedia coordinates
   const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
@@ -24,30 +24,18 @@
     const az = Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(rad(lat)) - Math.sin(rad(lat)) * Math.cos(H));
     return { az: (deg(az) + 360) % 360, alt: deg(alt) };
   }
-  function query(lat, lon, r) {
-    const a = `(around:${r},${lat},${lon})`;
-    return `[out:json][timeout:25];(nwr["club"="freemasonry"]${a};nwr["fraternity"="freemasonry"]${a};nwr["building"]["name"~"Masonic|Freemason",i]${a};nwr["amenity"="community_centre"]["name"~"Masonic",i]${a};);out center tags 60;`;
-  }
-  async function overpass(lat, lon, r) {
-    const key = 'lodges:' + lat.toFixed(2) + ':' + lon.toFixed(2) + ':' + r;
-    try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < 86400000) return c.v; } catch (e) {}
-    let err;
-    for (const u of ENDPOINTS) {
-      try {
-        const res = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(query(lat, lon, r)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-        if (!res.ok) throw new Error(u + ' ' + res.status);
-        const j = await res.json(), seen = new Set(), out = [];
-        for (const el of j.elements) {
-          const c = el.type === 'node' ? { lat: el.lat, lon: el.lon } : el.center; if (!c) continue;
-          const id = el.type + '/' + el.id; if (seen.has(id)) continue; seen.add(id);
-          const t = el.tags || {};
-          out.push({ id, name: t.name || 'Masonic building (unnamed in OSM)', lat: c.lat, lon: c.lon, addr: [t['addr:housenumber'], t['addr:street'], t['addr:city']].filter(Boolean).join(' '), src: 'OpenStreetMap ' + id });
-        }
-        try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v: out })); } catch (e) {}
-        return out;
-      } catch (e) { err = e; }
-    }
-    throw err;
+  // v4.1: the model now stands at the TOWN CENTRE instead of at Masonic buildings.
+  // Centre = nearest city hall (then courthouse, police, fire station, OSM town node, post office, library),
+  // ranked by distance plus a small per-kind penalty. See town-center.js (must be loaded first).
+  // The old query regex-scanned every building name within 2 km and called res.json() on whatever Overpass sent,
+  // which is how "malformed JSON" (an HTML/XML error page) reached the user.
+  function query(lat, lon, r) { return TownCenter.buildQuery(lat, lon, r || 3000); }
+  async function overpass(lat, lon) {
+    const r = await TownCenter.find(lat, lon);
+    global.__townCenter = r;
+    const row = (c, primary) => ({ id: c.osm || 'you', name: (primary ? 'CENTRE: ' : '') + c.name + ' (' + c.kind + ')', lat: c.lat, lon: c.lon,
+      addr: '', src: c.osm ? 'OpenStreetMap ' + c.osm : (r.method === 'you' ? 'your position (no civic landmark found)' : 'OpenStreetMap') });
+    return [row(r.anchor, true)].concat(r.others.map(o => row(o, false)));
   }
   async function wikiNear(lat, lon) { // free, CORS via origin=*; one result near the lodge
     const u = `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lon}&gsradius=1000&gslimit=3&format=json&origin=*`;
