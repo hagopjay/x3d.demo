@@ -1,0 +1,348 @@
+{
+ "from": "2026-12-22",
+ "to": "2026-12-28",
+ "works": [
+  {
+   "k": "gearbox",
+   "name": "Super-CAD gearbox",
+   "wheel": "aec",
+   "day": "2026-12-24",
+   "line": "Fourteen exact parts from three CAD kernels in one X3D file.",
+   "facts": [
+    "STEP to X3D and back to a solid: 39 of 39 solids and all 1,666 faces",
+    "643 of 643 tolerance rules on 15 public NIST parts survive the trip",
+    "At the worst of ±0.3 mm it still goes together, with 0.029 mm to spare"
+   ],
+   "limit": "Not reviewed by an engineer, and nobody has printed one.",
+   "source": "files:physics/super-cad/super-cad-guide.md",
+   "tris": 59996,
+   "whole": 68462,
+   "parts": 14,
+   "seconds": 16.0
+  },
+  {
+   "k": "loomhall",
+   "name": "The Loomhall",
+   "wheel": "aec",
+   "day": "2026-12-23",
+   "line": "An IFC building of 799 elements, grown by rule in Bonsai and shaped like the Gobbler.",
+   "facts": [
+    "IFC to X3D and back to a new IFC: 799 of 799 shapes match",
+    "As first drawn it would fall down, overloaded more than 100 times",
+    "A stronger version stands in wind from eight directions, its worst timber at 97%"
+   ],
+   "limit": "A design study. The growth you see is the building programme, not a simulation.",
+   "source": "files:blender-arsenal/bonsai/loom-foldback/LEARNINGS-bonsai-loomhall.md",
+   "tris": 41928,
+   "whole": 43988,
+   "parts": 799,
+   "seconds": 28.0
+  },
+  {
+   "k": "lab",
+   "name": "Robotics lab",
+   "wheel": "usd",
+   "day": "2026-12-24",
+   "line": "An IFC building that reached Omniverse's physics engine and failed a gravity test.",
+   "facts": [
+    "All 62 parts keep their IFC id, class and material, and their weights within 0.05%",
+    "With gravity on, 12 glass panels fell: they touched nothing",
+    "With 48 fitted aluminium clips, nothing falls"
+   ],
+   "limit": "Physics only: Omniverse's own renderer needs an RTX card, which this machine lacks.",
+   "source": "files:physics/omniverse/OMNIVERSE-GUIDE.md",
+   "tris": 41932,
+   "whole": 72172,
+   "parts": 110,
+   "seconds": 0
+  },
+  {
+   "k": "panda",
+   "name": "Robot arm in USD Physics",
+   "wheel": "usd",
+   "day": "2026-12-24",
+   "line": "A Franka Panda, carried from X3D through Blender and OpenUSD into Omniverse's physics engine.",
+   "facts": [
+    "It lifts a cube by friction alone and sets it down 0.32 mm from the target",
+    "Nine of nine exact physics tests pass along the same road",
+    "Newton 1.9.0 reads the same file with the same nine joints"
+   ],
+   "limit": "Simulated. The Isaac Sim application itself has not been run.",
+   "source": "files:physics/omniverse/OMNIVERSE-GUIDE.md",
+   "tris": 59997,
+   "whole": 134901,
+   "parts": 28,
+   "seconds": 0
+  },
+  {
+   "k": "tower",
+   "name": "Tensegrity tower",
+   "wheel": "physics",
+   "day": "2026-12-24",
+   "line": "Nine struts that never touch, held up by 39 ropes, solved by seven engine setups.",
+   "facts": [
+    "70 runs, and all 70 repeat to the last bit",
+    "With 75 kg on the crown the hardest-pressed strut takes 4.8 kN; it would buckle at 33.6",
+    "Finite elements on its joint: 14.5 MPa, where the metal yields near 240"
+   ],
+   "limit": "One material, small bends, no fatigue.",
+   "source": "files:physics/PHYSICS-GUIDE.md",
+   "tris": 3720,
+   "whole": 3720,
+   "parts": 60,
+   "seconds": 4.0
+  },
+  {
+   "k": "bridge",
+   "name": "A bridge grown by its solver",
+   "wheel": "physics",
+   "day": "2026-12-25",
+   "line": "The computer removed the steel that carried nothing.",
+   "facts": [
+    "29% stiffer than the best plain girder tried, with the same steel",
+    "The derivative that steers the design is right to 3 parts in 100 million"
+   ],
+   "limit": "One load, linear steel, no buckling and no fatigue.",
+   "source": "files:physics/proving-ground/GUIDE.md",
+   "tris": 34252,
+   "whole": 34252,
+   "parts": 1,
+   "seconds": 0
+  },
+  {
+   "k": "dominoes",
+   "name": "The proving ground",
+   "wheel": "physics",
+   "day": "2026-12-25",
+   "line": "Nine ways to know that a simulation is right. Here: dominoes four times larger must fall at twice the speed.",
+   "facts": [
+    "Measured 1.99 where symmetry says 2",
+    "Eighteen questions put to five engines; only MuJoCo answered all of them",
+    "Nine planted faults, nine caught. The exam travels inside the X3D file"
+   ],
+   "limit": "It checks sums against sums. Nothing here was measured on a real object.",
+   "source": "files:physics/proving-ground/GUIDE.md",
+   "tris": 576,
+   "whole": 576,
+   "parts": 48,
+   "seconds": 6.0
+  },
+  {
+   "k": "climber",
+   "name": "Climbing printer",
+   "wheel": "physics",
+   "day": "2026-12-26",
+   "line": "A robot that stands on the concrete column it prints, taking one step.",
+   "facts": [
+    "One step loads a printed lug with 514 N, 2.2 times below what it could carry",
+    "If a lug breaks in mid-step it still holds, and sways 2.1 mm",
+    "Three legs stepping at once and a broken lug: it falls"
+   ],
+   "limit": "Simulated in MuJoCo. The setting curve of the concrete is assumed.",
+   "source": "files:climbing-column/README.md",
+   "tris": 69855,
+   "whole": 188654,
+   "parts": 203,
+   "seconds": 6.0
+  },
+  {
+   "k": "humanoids",
+   "name": "Two humanoids",
+   "wheel": "physics",
+   "day": "2026-12-27",
+   "line": "ROBOTIS K1 and Unitree G1, moved by their makers' own trained networks.",
+   "facts": [
+    "All 11 published skills work in physics",
+    "16 of 16 planted faults noticed, with no false alarm in 48 runs",
+    "NVIDIA's SimReady profile Robot-Body 4.0.0 passes for both"
+   ],
+   "limit": "No recording of a real K1 or G1 was compared.",
+   "source": "files:two-humanoids/README.md",
+   "tris": 59817,
+   "whole": 122847,
+   "parts": 136,
+   "seconds": 12.0
+  },
+  {
+   "k": "car",
+   "name": "Gobbler GT",
+   "wheel": "physics",
+   "day": "2026-12-28",
+   "line": "A self-driving electric car drawn in code, down to its 4,224 battery cells.",
+   "facts": [
+    "56 of 56 planted faults caught, and 49 of them survived on the road",
+    "Sudden loss of half the grip: 7 of 8 left the road at 88% of the tyre limit, none at 62% pace"
+   ],
+   "limit": "Its wind tunnel reads a known shape twice too high. Good for comparing shapes, not for the real figure.",
+   "source": "files:gobbler-gt/README.md",
+   "tris": 95806,
+   "whole": 974346,
+   "parts": 4435,
+   "seconds": 0
+  },
+  {
+   "k": "drone",
+   "name": "Gobbler GT-D",
+   "wheel": "physics",
+   "day": "2026-12-28",
+   "line": "The car's body with eight rotors and one pilot, packed as SimReady USD.",
+   "facts": [
+    "With rotor 1 stopped in flight it finishes and lands",
+    "With battery pack 3 cut it also lands, its hardest rotor at its limit",
+    "NVIDIA's validator passes Robotics-Prop 3.1.0, 4.0.0 and 5.0.0"
+   ],
+   "limit": "A paper design, not approved to carry anyone.",
+   "source": "files:gobbler-gt-drone/usd/README.md",
+   "tris": 46753,
+   "whole": 362971,
+   "parts": 88,
+   "seconds": 0
+  },
+  {
+   "k": "town",
+   "name": "The Gobbler's town",
+   "wheel": "aec",
+   "day": "2026-12-26",
+   "line": "A builder proposes and laws answer. Only what they accept is built: 24 homes, then 180, then 24,035.",
+   "facts": [
+    "457 proposals, 101 refused, 42 of them for winter sun",
+    "The finished city was spoiled in ten ways, and all ten were refused"
+   ],
+   "limit": "The builder is a small script, not a language model. Weather and fires are the demo's own round numbers. Shown here: the 180-home town.",
+   "source": "files:gobbler-village/README.md",
+   "tris": 54558,
+   "whole": 473774,
+   "parts": 988,
+   "seconds": 0
+  }
+ ],
+ "faults": [
+  {
+   "name": "Gobbler GT, in simulation",
+   "caught": 56,
+   "of": 56,
+   "blind": false,
+   "source": "files:gobbler-gt/README.md"
+  },
+  {
+   "name": "Two humanoids",
+   "caught": 16,
+   "of": 16,
+   "blind": false,
+   "source": "files:two-humanoids/README.md"
+  },
+  {
+   "name": "Gobbler's town",
+   "caught": 10,
+   "of": 10,
+   "blind": false,
+   "source": "files:gobbler-village/README.md"
+  },
+  {
+   "name": "Gearbox",
+   "caught": 9,
+   "of": 9,
+   "blind": false,
+   "source": "files:physics/super-cad/super-cad-guide.md"
+  },
+  {
+   "name": "Proving ground",
+   "caught": 9,
+   "of": 9,
+   "blind": false,
+   "source": "files:physics/proving-ground/GUIDE.md"
+  },
+  {
+   "name": "Forge engines",
+   "caught": 5,
+   "of": 5,
+   "blind": false,
+   "source": "files:physics/PHYSICS-GUIDE.md"
+  },
+  {
+   "name": "Climbing printer twin",
+   "caught": 14,
+   "of": 16,
+   "blind": false,
+   "source": "files:climbing-twin/README.md"
+  },
+  {
+   "name": "Rumi, against a real robot",
+   "caught": 7,
+   "of": 12,
+   "blind": false,
+   "source": "files:real-robot/README.md"
+  },
+  {
+   "name": "Behaviour, held-out half",
+   "caught": 46,
+   "of": 87,
+   "blind": true,
+   "source": "files:behaviour-court/README.md"
+  },
+  {
+   "name": "Loom court, two sets held back",
+   "caught": 18,
+   "of": 36,
+   "blind": true,
+   "source": "files:x3dsure/README.md"
+  }
+ ],
+ "also": [
+  {
+   "name": "Real robot, real recordings",
+   "line": "A tuned simulation of the open quadruped Rumi misses 16 recordings kept back by 0.85 degrees on average. The published model misses by 4.91.",
+   "source": "files:real-robot/README.md"
+  },
+  {
+   "name": "x3dsure",
+   "line": "A library of checks for 3D worlds that may answer \"unknown\". It names what each check cannot see.",
+   "source": "files:x3dsure/README.md"
+  },
+  {
+   "name": "Seven kinds of sure",
+   "line": "A film on validation. 348 random faults the checks had not seen: a picture test alone caught 176, and both together 289.",
+   "source": "files:validation-seven-sures/README.md"
+  },
+  {
+   "name": "The Third Witness",
+   "line": "Blender looks at what a graph states. Of 65 stated facts with a physical reading, 63 were seen to be true.",
+   "source": "files:ontology-witness/README.md"
+  },
+  {
+   "name": "SciVis bench",
+   "line": "Nine scientific scenes from Blender to X3D and back. A whole human cell returned with all 12,281,055 voxels unchanged.",
+   "source": "files:stem-scivis/SCIVIS-STATE-AND-VISION.md"
+  },
+  {
+   "name": "xgpu audit",
+   "line": "509 of xgpu's own tests pass. Nine gaps were confirmed, one of them a crash on a valid scene.",
+   "source": "files:xgpu-audit/README.md"
+  },
+  {
+   "name": "The climbing printer's twin",
+   "line": "Two engines agree on its step: 336.9 N m in MuJoCo and 336.8 in Newton.",
+   "source": "files:climbing-twin/README.md"
+  },
+  {
+   "name": "Ada's Wind Lab",
+   "line": "Six pilots learn to hang glide from nothing in a hundred simulated days.",
+   "source": "files:wind-lab/README.md"
+  },
+  {
+   "name": "Arsenal",
+   "line": "A library that carries new Blender features into X3D 4, with an MCP server.",
+   "source": "x3d-blender-io:arsenal/README.md"
+  },
+  {
+   "name": "Forge",
+   "line": "One X3D scene for seven engine setups, held to cases with exact answers.",
+   "source": "x3d.loom:x3d.physics/forge/README.md"
+  },
+  {
+   "name": "Real motion for the dancers",
+   "line": "Captured motion, new topology and soft tissue for Ada and Rex.",
+   "source": "x3d.dance:README.md"
+  }
+ ]
+}

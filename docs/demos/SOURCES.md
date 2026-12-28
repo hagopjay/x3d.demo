@@ -846,3 +846,10 @@ Own page and data, as v7. `v7.5/vendor/` is v7's. `twin.html` loads the X_ITE co
 | file | sha256 | bytes |
 |---|---|---|
 | assets/gobbler-gyroscope-tree.jpg | 56278b6b510fc99c8b9cfe23cf75d6451399e6a8a927d87541c8378791413972 | 139001 |
+
+## gobbler-gyroscope-webgpu v8 (Demo 23, v114)
+Own page and data, as v7.5. `v8/vendor/` is v7's. `v8/works/` holds models converted by `source/build_works.py`: the project's own, and three robots: Franka Panda (Franka Robotics, Apache-2.0), ROBOTIS K1 (Apache-2.0) and Unitree G1 (BSD-3-Clause), licences in `v8/works/licences/`. `works/splats.bin` is made from the project's own Loomhall by `source/build_splats.py`; it holds no World Labs output. `twin.html` loads the X_ITE copy in `blenderizer-live/v1/vendor/x_ite/` (MIT).
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/gobbler-gyroscope-next.jpg | ca922f34054d6fc28e31f5ec11fdd42bef2c8dd13f165f03c4060aed53072d8e | 124144 |
