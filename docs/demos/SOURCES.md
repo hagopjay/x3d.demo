@@ -846,3 +846,35 @@ Own page and data, as v7. `v7.5/vendor/` is v7's. `twin.html` loads the X_ITE co
 | file | sha256 | bytes |
 |---|---|---|
 | assets/gobbler-gyroscope-tree.jpg | 56278b6b510fc99c8b9cfe23cf75d6451399e6a8a927d87541c8378791413972 | 139001 |
+
+## three-witnesses (Demo 101, v114)
+Own page, viewer and measurements. Photographs and scans of `035_power_drill` and `006_mustard_bottle` come from the [YCB Object and Model Set](https://registry.opendata.aws/ycb-benchmarks) (CC BY 4.0). Changed: the photographs were cropped and turned into splats, the scans were cut into named parts and written as X3D 4.1, and the mended scenes take their print from the photographs. `archivo.woff2` is Archivo (SIL OFL, licence beside it).
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/three-witnesses.jpg | 4ca82d23841c03c7f299bc6e6487ce46c004dda4f14e829a6fa438fb779f0788 | 96073 |
+| demos/three-witnesses/v1/archivo.woff2 | e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e | 90104 |
+| demos/three-witnesses/v1/bottle/cloud.json | 49450ccb1fba1df3048e77e06a7163cc4a0256c3c95aa06f40c4ce94b487a13b | 17320 |
+| demos/three-witnesses/v1/bottle/mended.jpg | 5b200f765fc0fc18011a85a0961edc1672331c244c8a5c2c3fb18d2739a4ccf1 | 377057 |
+| demos/three-witnesses/v1/bottle/mended.xml | fc2cbc61e2ce9ca302776005e209f76002b7d0d088967a137768012289778b8b | 782164 |
+| demos/three-witnesses/v1/bottle/scanned.jpg | e51d5524f539ea4785d559da45ee06a63aef982198fb84d0570f32cef923d77b | 411505 |
+| demos/three-witnesses/v1/bottle/scanned.xml | 3664e8e4afa6fdd2f87fea858a94da306d31de7ea14ab180adb57639fc53550b | 782080 |
+| demos/three-witnesses/v1/bottle/splats.json | a2d46e842d0ea9b46c8f8cff3b120cbd1214431a6541003ffd9832ca1b91f2ca | 5087170 |
+| demos/three-witnesses/v1/data.json | 7156b1040ef34d0fa29b0785f0d9ca927bd3c05111543a884ea260a2c9f820c9 | 188351 |
+| demos/three-witnesses/v1/drill/cloud.json | 53533380a35dee2c4efca50775ef3e7bb22e4dac3bd9007a3f1af73fa446e303 | 18194 |
+| demos/three-witnesses/v1/drill/mended.jpg | e157044a8dc8bc45ef6f228eb12b4a7532b354acd7562efe00751c6d55a37eb7 | 305009 |
+| demos/three-witnesses/v1/drill/mended.xml | 4a90d440164185d715334ad7e1d4fe500bc9dd667f00320de256964e026849fc | 823214 |
+| demos/three-witnesses/v1/drill/scanned.jpg | c36c0cfc676556a4250d32fc253bd40e79b6566c7aca1b4c553ab94d25e0b756 | 314008 |
+| demos/three-witnesses/v1/drill/scanned.xml | a80decc2502bd616896a78e8df5654e3d91b3e427f79d92920fa94f72bea00a1 | 823130 |
+| demos/three-witnesses/v1/drill/splats.json | ccbd4f8af4de2c98081337751131327001600b5b0217330e0419ec95928df6a7 | 6567426 |
+| demos/three-witnesses/v1/eng/mended-babylon.jpg | d47c956356887f69dfa8d4a334fec57a05a2407bb3d682ebca9660e39676f485 | 17746 |
+| demos/three-witnesses/v1/eng/mended-photographs.jpg | a047be9fc4a9f8cc1bc710799ce62d72ec6764bb5b0eb73f53d935a91e54de83 | 16558 |
+| demos/three-witnesses/v1/eng/mended-three.jpg | 4b2bc2d1e5dd8ea4cc322ebbb517676fe04fe035588aa8689f00b161e005c0a4 | 18021 |
+| demos/three-witnesses/v1/eng/mended-wgpu.jpg | a992ed486910a8ae2b3f7f6dab3a93cd60cc9b29091bd3ba498450891d0be2a6 | 17685 |
+| demos/three-witnesses/v1/eng/mended-x3dom.jpg | db2e1be4e2bde03e688e24286d6a90855a0bd11315600c29110afd674d744935 | 18482 |
+| demos/three-witnesses/v1/eng/mended-xite.jpg | f82dc4e79e1f24ebe5d6ff1434a2db6aede551811271c0570110b186abf20ba6 | 17866 |
+| demos/three-witnesses/v1/eng/scanned-babylon.jpg | 93eea37489027d52882afa869931a74f02edfa2592588ddcb763f80c36087d46 | 17679 |
+| demos/three-witnesses/v1/eng/scanned-three.jpg | 53edd3b59256fd7e069d14e0989b1cd672728a0702afe6ebe86d8aef58580701 | 17558 |
+| demos/three-witnesses/v1/eng/scanned-wgpu.jpg | 1a552f00467c60652cb8c2c00af72e797bcd62312f4754f4cf744e3e5fafe8fa | 17526 |
+| demos/three-witnesses/v1/eng/scanned-x3dom.jpg | 72ac83e094166c09dfa5f39bf47ab81e44472c321fbb5f765d73321192958415 | 19571 |
+| demos/three-witnesses/v1/eng/scanned-xite.jpg | 357cbd860094505c88328940840592d5f34598af5e545f2b020a545e8c94ca58 | 17774 |
