@@ -2,6 +2,12 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v117 (2026-12-31)
+- Three new cards, for Demos 103, 104 and 105. They ask of USD, URDF and IFC what Demo 102 asks of X3D and glTF: does the same thing, written another way, stay the same?
+- Demo 103: `docs/demos/same-stack/v1/`: 48 laws of USD layering, 1,897 pairs each in Pixar OpenUSD, a Rust library and LightUSD, and one desk drawn from what each library reads.
+- Demo 104: `docs/demos/one-robot/v1/`: 29 laws of URDF files on twelve routes from ROS to a simulator, 71 real robots, and a check for your own URDF.
+- Demo 105: `docs/demos/six-houses/v1/`: 63 laws of IFC files on six geometry engines, one house drawn from their triangles, and a tool that rewrites your own file.
+
 ## v116 (2026-12-31)
 - The Demo 102 card now opens version 2 of Proved equal, drawn differently (`docs/demos/proved-equal/v2/`; v1 is unchanged and linked). New: 131 laws of glTF, 60 of them resting on a theorem in Lean 4, and 524 pairs in eight engines. 25 causes, 6 of them in x3d.wgpu and fixed in a branch; for 13 of the others a repair was tried inside the engine, and it works. Drop your own .glb and six engines draw it as each law rewrites it, or as 30 laws in a row do. 120 faults were planted in the glTF loader of three.js, and 69 of the 72 that change a picture were noticed.
 

@@ -1442,3 +1442,59 @@ Own page, laws and measurements. `gl/` holds npm builds: three.js 0.188.0 (MIT),
 | demos/proved-equal/v2/models/fox.glb | 15b588cec987f61c91e12cb39de055bfa5f13c1f222ec77321f82c175114375d | 152108 |
 | demos/proved-equal/v2/models/lantern.glb | 1b7f493b5cae761386ea91d8d424fce1eae6023cd247b39b4a6361310a5b9a1f | 363364 |
 | demos/proved-equal/v2/pairs.json | 5daf964658c927664038f5a58760a90d31137395b05e03300c50e0a3a2ac0fff | 1217117 |
+
+## same-stack (Demo 103, v117)
+Own page and measurements. three.js (MIT) and the font Familjen Grotesk (SIL Open Font License) are in `v/`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/same-stack.jpg | fbf8e443e047d0b3d42da25ff9d08ea027ea5fb31075b734e826b56b2ef92fe0 | 96829 |
+| demos/same-stack/v1/README.md | c64e6b5540adb17d0de6fc0c45a96a7b98f444a0f64f8acf6de07f6ef84b704f | 1069 |
+| demos/same-stack/v1/app.js | f8b0a43f805824486e91398c6aebc49add3634f495401096c7acebcf9692e56a | 8462 |
+| demos/same-stack/v1/desk.js | 7dd058d6355077cbf3085bfc09e9418aebf67521c90935a6365512266e5eaebb | 17441 |
+| demos/same-stack/v1/desk.json | 465d2ffda4e52bb33c96cbf48f307265828a529e043abf5c225bf3f250105704 | 82714 |
+| demos/same-stack/v1/familjen.woff2 | 414d5dfe5f3d02a327f99ad9121bd77ae931b5b754565578fb0ce4fede2de268 | 18916 |
+| demos/same-stack/v1/index.html | 18beb7c0209bfb8aeafeebbbd2a6cfd81355818ce7545820f144206740d42f15 | 15141 |
+| demos/same-stack/v1/v/familjen-OFL.txt | 9708dd560d1f8aa1f006461aa447a31fda7b9aff662d152837654a388e0eb2ee | 4408 |
+| demos/same-stack/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
+| demos/same-stack/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
+| demos/same-stack/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |
+
+## one-robot (Demo 104, v117)
+Own page and measurements. three.js (MIT) and the font Overpass (SIL Open Font License) are in `v/`. The real robots are from example-robot-data by Gepetto. Only figures of them are here.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/one-robot.jpg | caf022bf05b545d7c0a023d448bbc6077d0cba7d33b3272b72d9a204097b36f3 | 72371 |
+| demos/one-robot/v1/README.md | ead35a5e61c2599025fd6ac91e2b913a78fa3acf14d01c3cd87b4da191d0f0be | 1152 |
+| demos/one-robot/v1/app.js | 86e7036cf93970eb757178e027d38543775878355f9693876d45275b11a47480 | 13072 |
+| demos/one-robot/v1/arm.js | 4c2fbc85bf6e7e6edac15caeeafee4903757c6db4dd2da16a9c209554583cbc7 | 16263 |
+| demos/one-robot/v1/arm.json | a5956f9a22861c0d766f77d53b4565e02ca33bca8f2840422842409a0817b170 | 431592 |
+| demos/one-robot/v1/check.js | eee37925befd272d7fd9217fb73cf4c67659c2dec67b13529d71993fb2f1c604 | 6120 |
+| demos/one-robot/v1/data.json | 32b923935aac83a9632dbe3a31699c8373a1268fa521c1307c24f0a2cface7ec | 17838 |
+| demos/one-robot/v1/index.html | 5708c0d9cd92ffaf5fb7bbc70165fb3e892e6097557916955472b4d4e726d7c2 | 19719 |
+| demos/one-robot/v1/overpass.woff2 | 374ee904ab8dcdd01bfa1ef8c263d5d06ab4dbbfb0dce19975a7c42a244736ad | 39916 |
+| demos/one-robot/v1/v/OVERPASS-LICENSE.txt | 86e5ff25c701ec446d20b1a85b02ee6d36de8503a7288a4c948f5459809af1f0 | 4392 |
+| demos/one-robot/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
+| demos/one-robot/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
+| demos/one-robot/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |
+
+## six-houses (Demo 105, v117)
+Own page and measurements. three.js (MIT) and the font Archivo (SIL Open Font License) are in `v/`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/six-houses.jpg | 3e77cb4ab23fa93d493b2c8e27531da8e24639322436293f6083bac5837485b4 | 115868 |
+| demos/six-houses/v1/README.md | 4a3cb1e1a31b1ca83b6c76edcd56e5e0e98cf6453820e04946e3341709ba5e5e | 1165 |
+| demos/six-houses/v1/app.js | c7a4054236d602700a0d086210257532e8ec0a6cf1da64885bc2043084b133a9 | 12182 |
+| demos/six-houses/v1/archivo.woff2 | 39e5ac09cbca157a9ae3551dcb5423fdc78967238dd0caff002ea7a32f32ad82 | 102884 |
+| demos/six-houses/v1/check.js | 879fbea6f9886cc2b665a2b862ed9b348a9e6c568bad9c1830a1b4daddc8c5e3 | 7375 |
+| demos/six-houses/v1/data.json | dffb73215a4e04f65934497267fb576e6919d2f6f367c986e42ed835015b40c6 | 11689 |
+| demos/six-houses/v1/house.json | 568010cd97352bc74a2f5771c5245e4953bce3abc1460a3bdeef4f3423663c4f | 175597 |
+| demos/six-houses/v1/house.txt | 4823cf678435f010e441228211cb888d7579f409a4ddc9eb185b2179185f6c69 | 17953 |
+| demos/six-houses/v1/houses.js | 7b3942a448d9a9aa7d23fb56c4186ad40e9ae79f1fddb4ac2fb1099181eaffac | 12614 |
+| demos/six-houses/v1/index.html | 06ba021d6fdf952cef7bc77ce6d3caa31c8982b43a859479b9f869e7d493260c | 18694 |
+| demos/six-houses/v1/v/ARCHIVO-LICENSE.txt | 108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b | 4388 |
+| demos/six-houses/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
+| demos/six-houses/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
+| demos/six-houses/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |
