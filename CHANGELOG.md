@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v116 (2026-12-31)
+- The Demo 102 card now opens version 2 of Proved equal, drawn differently (`docs/demos/proved-equal/v2/`; v1 is unchanged and linked). New: 131 laws of glTF, 60 of them resting on a theorem in Lean 4, and 524 pairs in eight engines. 25 causes, 6 of them in x3d.wgpu and fixed in a branch; for 13 of the others a repair was tried inside the engine, and it works. Drop your own .glb and six engines draw it as each law rewrites it, or as 30 laws in a row do. 120 faults were planted in the glTF loader of three.js, and 69 of the 72 that change a picture were noticed.
+
 ## v115 (2026-12-29)
 - New card for Demo 102, Proved equal, drawn differently (`docs/demos/proved-equal/v1/`): a test for X3D engines that needs no reference picture. 106 laws of ISO/IEC 19775-1 rewrite a scene without changing its meaning, 69 of them rest on a theorem in Lean 4, and one engine draws both files. 636 pairs in five engines gave 20 causes; the 12 in x3d.babylonjs, x3d.threejs and x3d.wgpu are fixed in branches. The page also runs the check live, in the browser of the visitor.
 

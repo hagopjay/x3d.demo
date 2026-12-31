@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>One engine, drawing</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#h,#h>*{width:240px;height:240px;display:block;border:0;outline:none}</style></head><body><div id="h"></div>
+<script type="module">
+/* One engine in a frame. The page posts {id, xml, still}; the frame answers {id, pixels} : what the canvas shows, 240 by 240. */
+const e=new URLSearchParams(location.search).get('e'),h=document.getElementById('h'),wait=ms=>new Promise(r=>setTimeout(r,ms)),say=m=>parent.postMessage(m,'*');
+const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){return get.call(this,t,/webgl/.test(t)?{...o,preserveDrawingBuffer:true}:o)};   // so that the picture can be read back
+const cut=document.createElement('canvas');cut.width=cut.height=240;const cx=cut.getContext('2d',{willReadFrequently:true});let load;
+async function script(src){const s=document.createElement('script');s.src=src;document.head.append(s);await new Promise((r,x)=>{s.onload=r;s.onerror=()=>x(new Error('could not load '+src))})}
+const read=()=>{const c=[...h.querySelectorAll('canvas')].concat([...h.children].flatMap(x=>x.shadowRoot?[...x.shadowRoot.querySelectorAll('canvas')]:[])).sort((a,b)=>b.width*b.height-a.width*a.height)[0];cx.fillStyle='#000';cx.fillRect(0,0,240,240);if(c)cx.drawImage(c,0,0,240,240);return cx.getImageData(0,0,240,240)};
+const same=(a,b)=>{for(let i=0;i<a.length;i+=1)if(Math.abs(a[i]-b[i])>3)return false;return true};
+try{
+ if(e==='xite'){const{default:X3D}=await import('../v1/eng/xite/x_ite.min.mjs'),c=document.createElement('x3d-canvas');for(const[k,v]of Object.entries({splashScreen:'false',notifications:'false',contextMenu:'false',antialiased:'true',cache:'false'}))c.setAttribute(k,v);h.append(c);const b=X3D.getBrowser(c);
+  load=async xml=>{await b.replaceWorld(await b.createX3DFromString(xml));for(let i=0;i<3;i++)await b.nextFrame()}}
+ else if(e==='x3dom'){const l=document.createElement('link');l.rel='stylesheet';l.href='../v1/eng/x3dom.css';document.head.append(l);await script('../v1/eng/x3dom.js');
+  load=async xml=>{h.textContent='';x3dom.canvases.length=0;const d=new DOMParser().parseFromString(xml,'text/xml'),el=document.createElement('x3d');for(const[k,v]of Object.entries({width:'240px',height:'240px',showStat:'false',showLog:'false'}))el.setAttribute(k,v);el.innerHTML=new XMLSerializer().serializeToString(d.querySelector('Scene')).replace(/<([\w-]+)([^>]*?)\/>/g,'<$1$2></$1>');h.append(el);x3dom.reload();const t=Date.now();while(!(el.runtime&&el.querySelector('canvas'))&&Date.now()-t<8e3)await wait(20);await wait(120);el.runtime.triggerRedraw?.()}}
+ else{await import(`../v1/eng/${e}.js`);const tag=e.startsWith('three')?'x3d-three':'x3d-babylon';await customElements.whenDefined(tag);const c=document.createElement(tag);for(const[k,v]of Object.entries({env:'none',tone:'none',shadows:'false','keep-running':''}))c.setAttribute(k,v);h.append(c);
+  load=async xml=>{const ok=new Promise((r,x)=>{c.addEventListener('load',r,{once:true});c.addEventListener('error',v=>x(new Error(v.detail&&v.detail.message)),{once:true})});c.loadXml(xml,'s');await ok;await wait(60)}}
+ let queue=Promise.resolve();
+ addEventListener('message',v=>{const{id,xml,time}=v.data||{};if(!xml)return;queue=queue.then(async()=>{let err='';
+  try{await Promise.race([load(xml),wait(12000).then(()=>{throw new Error('no answer in 12 seconds')})])}catch(x){err=String(x&&x.message||x)}
+  await wait(time?650:50);let a=read(),b;for(let i=0;i<12;i++){await wait(time?160:50);b=read();if(same(a.data,b.data))break;a=b}
+  parent.postMessage({id,err,pixels:b.data.buffer},'*',[b.data.buffer])})});
+ say({ready:e});
+}catch(x){say({failed:e,err:String(x&&x.message||x)})}
+</script></body></html>
