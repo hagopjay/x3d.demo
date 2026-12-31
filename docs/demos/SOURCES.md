@@ -1498,3 +1498,29 @@ Own page and measurements. three.js (MIT) and the font Archivo (SIL Open Font Li
 | demos/six-houses/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
 | demos/six-houses/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
 | demos/six-houses/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |
+
+## meeting-place (Demo 106, v118)
+Own page, readers and scene. Cars: USD Mini Car Kit by Robin-Yann Storm, models by Kenney (CC0). Lantern: Khronos glTF sample by Microsoft (CC0), with smaller pictures. Robot: UFACTORY xArm7 from example-robot-data (BSD-3-Clause). Building: buildingSMART sample files (CC BY 4.0). three.js (MIT). Fonts Schibsted Grotesk and Sometype Mono (SIL Open Font License).
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/meeting-place.jpg | f64423c0b0956bb689e904ff6f8896ac3a0568404b23e4b76edfd8bdb4752b4f | 67947 |
+| demos/meeting-place/v1/README.md | 8d51880c1cf15a2758047a258614b23a9bbf049964285464033856232e87201d | 1727 |
+| demos/meeting-place/v1/app.js | 9a32085731e7408d0b6a4d4fdf332871d0a0adc828083a65a710949141b09f89 | 22839 |
+| demos/meeting-place/v1/index.html | 55eacc4af10aa1bcc8f18f2f05a340416f9538c989bed0b472ca433f59ebffb7 | 19922 |
+| demos/meeting-place/v1/list.json | f6cfeb06c1bc04feb43bd0eeab90ada7769269a8f7badd7ec846240ecf9e25bd | 9994 |
+| demos/meeting-place/v1/m/glb.js | f811b72c074bdc36059437ef51442c62e09a85bb1c2efae31246baed22aafcc0 | 9126 |
+| demos/meeting-place/v1/m/ifc.js | f6c9aaee136eb6637e3ebc76dc509a9d18518c465cf32f4316df1dc211b671cf | 11035 |
+| demos/meeting-place/v1/m/lens.js | ecb4dbf58e567548396d81c66ca2068968f055c0858cd3654a1b7f15c74a06e5 | 15876 |
+| demos/meeting-place/v1/m/scene.js | cb884f17f26d74182c1f93b8c5b42d2a8d565b2b115499e4350e3eb300345bc6 | 14615 |
+| demos/meeting-place/v1/m/urdf.js | 5474015c3c43b1ba8aa98313710fa6d0f440a99b6e018879a2798adec0ad596f | 8702 |
+| demos/meeting-place/v1/m/usd.js | 5f4ff56d071cb047256d0506bd97f6c567f127a6897a1019ba1d7a0d2dc08910 | 17842 |
+| demos/meeting-place/v1/m/world.js | 35c2bd1b4b8ae30ebc349f2cfa6f7eb3476eac3602b11c5aa11fcb5ddffd0d99 | 9763 |
+| demos/meeting-place/v1/meeting-place.txt | b03d6938b58c22fe5218d39f015d518f8b904b1d53d7c1eb27150c14f9117583 | 9423642 |
+| demos/meeting-place/v1/picture.js | 536d63319e5f13a874498df6467de210886bf57364d6dd177f92b7a4dc15adb7 | 14259 |
+| demos/meeting-place/v1/schibsted.woff2 | 3d16eed58406f52ab6adbe38fa99407dd564ba4c727cf3bc57a8dbb1ddedb16e | 45824 |
+| demos/meeting-place/v1/sometype.woff2 | 0ed42fde12979bfb1edd25a5df44566ee61a68473a64c1699b3d058bd1d3d14c | 15436 |
+| demos/meeting-place/v1/v/FONTS-LICENSE.txt | eb557d6a636fb3770aa16375892c68559c78cde7aecddb3cf61cc25d5f3ae218 | 8806 |
+| demos/meeting-place/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
+| demos/meeting-place/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
+| demos/meeting-place/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |

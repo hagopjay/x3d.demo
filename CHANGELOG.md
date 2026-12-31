@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v118 (2026-12-31)
+- Demo 106: `docs/demos/meeting-place/v1/`: one X3D scene that carries USD, glTF, ROS and IFC files and gives each back, byte for byte, with live edits.
+
 ## v117 (2026-12-31)
 - Three new cards, for Demos 103, 104 and 105. They ask of USD, URDF and IFC what Demo 102 asks of X3D and glTF: does the same thing, written another way, stay the same?
 - Demo 103: `docs/demos/same-stack/v1/`: 48 laws of USD layering, 1,897 pairs each in Pixar OpenUSD, a Rust library and LightUSD, and one desk drawn from what each library reads.
