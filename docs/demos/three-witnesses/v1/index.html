@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three witnesses</title>
+<meta name="claude:search" content="An interactive 3D proof of concept that judges X3D scenes with words, numbers and light. Turn a power drill or a mustard bottle, wipe between a photograph-taught Gaussian splat and its X3D twin, plant faults, click a pixel to see why it fails, and compare five X3D engines with the photographs. White photo-booth look with drill red with large pictures and charts.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format('woff2');font-weight:400 800;font-stretch:75% 125%;font-display:swap}
+:root{color-scheme:light dark;--booth:light-dark(#ffffff,#1b1c1d);--ground:light-dark(#ffffff,#111213);--band:light-dark(#f1f1ee,#1b1c1d);--ink:light-dark(#17191a,#eef1f1);--soft:light-dark(#53575a,#adb1b2);--line:light-dark(#d5d6d2,#393b3c);--drill:light-dark(#b8301a,#ff7355);--field:#b8301a;--no:light-dark(#d11a2a,#ff5a5f);--may:light-dark(#d99a1c,#f0b840);--yes:light-dark(#5f7f86,#8fb2b9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:16.5px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2{font-stretch:112%;font-weight:780;line-height:1.05;letter-spacing:-.015em;margin:0;text-wrap:balance}h1{font-size:clamp(32px,4.4vw,52px)}h2{font-size:clamp(28px,3.4vw,42px)}h3{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:.7em 0;max-width:66ch}a{color:inherit;text-decoration-color:var(--drill);text-underline-offset:3px}small{font-size:14px;color:var(--soft)}code{font:.92em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.band{padding:clamp(40px,6vw,84px) max(4.5vw,16px)}.in{max-width:1240px;margin:0 auto}
+button,select{font:inherit;color:inherit;background:none;border:1.5px solid var(--line);border-radius:999px;min-height:44px;padding:6px 16px;cursor:pointer}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--ground);border-color:var(--ink)}:focus-visible{outline:3px solid var(--drill);outline-offset:2px}input[type=range]{accent-color:var(--drill);min-height:44px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* the booth */
+#booth{background:var(--booth);position:relative}#head{position:relative;z-index:2;padding:clamp(20px,3vw,40px) max(4.5vw,16px) 0;pointer-events:none}#head p{font-size:18px;max-width:86ch;margin:.5em 0 0}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;align-items:stretch}#view{position:relative;height:clamp(420px,calc(100vh - 300px),760px)}#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#view canvas:active{cursor:grabbing}
+.tag{position:absolute;bottom:14px;font-weight:700;pointer-events:none;background:var(--ink);color:var(--ground);padding:5px 12px;border-radius:999px;font-size:14px}#tagL{left:max(4.5vw,16px)}#tagR{right:16px}#knob{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none;background:none;border:0;padding:0;border-radius:0}#knob::after{content:"";position:absolute;left:6px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0005,inset 0 0 0 9px #fff,inset 0 0 0 11px var(--field)}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:650}
+aside{padding:18px max(4.5vw,16px) 18px 18px}aside table{width:100%;border-collapse:collapse;font-size:14px}aside td{padding:5px 0;border-bottom:1px solid var(--line)}aside td:nth-child(2){width:42%}.bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--line)}.bar i{display:block}.y{background:var(--yes)}.m{background:var(--may)}.n{background:var(--no)}
+.v{font-weight:700}.v.pass{color:light-dark(#3f6068,#8fb2b9)}.v.fail{color:var(--no)}.v.unknown{color:light-dark(#855600,#f0b840)}aside tr{cursor:pointer}aside tr:hover td{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#deck{display:grid;grid-template-columns:auto auto minmax(150px,1fr) minmax(150px,1fr);gap:8px 28px;align-items:end;padding:8px max(4.5vw,16px) 26px}#deck label{font-size:14px;color:var(--soft)}
+#why{background:var(--field);color:#fff;padding:18px max(4.5vw,16px)}#why .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 22px;align-items:center;min-height:74px}#why p{margin:0;max-width:92ch}#why .sw{display:flex;gap:0}#why .sw b{width:58px;height:58px;display:block;border:2px solid #fff}
+/* sections */
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,64px);align-items:start}
+.wit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:28px;border-top:2px solid var(--ink)}.wit>div{padding:18px 22px 4px 0}.wit>div+div{border-left:1px solid var(--line);padding-left:22px}.wit strong{font-size:clamp(30px,4vw,48px);font-stretch:112%;font-weight:780;line-height:1;display:block;margin:.2em 0}
+.mat{width:100%;border-collapse:collapse;font-size:15px}.mat th{text-align:left;font-weight:650;padding:6px 8px;border-bottom:2px solid var(--ink)}.mat td{padding:4px 8px;border-bottom:1px solid var(--line)}.mat td:not(:first-child),.mat th:not(:first-child){text-align:center;width:15%}.dot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle}.dot.pass{box-shadow:inset 0 0 0 2px var(--line)}.dot.fail{background:var(--no)}.dot.unknown{background:linear-gradient(90deg,var(--may) 50%,transparent 50%);box-shadow:inset 0 0 0 2px var(--may)}.mat tr.ok td{color:var(--soft)}.scroll{overflow-x:auto}
+.eng{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:26px 0}.eng figure{margin:0}.eng img{width:100%;height:auto;display:block;background:#fff}.eng figcaption{font-size:14px;font-weight:650;padding-top:6px}
+.blue{background:var(--band)}.fig{font-size:clamp(34px,4.6vw,60px);font-stretch:112%;font-weight:780;line-height:1}.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:34px;padding-top:18px;border-top:2px solid var(--ink)}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--soft);font-size:13px}
+.thm{columns:2;column-gap:48px;padding:0;margin:24px 0 0;list-style:none}.thm li{break-inside:avoid;padding:8px 0;border-top:1px solid var(--line)}.thm code{color:var(--drill);font-weight:650}
+#cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(11px,1fr));gap:2px;margin:22px 0}#cells i{aspect-ratio:1;border-radius:2px}
+pre{background:var(--ink);color:var(--ground);padding:18px 20px;border-radius:8px;overflow-x:auto;font:14px/1.6 ui-monospace,Consolas,monospace}
+@media(max-width:980px){#stage{grid-template-columns:minmax(0,1fr)}#view{height:62vh}aside{padding:14px max(4.5vw,16px)}#deck{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}.eng{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.wit{grid-template-columns:minmax(0,1fr)}.wit>div+div{border-left:0;border-top:1px solid var(--line);padding-left:0}.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.thm{columns:1}#deck{grid-template-columns:minmax(0,1fr)}.mat{font-size:14px}.mat td,.mat th{padding:5px 4px}.eng{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<section id="booth">
+ <div id="head"><h1>Same name, same number, another drill</h1><p>Left: a power drill as 300 photographs saw it. Right: the 3D scan that a public robotics set files under the same number, as an X3D scene. Every check on words and numbers passes. Light objects.</p></div>
+ <div id="stage">
+  <div id="view"><canvas id="gl" aria-label="Photographs and X3D twin of the same object. Drag sideways to turn it, up and down to raise the camera, click a spot to see its evidence."></canvas><button id="knob" aria-label="Move the divide between photographs and scene"></button><span class="tag" id="tagL">Photographs, as a splat</span><span class="tag" id="tagR">X3D scene</span><div id="wait">Loading the photographs</div></div>
+  <aside><h3 id="ptitle">What this one view says</h3><table id="parts"></table><p><small id="pnote">Grey-blue cells agree, amber cells cannot be told, red cells are provably off. Click a part to light it up.</small></p></aside>
+ </div>
+ <div id="deck">
+  <div><label>Object</label><div class="row" id="objs"></div></div>
+  <div><label>X3D scene</label><div class="row" id="kinds"><button data-k="scanned" aria-pressed="true">As scanned</button><button data-k="mended" aria-pressed="false">Mended</button><button id="verdict" aria-pressed="false">Show the verdict</button></div></div>
+  <div><label for="turn">Turntable</label><input type="range" id="turn" min="0" max="360" step="0.5" value="45"></div>
+  <div><label for="high">Camera height</label><input type="range" id="high" min="0" max="4" step="0.01" value="0.6"></div>
+ </div>
+ <div id="why" aria-live="polite"><div class="in"><div class="sw"><b id="sw1"></b><b id="sw2"></b></div><p id="chain">Click any spot on the object to follow its evidence, from the photographs to the theorem.</p></div></div>
+</section>
+
+<section class="band"><div class="in">
+ <h2>Three witnesses, one verdict</h2>
+ <p>A scene file can be flawless and still show the wrong thing. So one command hears three kinds of witness, and one rule decides.</p>
+ <div class="wit" id="wit"></div>
+</div></section>
+
+<section class="band blue"><div class="in two">
+ <div><h2>Break it, and see who notices</h2><p id="faulttext"></p><div class="row" id="breaks"></div><p><small>The buttons break the scene in the booth above. The table is the full run: each fault planted alone in the mended drill, and each file judged by the whole court.</small></p></div>
+ <div class="scroll"><table class="mat" id="matrix"></table></div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2 id="enghead">Five engines draw one file</h2><p id="engtext"></p>
+ <div class="row" id="engkind"><button data-e="scanned" aria-pressed="false">As scanned</button><button data-e="mended" aria-pressed="true">Mended</button></div>
+ <div class="eng" id="eng"></div>
+ <div class="scroll"><table class="mat" id="engtable"></table></div>
+ <div class="wit" id="engnotes"></div>
+</div></section>
+
+<section class="band blue"><div class="in two">
+ <div><h2>How far to trust the photographs</h2><p>Every pixel of the splat carries an error bar. Half of the 600 photographs teach the splat, a sixth teach it where it tends to be wrong, and a sixth set how wide the bars must be. The last sixth teaches and sets nothing. It only shows whether the promise holds, and I read it once for each version of a splat.</p><p id="covtext"></p></div>
+ <div><svg id="cov" height="300" role="img" aria-label="Share of cells inside their error bar, for each of the 100 test photographs"></svg></div>
+</div><div class="in figs" id="figs"></div></section>
+
+<section class="band"><div class="in">
+ <div class="two"><div><h2>The judge is proved</h2><p>The scene holds a value. A witness reads another, and may be off by its error bar. The rule has three answers, and Lean 4 has checked what each of them means. Move the reading.</p>
+ <label for="gap"><small>Difference between scene and photograph</small></label><input type="range" id="gap" min="0" max="60" value="42"><label for="bar"><small>Error bar</small></label><input type="range" id="bar" min="0" max="30" value="8"></div>
+ <div><svg id="rule" height="190" role="img" aria-label="The rule: pass, unknown, fail"></svg><p id="rulesays" class="v"></p></div></div>
+ <ul class="thm" id="thm"></ul>
+</div></section>
+
+<section class="band blue"><div class="in">
+ <h2 id="pfhead"></h2><p id="pftext"></p><div id="cells"></div><div class="row" id="pfkey"></div>
+</div></section>
+
+<section class="band"><div class="in two">
+ <div><h2>Judge your own scene</h2><p>One command, exit code 0 for pass, 1 for fail, 2 for unknown. The verdict travels as JSON, as linked data, as a page, and inside the X3D file, with a fingerprint that stops fitting when the file changes.</p><pre>pip install -e .[court]
+x3dsure judge scene.x3d
+x3dsure judge scene.x3d --light light.npz \
+  --pictures X_ITE=shots/ --passport out/</pre></div>
+ <div><h3>What this does not show</h3><p>Light says what differs, not who is right. The set simply holds two editions under one number.</p><p>Two objects were measured in full, and 14 compared by eye. The cracker box also differs, which makes three.</p><p>The bars were checked at the five heights where the cameras stood. Between them the splat is a guess.</p><p>The tolerance is my choice: a quarter of full brightness, set on the drill and used unchanged on the bottle.</p><p>Lean proves the rule and the certificates. It does not prove that the photographs were taken as described, or the code that reads files and draws pictures.</p>
+ <h3>Sources</h3><p><small>Photographs, scans and weights: <a href="https://registry.opendata.aws/ycb-benchmarks">YCB Object and Model Set</a>, CC BY 4.0, changed here: cropped, taught to splats, cut into parts, print mended. Error bars for splats: <a href="https://arxiv.org/html/2609.10307">view-structured</a>, <a href="https://arxiv.org/abs/2611.21253">QuantileGS</a>, <a href="https://arxiv.org/abs/2612.15426">conformal calibration</a>. Engines side by side for glTF: <a href="https://github.khronos.org/glTF-Render-Fidelity">Khronos Render Fidelity</a>.</small></p></div>
+</div></section>
+<script type="module" src="app.js"></script>
+</body>
+</html>

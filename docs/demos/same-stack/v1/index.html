@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Stack it another way</title>
+<meta name="claude:search" content="An interactive proof of concept that tests USD libraries without a reference answer. One desk with a lamp and a clock is written in 48 ways that must mean the same, by layering laws proved in Lean 4. Pixar's OpenUSD, a Rust library and LightUSD each say what they read, and the desk is drawn from their answers, so a wrong one shows as a lamp of another colour or a clock with another time. Switch the writing, read the files, and browse 48 laws, 1,897 pairs of scenes, the causes and the repairs.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Familjen;src:url(familjen.woff2) format('woff2');font-weight:400 700;font-display:swap}
+:root{color-scheme:light dark;--wall:light-dark(#efa9b6,#4a1c29);--bg:light-dark(#fffaf6,#1e1014);--ink:light-dark(#25100f,#fbe9e4);--soft:light-dark(#6e4a48,#cfa9a8);--line:light-dark(#e6d2ca,#4d2f34);--pane:light-dark(#fbeee8,#2c181d);--red:light-dark(#c71f14,#ff6a57);--fill:light-dark(#c71f14,#e8402f);--teal:light-dark(#1f5f5a,#6fc4bb);--mark:light-dark(#ffe0a3,#5c3a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Familjen,"Trebuchet MS",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.06;text-wrap:balance;letter-spacing:-.015em}h1{font-size:clamp(33px,4.4vw,52px)}h2{font-size:clamp(27px,3.3vw,40px)}h3{font-size:21px;line-height:1.2}
+p{margin:.6em 0;max-width:66ch}a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--red);text-decoration-thickness:2px}small,.s{font-size:14.5px;color:var(--soft)}
+code,pre{font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace}code{overflow-wrap:anywhere}pre{overflow-x:auto;margin:0}
+.band{padding:clamp(34px,5vw,72px) max(4vw,16px)}.in{max-width:1240px;margin:0 auto}.wall{background:var(--wall);--soft:light-dark(#5c2c33,#e3b5bb);--line:light-dark(#c97e8d,#7b4350)}
+button{font:inherit;font-weight:600;color:inherit;background:none;border:2px solid currentColor;border-radius:4px;min-height:44px;padding:6px 14px;cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#top{padding-top:clamp(20px,2.6vw,36px);padding-bottom:clamp(28px,4vw,52px)}#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.05fr);gap:clamp(18px,2.6vw,38px);align-items:start}
+#lead p{font-size:18px;margin:.7em 0 0}
+fieldset{border:0;padding:0;margin:0}#ctl{display:grid;gap:9px;margin-top:20px}#ctl legend{padding:0;font-size:15px;color:var(--soft);float:left;width:92px;line-height:44px}#ctl .seg{display:flex;border:2px solid var(--ink);border-radius:4px;overflow:hidden}#ctl .seg button{flex:1 1 auto;border:0;border-radius:0;padding:4px 8px;font-size:15.5px;line-height:1.15}#ctl .seg button+button{border-left:2px solid var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--wall)}
+#ctl h3{margin-top:8px;font-size:18px}
+#views{position:relative;border-radius:6px;overflow:hidden;background:#b8737f}#gl{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:pan-y;cursor:grab}#cells{position:relative;display:grid;grid-template-columns:1fr 1fr;pointer-events:none}.cell{aspect-ratio:1.42;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;color:#25100f}.cell:nth-child(odd){border-right:3px solid var(--wall)}.cell:nth-child(-n+2){border-bottom:3px solid var(--wall)}
+.cell b{padding:9px 12px 0;font-size:18px;line-height:1.15}.cell b span{display:block;font-size:14px;font-weight:400}.cell div{margin:0 0 9px 9px;display:flex;flex-wrap:wrap;gap:5px}.cell i{font-style:normal;font-size:14.5px;font-weight:600;padding:3px 8px;border-radius:3px;background:#fffaf6;color:#25100f}.cell i.no{background:#c71f14;color:#fff}
+#time{display:flex;gap:12px;align-items:center;margin-top:12px}#time input{flex:1;accent-color:var(--ink);height:44px}#time output{font-variant-numeric:tabular-nums;width:84px;font-weight:600}
+#all{margin-top:14px;display:grid;gap:12px}.lib{display:grid;grid-template-columns:118px minmax(0,1fr) 92px;gap:14px;align-items:center}.lib b{line-height:1.15}.lib em{font-style:normal;font-size:15px}.grid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px}.grid button{min-height:25px;padding:0;border:0;border-radius:2px;display:grid;grid-template-rows:1fr 1fr;gap:2px;overflow:hidden}.grid u{background:light-dark(#fbdfe4,#7d4451);display:block}.grid .no{background:var(--fill)}.grid [aria-current=true]{outline:3px solid var(--ink);outline-offset:1px;background:none}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 44px;align-items:end;margin-bottom:26px}#all+p{margin:12px 0 0;max-width:none}.head p{margin:0}
+#files{columns:3 330px;column-gap:14px}#files figure{break-inside:avoid;margin:0 0 14px;background:var(--pane);border-radius:6px;padding:12px 0}#files figcaption{padding:0 14px 6px;font-weight:700}#files pre div{padding:0 14px;min-width:max-content;white-space:pre;color:var(--soft)}#files pre .d{background:var(--mark);color:var(--ink)}
+.finds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 44px}.finds article{border-top:3px solid var(--ink);padding-top:14px}.finds p{margin:.55em 0}.finds .who{font-weight:700;color:var(--red);font-size:16px}
+.stack{display:flex;gap:3px;margin:12px 0 4px;align-items:stretch}.stack span{flex:1;padding:8px 9px;background:var(--pane);border-radius:3px;font-size:14px;line-height:1.25}.stack .r{background:var(--fill);color:#fff}.stack .g{background:light-dark(#1f5f5a,#2b7f78);color:#fff}
+.stk{font-size:14.5px;color:var(--soft);display:block;margin-top:10px}
+#fam{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}#laws{columns:2;column-gap:44px}.law{break-inside:avoid;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;border-top:1px solid var(--line);padding:9px 0}.law b{display:block;line-height:1.2}.law p{margin:0;font-size:15.5px;line-height:1.35}.law small{grid-column:1/-1;overflow-wrap:anywhere}.law .m{display:flex;gap:4px;align-self:center}.m i{font-style:normal;width:34px;height:30px;border-radius:3px;display:grid;place-items:center;font-size:13.5px;font-weight:700;background:var(--pane);font-variant-numeric:tabular-nums}.m .no{background:var(--fill);color:#fff}.m .rf{background:none;box-shadow:inset 0 0 0 2px var(--red)}.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 16px;font-size:15px}.key i{display:inline-block;width:18px;height:16px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--pane)}.key .no{background:var(--fill)}.key .rf{background:none;box-shadow:inset 0 0 0 2px var(--red)}
+.lean{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 44px}.lean pre{background:var(--bg);border-radius:6px;padding:14px}.lean p{margin:0 0 8px}
+.num{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:26px 0 30px}.num b{display:block;font-size:clamp(34px,4.6vw,56px);line-height:1;letter-spacing:-.03em}
+.src{columns:2;column-gap:44px;padding:0;margin:0;list-style:none;font-size:16px}.src li{break-inside:avoid;margin-bottom:10px}
+@media(max-width:1000px){#stage{grid-template-columns:1fr;gap:12px}#lead{display:contents}#lead p{margin:0}#ctl{order:3;margin-top:10px}#ctl{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 22px}#ctl h3{grid-column:1/-1}}
+@media(max-width:760px){.head,.finds,.lean{grid-template-columns:1fr}#ctl{grid-template-columns:1fr}#laws,.src{columns:1}.lib{grid-template-columns:1fr auto;gap:4px 10px}.lib .grid{grid-column:1/-1;grid-row:2}.num{grid-template-columns:1fr 1fr}.cell{aspect-ratio:1.02}.cell b{font-size:16px;padding:7px 9px 0}.cell b span{display:none}.cell div{margin:0 0 6px 6px}.cell i{font-size:13px;padding:2px 6px}.lead2{order:3}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band wall" id="top"><div class="in"><div id="stage">
+<div id="lead"><h1>Stack it another way, and the lamp changes colour</h1>
+<p>A film scene in USD is a stack of files. The same desk can be written in 48 ways that must look the same. Here three libraries read it, and the desk is drawn from what each one says.</p>
+<div id="ctl"></div></div>
+<div><div id="views"><canvas id="gl" aria-label="The same desk drawn four times, from the answer of each library"></canvas><div id="cells"></div></div>
+<div id="time"><button id="play" aria-pressed="false">Play</button><input id="t" type="range" min="0" max="96" value="36" aria-label="Frame"><output id="to" for="t">frame 36</output></div>
+<div id="all"></div><p class="s">Each block is one of the 48 writings, upper half the lamp, lower half the clock. Red means that it looks different from the plainest writing. Press one to see it. Drag the picture to look around.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in"><div class="head"><h2>The files behind the picture</h2><p id="fsay"></p></div><div id="files"></div></div></section>
+
+<section class="band wall"><div class="in"><div class="head"><h2>What went wrong, and where</h2><p>None of this needed a right answer to compare with. Each find is one library that gives two answers to one question.</p></div>
+<div class="finds">
+<article><span class="who">Pixar OpenUSD 26.11 and the Rust library</span><h3>One more file in between makes the asset beat the shot</h3>
+<p>The shot overrides a class of the asset. Straight, the shot wins. When the lamp hangs below another prim and comes through one more file, the asset wins.</p>
+<div class="stack"><span class="r">shot, class Look</span><span class="g">asset, class Look</span></div><div class="stack"><span class="g">asset, class Look</span><span class="r">shot, class Look</span></div>
+<p>The cause is one comparison in <code>PcpCompareSiblingNodeStrength</code> (pcp/strengthOrdering.cpp, line 200). It compares how deep two prims sit, but one depth is counted in the shot and the other in the file in between. Counted in one namespace, the two are equal and the shot wins.</p>
+<p class="s">The symptom is known: it was reported in February 2024 as <a href="https://github.com/PixarAnimationStudios/OpenUSD/issues/2971">OpenUSD issue 2971</a>, which is still open. The line and the repair are new. Repaired in a copy of the Rust library, which follows Pixar's code here.</p></article>
+<article><span class="who">Rust library, openusd 0.9.0</span><h3>The clock is late by the same offset, twice</h3>
+<p>The motion file is listed with an offset of 24 frames. When the clock takes its motion from a class next door in that file, the offset is added at the reference and once more at the layer.</p>
+<div class="stack"><span>samples 0, 48</span><span class="g">plus 24: 24, 72</span><span class="r">plus 24 again: 48, 96</span></div>
+<p>The cause is in <code>pcp/compose_site.rs</code>, line 50. Two more causes were found close by: which layer's offset counts when two layers list the same item, and which arc decides if a prim is a class.</p>
+<p class="s">All repaired in a copy: 48 laws, 1,897 pairs, no break. The library's own tests caught two early repairs that were too broad.</p></article>
+<article><span class="who">LightUSD 1.1</span><h3>The offset of a layer stops at its own samples</h3>
+<p>A layer's offset moves the samples that stand in it. It does not reach the samples in a variant, nor what its references bring in, so the clock starts 24 frames early.</p>
+<div class="stack"><span>samples 0, 48</span><span class="r">in a variant or a reference: 0, 48</span><span class="g">should be 24, 72</span></div>
+<p>Read in <code>composition/composition.cc</code>, lines 355 to 370: only <code>remap_time_sample_times</code> is called, which knows nothing of arcs and variants. Not repaired here.</p>
+<p class="s">It is the only one of the three that keeps the lamp right in all 48 writings.</p></article>
+</div></div></section>
+
+<section class="band"><div class="in"><div class="head"><h2>48 laws of layering</h2><p>A law says how a scene may be rewritten without a change of meaning. Each was tried on about 40 random scenes, 1,897 pairs for each library.</p></div>
+<div class="key"><span>Marks, left to right: Pixar, Rust, Rust repaired, LightUSD</span><span><i class="no"></i>pairs that differ</span><span><i class="rf"></i>pairs that it could not read</span><span><i></i>all the same</span></div>
+<div id="fam"></div><div id="laws"></div></div></section>
+
+<section class="band wall"><div class="in"><div class="head"><h2>Why the laws can be trusted</h2><p>40 of the 48 rest on a theorem in Lean 4, checked by machine. Three are true by how the model is written, four are rules of the file format, and one is still open.</p></div>
+<div class="num"><div><b>45</b>theorems about layers, clocks, lists and arcs</div><div><b>1,897</b>pairs of scenes for each library</div><div><b>12</b>times that a library broke a law: Pixar 2, Rust 4, LightUSD 6</div><div><b>0</b>broken by the Rust library after the repair</div></div>
+<div class="lean"><div><p>The law that two libraries break: a site that only refers on adds nothing and moves nothing.</p><pre>def order (s : Site L) : List L := strong s ++ weak s
+
+theorem go_between (s : Site L) :
+    order (viaReference s) = order s ∧
+    order (viaPayload s) = order s</pre></div>
+<div><p>The clock: samples moved to another clock, asked at the moved time, say the same.</p><pre>theorem times_by_hand (c : Clock) (h : 0 &lt; c.scale)
+    (s : Samples) (t : Rat) :
+  line (s.map fun x => (c.at x.1, x.2)) (c.at t)
+    = line s t</pre></div></div>
+</div></section>
+
+<section class="band"><div class="in"><div class="head"><h2>Work this stands on</h2><p>The desk, the books and the mug are drawn by the page. The shade, the stem and the hand come from recorded answers of the libraries to 192 scenes.</p></div>
+<ul class="src"><li><a href="https://github.com/lighttransport/usdspec-conformance">usdspec-conformance</a> by the LightUSD team: a far larger Lean model of the whole USD specification, compared with Pixar's library. Our model is small and only serves the laws.</li><li><a href="https://github.com/PixarAnimationStudios/OpenUSD">OpenUSD</a> by Pixar, release 26.11, as shipped for Python.</li><li><a href="https://github.com/mxpv/openusd">openusd</a>, a Rust library by Maksym Pavlenko and others, release 0.9.0.</li><li><a href="https://github.com/lighttransport/lightusd">LightUSD</a>, release candidate of 1.1.</li><li>AOUSD Core Specification 1.0.1, whose clauses are named with every law.</li><li>The loader of three.js 0.188 was tried too. It reads one lamp in four: references written <code>prepend references</code> and payloads written <code>payload</code>, one file deep. It has no sublayers, inherits or specializes yet, so the laws do not apply.</li></ul>
+</div></section>
+<script type="module" src="app.js"></script>
+</body>
+</html>

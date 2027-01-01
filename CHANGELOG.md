@@ -2,8 +2,29 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
-## v114 (2026-12-28)
+## v120 (2026-12-28)
 - The Demo 23 card now opens Gobbler Gyroscope v8 (`docs/demos/gobbler-gyroscope-webgpu/v8/`; v1 to v7.5 are unchanged and linked). Record refreshed to 1,849 commits, 45,596 file changes and 998 merges. New: a ring-shaped flame graph of every repository and folder; twelve models from 22 to 28 December with their checks and limits (most come from project files that are not on GitHub yet, and are marked so); the Loomhall as 300,934 Gaussian splats made from its triangles, with ten cameras for directions still to explore; a new 151-second film; the X3D twin rebuilt (x3d_mcp 0 errors, 0 warnings). I ran it headless on SwiftShader (WebGL2 live, WebGPU read back from a texture): no page errors. Real GPUs, WebGPU on screen, Safari and Firefox are not tested. The folder is about 43 MB, 38 MB of it models that load when opened. Image `assets/gobbler-gyroscope-next.jpg` is a 1600 x 900 screenshot with the panels hidden, at 960 x 540.
+
+## v119 (2026-12-31)
+- Demo 107: `docs/demos/over-time/v1/`: 58 laws for what an X3D scene does over time, played by six engines, with every recording and its cause.
+
+## v118 (2026-12-31)
+- Demo 106: `docs/demos/meeting-place/v1/`: one X3D scene that carries USD, glTF, ROS and IFC files and gives each back, byte for byte, with live edits.
+
+## v117 (2026-12-31)
+- Three new cards, for Demos 103, 104 and 105. They ask of USD, URDF and IFC what Demo 102 asks of X3D and glTF: does the same thing, written another way, stay the same?
+- Demo 103: `docs/demos/same-stack/v1/`: 48 laws of USD layering, 1,897 pairs each in Pixar OpenUSD, a Rust library and LightUSD, and one desk drawn from what each library reads.
+- Demo 104: `docs/demos/one-robot/v1/`: 29 laws of URDF files on twelve routes from ROS to a simulator, 71 real robots, and a check for your own URDF.
+- Demo 105: `docs/demos/six-houses/v1/`: 63 laws of IFC files on six geometry engines, one house drawn from their triangles, and a tool that rewrites your own file.
+
+## v116 (2026-12-31)
+- The Demo 102 card now opens version 2 of Proved equal, drawn differently (`docs/demos/proved-equal/v2/`; v1 is unchanged and linked). New: 131 laws of glTF, 60 of them resting on a theorem in Lean 4, and 524 pairs in eight engines. 25 causes, 6 of them in x3d.wgpu and fixed in a branch; for 13 of the others a repair was tried inside the engine, and it works. Drop your own .glb and six engines draw it as each law rewrites it, or as 30 laws in a row do. 120 faults were planted in the glTF loader of three.js, and 69 of the 72 that change a picture were noticed.
+
+## v115 (2026-12-29)
+- New card for Demo 102, Proved equal, drawn differently (`docs/demos/proved-equal/v1/`): a test for X3D engines that needs no reference picture. 106 laws of ISO/IEC 19775-1 rewrite a scene without changing its meaning, 69 of them rest on a theorem in Lean 4, and one engine draws both files. 636 pairs in five engines gave 20 causes; the 12 in x3d.babylonjs, x3d.threejs and x3d.wgpu are fixed in branches. The page also runs the check live, in the browser of the visitor.
+
+## v114 (2026-12-29)
+- New card for Demo 101, Three witnesses (`docs/demos/three-witnesses/v1/`): one check for a whole X3D scene, by its record, its numbers and photographs. The photographs of two YCB objects (600 each, CC BY 4.0) are Gaussian splats with an error bar on every pixel, drawn by the page's own WebGL 2 viewer beside the X3D scene. The verdicts come from x3dsure 0.3 with a rule proved in Lean 4. Scanned drill: words and numbers pass, light fails (collar and both labels). Drill with its print taken from the photographs: 9 of 11 parts pass, both labels stay unknown. Mustard bottle: unknown. Also on the page: 16 planted faults (15 caught), five X3D engines on 40 views each, and words and numbers for 1,012 scenes of these demos. I checked it headless on SwiftShader only; the card says real GPUs and phones are not measured. Image `assets/three-witnesses.jpg` is a 1280 x 800 screenshot of the page, cropped and scaled to 1200 x 630.
 
 ## v113 (2026-12-22)
 - The Demo 23 card now opens Gobbler Gyroscope v7.5 (`docs/demos/gobbler-gyroscope-webgpu/v7.5/`; v1 to v7 are unchanged and linked). Record refreshed to 1,827 commits, 44,886 file changes and 987 merges. New: spark motion integrated on the GPU, symmetric-top equations for the wheels, a 24D view (196,560 Leech lattice vectors), a Christmas tree view whose ornaments are counted (44 laws, 72 theorems, 636 failure modes), 170 threads between wheels with a chord diagram, sound synthesised from the record, a 93-second film, commits read by pointing, and an X3D 4.0 twin (`gobbler-wheels.x3d`, x3d_mcp 0 errors and 0 warnings, loaded in X_ITE 16.6). I ran it headless on SwiftShader (WebGL2 live, WebGPU read back from a texture): no page errors. Real GPUs, WebGPU on screen, Safari and Firefox are not tested. Image `assets/gobbler-gyroscope-tree.jpg` is a 1600 x 900 screenshot with the panels hidden, at 960 x 540.
