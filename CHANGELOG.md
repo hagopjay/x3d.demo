@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v121 (2027-01-01)
+- New card for Demo 108, The Third Witness (`docs/demos/third-witness/`): v1, a 78 s film in which Blender checks the facts of nine semantic twins; v2, the Bench; v3, a 13-minute film on ontologies across nine industries. Made on 25 December 2026.
+
 ## v120 (2026-12-28)
 - The Demo 23 card now opens Gobbler Gyroscope v8 (`docs/demos/gobbler-gyroscope-webgpu/v8/`; v1 to v7.5 are unchanged and linked). Record refreshed to 1,849 commits, 45,596 file changes and 998 merges. New: a ring-shaped flame graph of every repository and folder; twelve models from 22 to 28 December with their checks and limits (most come from project files that are not on GitHub yet, and are marked so); the Loomhall as 300,934 Gaussian splats made from its triangles, with ten cameras for directions still to explore; a new 151-second film; the X3D twin rebuilt (x3d_mcp 0 errors, 0 warnings). I ran it headless on SwiftShader (WebGL2 live, WebGPU read back from a texture): no page errors. Real GPUs, WebGPU on screen, Safari and Firefox are not tested. The folder is about 43 MB, 38 MB of it models that load when opened. Image `assets/gobbler-gyroscope-next.jpg` is a 1600 x 900 screenshot with the panels hidden, at 960 x 540.
 

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Third Witness: the long film</title>
+<style>
+:root{--bg:#07090d;--pan:#0f131a;--line:#222a36;--ink:#f1ece0;--dim:#a3abb8;--gold:#ffc05a;--red:#ff6a5c;--teal:#5fe0cc;--pale:#c3ccec;--violet:#c4a1ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+header,main,section{max-width:1560px;margin:auto;padding:0 24px}header{padding-top:20px;padding-bottom:14px}h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.01em}h2{font-size:20px;margin:0 0 4px}header p,.lede{margin:4px 0 0;color:var(--dim);max-width:74ch}a{color:var(--teal)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px}.two>*{min-width:0}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;border:1px solid var(--line);display:block}
+aside{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto}#now{max-height:min(74vh,640px)}
+#chaps{display:flex;gap:4px;margin:10px 0 0;flex-wrap:wrap}button{font:inherit;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}button:hover{border-color:#46536a}button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}#chaps button{font-size:13px;padding:3px 9px}
+.std{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.std span{border:1px solid #2f7f74;color:var(--teal);border-radius:99px;padding:1px 9px;font-size:12.5px}
+dl{margin:0 0 12px}dt{font:600 13.5px/1.4 ui-monospace,Consolas,monospace;color:var(--gold);margin-top:8px}dd{margin:0;color:var(--dim)}pre{margin:6px 0 10px;padding:10px 12px;background:#0a0d13;border:1px solid var(--line);border-radius:8px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:#cfe9e4}
+.r{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:5px 0}.r em{font-style:normal;color:var(--gold);text-align:right}.w{border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:10px 0}.w.s{border-color:var(--teal)}.w small{display:block;color:var(--dim)}.cap{margin:0 0 10px}.cap span{display:block;color:var(--dim)}h3{font-size:15px;margin:12px 0 2px}
+section{padding-top:34px;padding-bottom:40px}#stage{position:relative;height:min(68vh,700px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#05070a}x3d-canvas{width:100%;height:100%;display:block}nav{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}
+#panel{height:min(68vh,700px)}.ly{display:flex;gap:10px;align-items:center;padding:6px 0}.ly i{width:22px;height:4px;border-radius:2px}.ly b{margin-left:auto;font-variant-numeric:tabular-nums}.ly input{accent-color:var(--teal);width:16px;height:16px;margin:0}
+.f{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 2px 6px 12px;position:relative}.f:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--c)}.f small{display:block;color:var(--dim)}.f.on{background:#192130}
+@media(max-width:980px){.two{grid-template-columns:minmax(0,1fr)}header,main,section{padding-left:14px;padding-right:14px}#stage{height:56vh}#panel,#now{height:auto;max-height:none}}
+</style></head><body>
+<header><h1>The Third Witness: the long film</h1><p>Thirteen minutes on what ontologies do for 3D: nine industries in their own vocabularies, one question asked of all nine, what a machine can draft from a scene, and a real building that disagrees with its own record.</p></header>
+<main><div class="two"><div><video id="v" controls preload="metadata" poster="poster.jpg"><source src="the-third-witness-long.mp4" type="video/mp4"><track kind="captions" src="captions.vtt" srclang="en" label="Captions"></video><div id="chaps" aria-label="Chapters"></div></div><aside id="now" aria-live="off"></aside></div></main>
+<section><h2>What a machine can draft from the scene</h2><p class="lede">Each thread is one link between two bodies. The drafter saw shapes, places and names, never the author’s graph. Pick a world, then a thread, to read the evidence it carries as X3D metadata.</p>
+<nav id="tabs" aria-label="Worlds"></nav><div class="two"><div id="stage"><x3d-canvas id="x3d" src="drafted-worlds.x3d" contentScale="auto" splashScreen="false" notifications="false"></x3d-canvas></div><aside id="panel"><div id="layers"></div><h3 id="t"></h3><div id="list"></div></aside></div></section>
+<script src="../../semantic-twins/v1/vendor/x_ite/x_ite.min.js"></script>
+<script>
+(async()=>{
+const $=s=>document.querySelector(s),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},J=u=>fetch(u).then(r=>r.json()),[C,D]=await Promise.all([J('chapters.json'),J('links.json')]);
+/* the film and its reading panel */
+const v=$('#v');let ch=null;const bs=C.filter(c=>c.title&&c.id!=='title').map(c=>{const b=mk('button','',c.title);b.onclick=()=>{v.currentTime=c.t+.4;v.play().catch(()=>{})};$('#chaps').append(b);return[c,b]});
+function read(c){if(c===ch)return;ch=c;bs.forEach(([k,b])=>b.setAttribute('aria-pressed',k===c));const n=$('#now');n.innerHTML='';n.scrollTop=0;n.append(mk('h2','',c.title||'The Third Witness'));
+ if(c.std){const s=mk('div','std');c.std.forEach(x=>s.append(mk('span','',x)));n.append(s,mk('p','cap',c.what));const d=mk('dl');c.vocab.forEach(([a,b])=>d.append(mk('dt','',a),mk('dd','',b)));n.append(d,mk('h3','',c.question[0].replace(/[`]|\{\w:|\}/g,'')),mk('pre','',c.code.join('\n')));c.rows.forEach(r=>{const x=mk('div','r');x.append(mk('span','',r[0]),mk('em','',r[1]));n.append(x)});
+  [['Only the record knows',c.record,'w'],['Only the scene knows',c.scene,'w s']].forEach(([h,t,k])=>{const w=mk('div',k);w.append(mk('small','',h),document.createTextNode(t));n.append(w)});const L=c.caps[c.caps.length-1],p=mk('p','cap',L[2]);p.append(mk('span','',L[3]));n.append(p)}
+ else c.caps.forEach(k=>{const p=mk('p','cap',k[2]);k[3]&&p.append(mk('span','',k[3]));n.append(p)})}
+const sync=()=>read([...C].reverse().find(c=>v.currentTime>=c.t-.05)||C[0]);v.ontimeupdate=v.onseeked=sync;sync();
+/* the drafted worlds */
+const el=$('#x3d'),LY=[['agreed','stated, and found in the scene','--teal','.22 .86 .76'],['missed','stated, not found in the scene','--red','1 .25 .2'],['drafted','suggested by the scene, never stated','--pale','.75 .8 .95']],on={agreed:true,missed:true,drafted:false};let sc=null,cur='all',sel=null;
+const node=n=>{try{return sc.getNamedNode(n)}catch(e){return null}},paint=(l,c)=>{const m=l&&l.id&&node(l.id+'_M');if(m)m.emissiveColor=new X3D.SFColor(...c.split(' ').map(Number))},own=l=>LY.find(x=>x[0]===l.l)[3];
+const boxes=LY.map(([k,t,c])=>{const r=mk('label','ly'),i=mk('input'),s=mk('i'),b=mk('b');i.type='checkbox';i.checked=on[k];i.id='ly-'+k;s.style.background=`var(${c})`;r.append(i,s,mk('span','',t),b);$('#layers').append(r);i.onchange=()=>{on[k]=i.checked;const n=node('Layer_'+k);if(n)n.whichChoice=on[k]?0:-1;list()};return[k,b]});
+const R={inside:'lies inside',stands:'stands on',touches:'touches',junction:'joins',nearest:'is nearest to'};
+function pick(l){paint(sel,sel?own(sel):'');sel=sel===l?null:l;if(sel){if(sel.id&&!on[sel.l]){$('#ly-'+sel.l).click()}paint(sel,'1 1 1')}list()}
+function list(){const W=D.links.filter(l=>cur==='all'||l.w===cur);boxes.forEach(([k,b])=>b.textContent=W.filter(l=>l.l===k).length);const S=W.filter(l=>on[l.l]&&(cur!=='all'||l.l==='missed'));$('#t').textContent=cur==='all'?'Stated, but not visible in the shapes':S.length+' links in this world';const o=$('#list');o.innerHTML='';
+ S.forEach(l=>{const b=mk('button','f'+(l===sel?' on':'')),t=l.p||R[l.r];b.style.setProperty('--c',`var(${LY.find(x=>x[0]===l.l)[2]})`);b.append(`${l.a} ${t} ${l.b}`);b.append(mk('small','',l.l==='missed'?'the shapes do not show it':(l.p?`read as: ${R[l.r]}`:'a draft, waiting for a person')+(l.m!=null?`, margin ${l.m} m`:'')));b.onclick=()=>{if(cur==='all'){show(l.w)}pick(l)};o.append(b)})}
+function show(c){if(sel){paint(sel,own(sel));sel=null}cur=c;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));const n=node('View_'+(c==='all'?'All':c));if(n)n.set_bind=true;list()}
+[['all','All nine'],...D.order.map(c=>[c,D.names[c]])].forEach(([c,n])=>{const b=mk('button','',n);b.dataset.c=c;b.onclick=()=>show(c);$('#tabs').append(b)});show('all');
+const iv=setInterval(()=>{try{sc=el.browser.currentScene;if(node('Layer_drafted')){clearInterval(iv);LY.forEach(([k])=>node('Layer_'+k).whichChoice=on[k]?0:-1);document.body.dataset.ready=1}}catch(e){}},250);
+})();
+</script></body></html>

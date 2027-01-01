@@ -1,0 +1,142 @@
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix twin: <https://example.org/scen/twin#> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix w: <https://example.org/scen/witness#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+w:warehouse-fault_look1 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:warehouse-fault_fact1 .
+
+w:warehouse-fault_look2 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 7.575e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:contradicts w:warehouse-fault_fact2 .
+
+w:warehouse-fault_look3 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 1.03e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:contradicts w:warehouse-fault_fact3 .
+
+w:warehouse-fault_look4 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:warehouse-fault_fact4 .
+
+w:warehouse-fault_look5 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:warehouse-fault_fact5 .
+
+w:warehouse-fault_look6 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:warehouse-fault_fact6 .
+
+w:warehouse-fault_look7 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:warehouse-fault_fact7 .
+
+w:warehouse-fault_look8 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:warehouse-fault_fact8 .
+
+w:warehouse-fault_look9 a sosa:Observation,
+        w:Look ;
+    prov:used w:warehouse-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:warehouse-fault_fact9 .
+
+w:warehouse-fault_fact1 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinA12> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P02> .
+
+w:warehouse-fault_fact2 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinK3> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P07> .
+
+w:warehouse-fault_fact3 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinA13> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P03> .
+
+w:warehouse-fault_fact4 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinB11> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P04> .
+
+w:warehouse-fault_fact5 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinK4> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P08> .
+
+w:warehouse-fault_fact6 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinK1> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P05> .
+
+w:warehouse-fault_fact7 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinA21> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P09> .
+
+w:warehouse-fault_fact8 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinA11> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P01> .
+
+w:warehouse-fault_fact9 a rdf:Statement ;
+    rdf:object <https://example.org/scen/warehouse/record#BinK2> ;
+    rdf:predicate twin:storedIn ;
+    rdf:subject <https://example.org/scen/warehouse/record#P06> .
+
+w:Blender a prov:SoftwareAgent ;
+    rdfs:label "Blender 5.3, bodies built from the X3D and tested with its BVH" .
+
+w:warehouse-fault_scene a prov:Entity ;
+    w:sha256 "b63f60554e30d5502ccdc7c3368321e922c24039456cb467af2e472c1cd64cea" .
+

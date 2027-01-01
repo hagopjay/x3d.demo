@@ -1,0 +1,11 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix w: <https://example.org/scen/witness#> .
+
+w:SeenShape a sh:NodeShape ;
+    sh:message "The record states {?s} {?p} {?o}, but the drawn bodies are {?m} m short of it." ;
+    sh:severity sh:Violation ;
+    sh:sparql [ sh:select """
+    PREFIX w: <https://example.org/scen/witness#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX sosa: <http://www.w3.org/ns/sosa/> PREFIX qudt: <http://qudt.org/schema/qudt/>
+    SELECT $this ?s ?p ?o ?m WHERE { $this w:contradicts ?f ; sosa:hasResult/qudt:numericValue ?m . ?f rdf:subject ?s ; rdf:predicate ?p ; rdf:object ?o . ?s ?p ?o . }""" ] ;
+    sh:targetClass w:Look .
+

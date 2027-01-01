@@ -1,0 +1,127 @@
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix w: <https://example.org/scen/witness#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+w:hospital-fault_look1 a sosa:Observation,
+        w:Look ;
+    prov:used w:hospital-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:hospital-fault_fact1 .
+
+w:hospital-fault_look2 a sosa:Observation,
+        w:Look ;
+    prov:used w:hospital-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:hospital-fault_fact2 .
+
+w:hospital-fault_look3 a sosa:Observation,
+        w:Look ;
+    prov:used w:hospital-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:hospital-fault_fact3 .
+
+w:hospital-fault_look4 a sosa:Observation,
+        w:Look ;
+    prov:used w:hospital-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:hospital-fault_fact4 .
+
+w:hospital-fault_look5 a sosa:Observation,
+        w:Look ;
+    prov:used w:hospital-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:hospital-fault_fact5 .
+
+w:hospital-fault_look6 a sosa:Observation,
+        w:Look ;
+    prov:used w:hospital-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:hospital-fault_fact6 .
+
+w:hospital-fault_look7 a sosa:Observation,
+        w:Look ;
+    prov:used w:hospital-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:hospital-fault_fact7 .
+
+w:hospital-fault_look8 a sosa:Observation,
+        w:Look ;
+    prov:used w:hospital-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:hospital-fault_fact8 .
+
+w:hospital-fault_fact1 a rdf:Statement ;
+    rdf:object <https://example.org/scen/hospital/record#ORTable> ;
+    rdf:predicate <https://w3id.org/bot#containsElement> ;
+    rdf:subject <https://example.org/scen/hospital/record#OR4> .
+
+w:hospital-fault_fact2 a rdf:Statement ;
+    rdf:object <https://example.org/scen/hospital/record#SterileField> ;
+    rdf:predicate <https://w3id.org/bot#containsZone> ;
+    rdf:subject <https://example.org/scen/hospital/record#OR4> .
+
+w:hospital-fault_fact3 a rdf:Statement ;
+    rdf:object <https://example.org/scen/hospital/record#SupplyCart1> ;
+    rdf:predicate <https://w3id.org/bot#containsElement> ;
+    rdf:subject <https://example.org/scen/hospital/record#OR4> .
+
+w:hospital-fault_fact4 a rdf:Statement ;
+    rdf:object <https://example.org/scen/hospital/record#InstrumentTable1> ;
+    rdf:predicate <https://w3id.org/bot#containsElement> ;
+    rdf:subject <https://example.org/scen/hospital/record#OR4> .
+
+w:hospital-fault_fact5 a rdf:Statement ;
+    rdf:object <https://example.org/scen/hospital/record#Sink1> ;
+    rdf:predicate <https://w3id.org/bot#containsElement> ;
+    rdf:subject <https://example.org/scen/hospital/record#OR4> .
+
+w:hospital-fault_fact6 a rdf:Statement ;
+    rdf:object <https://example.org/scen/hospital/record#Light2> ;
+    rdf:predicate <https://w3id.org/bot#containsElement> ;
+    rdf:subject <https://example.org/scen/hospital/record#OR4> .
+
+w:hospital-fault_fact7 a rdf:Statement ;
+    rdf:object <https://example.org/scen/hospital/record#Anesthesia1> ;
+    rdf:predicate <https://w3id.org/bot#containsElement> ;
+    rdf:subject <https://example.org/scen/hospital/record#OR4> .
+
+w:hospital-fault_fact8 a rdf:Statement ;
+    rdf:object <https://example.org/scen/hospital/record#Light1> ;
+    rdf:predicate <https://w3id.org/bot#containsElement> ;
+    rdf:subject <https://example.org/scen/hospital/record#OR4> .
+
+w:Blender a prov:SoftwareAgent ;
+    rdfs:label "Blender 5.3, bodies built from the X3D and tested with its BVH" .
+
+w:hospital-fault_scene a prov:Entity ;
+    w:sha256 "262506483fee7f303f27f3d487beac0968fa797efff18dc6461832568b27309f" .
+

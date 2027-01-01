@@ -1,0 +1,100 @@
+@prefix geo: <http://www.opengis.net/ont/geosparql#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix w: <https://example.org/scen/witness#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+w:city_look1 a sosa:Observation,
+        w:Look ;
+    prov:used w:city_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:stands_on ;
+    w:confirms w:city_fact1 .
+
+w:city_look2 a sosa:Observation,
+        w:Look ;
+    prov:used w:city_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:stands_on ;
+    w:confirms w:city_fact2 .
+
+w:city_look3 a sosa:Observation,
+        w:Look ;
+    prov:used w:city_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:stands_on ;
+    w:confirms w:city_fact3 .
+
+w:city_look4 a sosa:Observation,
+        w:Look ;
+    prov:used w:city_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:stands_on ;
+    w:confirms w:city_fact4 .
+
+w:city_look5 a sosa:Observation,
+        w:Look ;
+    prov:used w:city_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:stands_on ;
+    w:confirms w:city_fact5 .
+
+w:city_look6 a sosa:Observation,
+        w:Look ;
+    prov:used w:city_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:stands_on ;
+    w:confirms w:city_fact6 .
+
+w:city_fact1 a rdf:Statement ;
+    rdf:object <https://example.org/scen/city/record#Parcel4> ;
+    rdf:predicate geo:sfWithin ;
+    rdf:subject <https://example.org/scen/city/record#Bldg4> .
+
+w:city_fact2 a rdf:Statement ;
+    rdf:object <https://example.org/scen/city/record#Parcel1> ;
+    rdf:predicate geo:sfWithin ;
+    rdf:subject <https://example.org/scen/city/record#Bldg1> .
+
+w:city_fact3 a rdf:Statement ;
+    rdf:object <https://example.org/scen/city/record#Parcel2> ;
+    rdf:predicate geo:sfWithin ;
+    rdf:subject <https://example.org/scen/city/record#Bldg2> .
+
+w:city_fact4 a rdf:Statement ;
+    rdf:object <https://example.org/scen/city/record#Parcel3> ;
+    rdf:predicate geo:sfWithin ;
+    rdf:subject <https://example.org/scen/city/record#Bldg3> .
+
+w:city_fact5 a rdf:Statement ;
+    rdf:object <https://example.org/scen/city/record#Parcel5> ;
+    rdf:predicate geo:sfWithin ;
+    rdf:subject <https://example.org/scen/city/record#Tower5> .
+
+w:city_fact6 a rdf:Statement ;
+    rdf:object <https://example.org/scen/city/record#Parcel6> ;
+    rdf:predicate geo:sfWithin ;
+    rdf:subject <https://example.org/scen/city/record#Bldg6> .
+
+w:Blender a prov:SoftwareAgent ;
+    rdfs:label "Blender 5.3, bodies built from the X3D and tested with its BVH" .
+
+w:city_scene a prov:Entity ;
+    w:sha256 "39028aaa9857371cfc24bd0ac5b02e758749b1648cee0cacba56535e9749cd48" .
+
