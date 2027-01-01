@@ -1,0 +1,71 @@
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix w: <https://example.org/scen/witness#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+w:factory_look1 a sosa:Observation,
+        w:Look ;
+    prov:used w:factory_scene ;
+    sosa:hasResult [ qudt:numericValue 1e-02 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:touches ;
+    w:confirms w:factory_fact1 .
+
+w:factory_look2 a sosa:Observation,
+        w:Look ;
+    prov:used w:factory_scene ;
+    sosa:hasResult [ qudt:numericValue 6e-02 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:touches ;
+    w:confirms w:factory_fact2 .
+
+w:factory_look3 a sosa:Observation,
+        w:Look ;
+    prov:used w:factory_scene ;
+    sosa:hasResult [ qudt:numericValue 7.6e-01 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:touches ;
+    w:contradicts w:factory_fact3 .
+
+w:factory_look4 a sosa:Observation,
+        w:Look ;
+    prov:used w:factory_scene ;
+    sosa:hasResult [ qudt:numericValue 1.4e-02 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:touches ;
+    w:confirms w:factory_fact4 .
+
+w:factory_fact1 a rdf:Statement ;
+    rdf:object <https://example.org/scen/factory/record#Station1> ;
+    rdf:predicate sosa:isHostedBy ;
+    rdf:subject <https://example.org/scen/factory/record#VibSensor2> .
+
+w:factory_fact2 a rdf:Statement ;
+    rdf:object <https://example.org/scen/factory/record#Station3> ;
+    rdf:predicate sosa:isHostedBy ;
+    rdf:subject <https://example.org/scen/factory/record#TempSensor2> .
+
+w:factory_fact3 a rdf:Statement ;
+    rdf:object <https://example.org/scen/factory/record#Station2> ;
+    rdf:predicate sosa:isHostedBy ;
+    rdf:subject <https://example.org/scen/factory/record#TempSensor1> .
+
+w:factory_fact4 a rdf:Statement ;
+    rdf:object <https://example.org/scen/factory/record#Conveyor1> ;
+    rdf:predicate sosa:isHostedBy ;
+    rdf:subject <https://example.org/scen/factory/record#VibSensor1> .
+
+w:Blender a prov:SoftwareAgent ;
+    rdfs:label "Blender 5.3, bodies built from the X3D and tested with its BVH" .
+
+w:factory_scene a prov:Entity ;
+    w:sha256 "b5581921f7edb96e3195ed924851a2363cbd2efbfc94d39d4e1b2ee37190fbe6" .
+

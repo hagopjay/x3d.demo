@@ -1,0 +1,29 @@
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix w: <https://example.org/scen/witness#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+w:heritage_look1 a sosa:Observation,
+        w:Look ;
+    prov:used w:heritage_scene ;
+    sosa:hasResult [ qudt:numericValue 9e-01 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:one_piece ;
+    w:contradicts w:heritage_fact1 .
+
+w:Blender a prov:SoftwareAgent ;
+    rdfs:label "Blender 5.3, bodies built from the X3D and tested with its BVH" .
+
+w:heritage_fact1 a rdf:Statement ;
+    rdf:object <https://example.org/scen/heritage/record#Level2> ;
+    rdf:predicate <http://www.cidoc-crm.org/cidoc-crm/P46_is_composed_of> ;
+    rdf:subject <https://example.org/scen/heritage/record#OsirisShaft> .
+
+w:heritage_scene a prov:Entity ;
+    w:sha256 "100860fa8962e569d4043da9551bcccd073dcb7b70071676efe643778064abb2" .
+

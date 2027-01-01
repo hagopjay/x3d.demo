@@ -1,0 +1,78 @@
+@prefix brick: <https://brickschema.org/schema/Brick#> .
+@prefix geo: <http://www.opengis.net/ont/geosparql#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix twin: <https://example.org/scen/twin#> .
+@prefix w: <https://example.org/scen/witness#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+w:confirms rdfs:comment "The physical reading of the stated fact is true for the drawn bodies." .
+
+w:contradicts rdfs:comment "The witness looked at the drawn bodies and the physical reading of the stated fact is false for them." .
+
+w:grounding_P46_is_composed_of a w:Grounding ;
+    rdfs:comment "the parts join up" ;
+    w:predicate <http://www.cidoc-crm.org/cidoc-crm/P46_is_composed_of> ;
+    w:readAs w:one_piece ;
+    w:toleranceM 1e-01 .
+
+w:grounding_containsElement a w:Grounding ;
+    rdfs:comment "the room holds the body" ;
+    w:predicate <https://w3id.org/bot#containsElement> ;
+    w:readAs w:holds ;
+    w:toleranceM 1e-01 .
+
+w:grounding_containsZone a w:Grounding ;
+    rdfs:comment "the room holds the zone" ;
+    w:predicate <https://w3id.org/bot#containsZone> ;
+    w:readAs w:holds ;
+    w:toleranceM 1e-01 .
+
+w:grounding_exitDoor a w:Grounding ;
+    rdfs:comment "the exit has its door" ;
+    w:predicate twin:exitDoor ;
+    w:readAs w:touches ;
+    w:toleranceM 1e-01 .
+
+w:grounding_hasLocation a w:Grounding ;
+    rdfs:comment "the room holds the sensor" ;
+    w:predicate brick:hasLocation ;
+    w:readAs w:holds ;
+    w:toleranceM 1e-01 .
+
+w:grounding_interfaceOf a w:Grounding ;
+    rdfs:comment "the door meets the space it opens into" ;
+    w:predicate <https://w3id.org/bot#interfaceOf> ;
+    w:readAs w:touches ;
+    w:toleranceM 1e-01 .
+
+w:grounding_isHostedBy a w:Grounding ;
+    rdfs:comment "the sensor sits on its host" ;
+    w:predicate sosa:isHostedBy ;
+    w:readAs w:touches ;
+    w:toleranceM 1e-01 .
+
+w:grounding_sfWithin a w:Grounding ;
+    rdfs:comment "the footprint lies inside the other footprint" ;
+    w:predicate geo:sfWithin ;
+    w:readAs w:stands_on ;
+    w:toleranceM 1e-01 .
+
+w:grounding_storedIn a w:Grounding ;
+    rdfs:comment "the bin holds the pallet" ;
+    w:predicate twin:storedIn ;
+    w:readAs w:holds ;
+    w:toleranceM 1e-01 .
+
+w:one_piece a w:PhysicalReading ;
+    rdfs:comment "All drawn parts of the whole join into one connected body." .
+
+w:stands_on a w:PhysicalReading ;
+    rdfs:comment "The footprint of one body lies inside the footprint of the other." .
+
+w:touches a w:PhysicalReading ;
+    rdfs:comment "The two bodies touch, or are closer than the tolerance." .
+
+w:holds a w:PhysicalReading ;
+    rdfs:comment "One body lies inside the other." .
+

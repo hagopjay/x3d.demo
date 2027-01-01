@@ -1442,3 +1442,148 @@ Own page, laws and measurements. `gl/` holds npm builds: three.js 0.188.0 (MIT),
 | demos/proved-equal/v2/models/fox.glb | 15b588cec987f61c91e12cb39de055bfa5f13c1f222ec77321f82c175114375d | 152108 |
 | demos/proved-equal/v2/models/lantern.glb | 1b7f493b5cae761386ea91d8d424fce1eae6023cd247b39b4a6361310a5b9a1f | 363364 |
 | demos/proved-equal/v2/pairs.json | 5daf964658c927664038f5a58760a90d31137395b05e03300c50e0a3a2ac0fff | 1217117 |
+
+## same-stack (Demo 103, v117)
+Own page and measurements. three.js (MIT) and the font Familjen Grotesk (SIL Open Font License) are in `v/`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/same-stack.jpg | fbf8e443e047d0b3d42da25ff9d08ea027ea5fb31075b734e826b56b2ef92fe0 | 96829 |
+| demos/same-stack/v1/README.md | c64e6b5540adb17d0de6fc0c45a96a7b98f444a0f64f8acf6de07f6ef84b704f | 1069 |
+| demos/same-stack/v1/app.js | f8b0a43f805824486e91398c6aebc49add3634f495401096c7acebcf9692e56a | 8462 |
+| demos/same-stack/v1/desk.js | 7dd058d6355077cbf3085bfc09e9418aebf67521c90935a6365512266e5eaebb | 17441 |
+| demos/same-stack/v1/desk.json | 465d2ffda4e52bb33c96cbf48f307265828a529e043abf5c225bf3f250105704 | 82714 |
+| demos/same-stack/v1/familjen.woff2 | 414d5dfe5f3d02a327f99ad9121bd77ae931b5b754565578fb0ce4fede2de268 | 18916 |
+| demos/same-stack/v1/index.html | 18beb7c0209bfb8aeafeebbbd2a6cfd81355818ce7545820f144206740d42f15 | 15141 |
+| demos/same-stack/v1/v/familjen-OFL.txt | 9708dd560d1f8aa1f006461aa447a31fda7b9aff662d152837654a388e0eb2ee | 4408 |
+| demos/same-stack/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
+| demos/same-stack/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
+| demos/same-stack/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |
+
+## one-robot (Demo 104, v117)
+Own page and measurements. three.js (MIT) and the font Overpass (SIL Open Font License) are in `v/`. The real robots are from example-robot-data by Gepetto. Only figures of them are here.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/one-robot.jpg | caf022bf05b545d7c0a023d448bbc6077d0cba7d33b3272b72d9a204097b36f3 | 72371 |
+| demos/one-robot/v1/README.md | ead35a5e61c2599025fd6ac91e2b913a78fa3acf14d01c3cd87b4da191d0f0be | 1152 |
+| demos/one-robot/v1/app.js | 86e7036cf93970eb757178e027d38543775878355f9693876d45275b11a47480 | 13072 |
+| demos/one-robot/v1/arm.js | 4c2fbc85bf6e7e6edac15caeeafee4903757c6db4dd2da16a9c209554583cbc7 | 16263 |
+| demos/one-robot/v1/arm.json | a5956f9a22861c0d766f77d53b4565e02ca33bca8f2840422842409a0817b170 | 431592 |
+| demos/one-robot/v1/check.js | eee37925befd272d7fd9217fb73cf4c67659c2dec67b13529d71993fb2f1c604 | 6120 |
+| demos/one-robot/v1/data.json | 32b923935aac83a9632dbe3a31699c8373a1268fa521c1307c24f0a2cface7ec | 17838 |
+| demos/one-robot/v1/index.html | 5708c0d9cd92ffaf5fb7bbc70165fb3e892e6097557916955472b4d4e726d7c2 | 19719 |
+| demos/one-robot/v1/overpass.woff2 | 374ee904ab8dcdd01bfa1ef8c263d5d06ab4dbbfb0dce19975a7c42a244736ad | 39916 |
+| demos/one-robot/v1/v/OVERPASS-LICENSE.txt | 86e5ff25c701ec446d20b1a85b02ee6d36de8503a7288a4c948f5459809af1f0 | 4392 |
+| demos/one-robot/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
+| demos/one-robot/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
+| demos/one-robot/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |
+
+## six-houses (Demo 105, v117)
+Own page and measurements. three.js (MIT) and the font Archivo (SIL Open Font License) are in `v/`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/six-houses.jpg | 3e77cb4ab23fa93d493b2c8e27531da8e24639322436293f6083bac5837485b4 | 115868 |
+| demos/six-houses/v1/README.md | 4a3cb1e1a31b1ca83b6c76edcd56e5e0e98cf6453820e04946e3341709ba5e5e | 1165 |
+| demos/six-houses/v1/app.js | c7a4054236d602700a0d086210257532e8ec0a6cf1da64885bc2043084b133a9 | 12182 |
+| demos/six-houses/v1/archivo.woff2 | 39e5ac09cbca157a9ae3551dcb5423fdc78967238dd0caff002ea7a32f32ad82 | 102884 |
+| demos/six-houses/v1/check.js | 879fbea6f9886cc2b665a2b862ed9b348a9e6c568bad9c1830a1b4daddc8c5e3 | 7375 |
+| demos/six-houses/v1/data.json | dffb73215a4e04f65934497267fb576e6919d2f6f367c986e42ed835015b40c6 | 11689 |
+| demos/six-houses/v1/house.json | 568010cd97352bc74a2f5771c5245e4953bce3abc1460a3bdeef4f3423663c4f | 175597 |
+| demos/six-houses/v1/house.txt | 4823cf678435f010e441228211cb888d7579f409a4ddc9eb185b2179185f6c69 | 17953 |
+| demos/six-houses/v1/houses.js | 7b3942a448d9a9aa7d23fb56c4186ad40e9ae79f1fddb4ac2fb1099181eaffac | 12614 |
+| demos/six-houses/v1/index.html | 06ba021d6fdf952cef7bc77ce6d3caa31c8982b43a859479b9f869e7d493260c | 18694 |
+| demos/six-houses/v1/v/ARCHIVO-LICENSE.txt | 108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b | 4388 |
+| demos/six-houses/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
+| demos/six-houses/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
+| demos/six-houses/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |
+
+## meeting-place (Demo 106, v118)
+Own page, readers and scene. Cars: USD Mini Car Kit by Robin-Yann Storm, models by Kenney (CC0). Lantern: Khronos glTF sample by Microsoft (CC0), with smaller pictures. Robot: UFACTORY xArm7 from example-robot-data (BSD-3-Clause). Building: buildingSMART sample files (CC BY 4.0). three.js (MIT). Fonts Schibsted Grotesk and Sometype Mono (SIL Open Font License).
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/meeting-place.jpg | f64423c0b0956bb689e904ff6f8896ac3a0568404b23e4b76edfd8bdb4752b4f | 67947 |
+| demos/meeting-place/v1/README.md | 8d51880c1cf15a2758047a258614b23a9bbf049964285464033856232e87201d | 1727 |
+| demos/meeting-place/v1/app.js | 9a32085731e7408d0b6a4d4fdf332871d0a0adc828083a65a710949141b09f89 | 22839 |
+| demos/meeting-place/v1/index.html | 55eacc4af10aa1bcc8f18f2f05a340416f9538c989bed0b472ca433f59ebffb7 | 19922 |
+| demos/meeting-place/v1/list.json | f6cfeb06c1bc04feb43bd0eeab90ada7769269a8f7badd7ec846240ecf9e25bd | 9994 |
+| demos/meeting-place/v1/m/glb.js | f811b72c074bdc36059437ef51442c62e09a85bb1c2efae31246baed22aafcc0 | 9126 |
+| demos/meeting-place/v1/m/ifc.js | f6c9aaee136eb6637e3ebc76dc509a9d18518c465cf32f4316df1dc211b671cf | 11035 |
+| demos/meeting-place/v1/m/lens.js | ecb4dbf58e567548396d81c66ca2068968f055c0858cd3654a1b7f15c74a06e5 | 15876 |
+| demos/meeting-place/v1/m/scene.js | cb884f17f26d74182c1f93b8c5b42d2a8d565b2b115499e4350e3eb300345bc6 | 14615 |
+| demos/meeting-place/v1/m/urdf.js | 5474015c3c43b1ba8aa98313710fa6d0f440a99b6e018879a2798adec0ad596f | 8702 |
+| demos/meeting-place/v1/m/usd.js | 5f4ff56d071cb047256d0506bd97f6c567f127a6897a1019ba1d7a0d2dc08910 | 17842 |
+| demos/meeting-place/v1/m/world.js | 35c2bd1b4b8ae30ebc349f2cfa6f7eb3476eac3602b11c5aa11fcb5ddffd0d99 | 9763 |
+| demos/meeting-place/v1/meeting-place.txt | b03d6938b58c22fe5218d39f015d518f8b904b1d53d7c1eb27150c14f9117583 | 9423642 |
+| demos/meeting-place/v1/picture.js | 536d63319e5f13a874498df6467de210886bf57364d6dd177f92b7a4dc15adb7 | 14259 |
+| demos/meeting-place/v1/schibsted.woff2 | 3d16eed58406f52ab6adbe38fa99407dd564ba4c727cf3bc57a8dbb1ddedb16e | 45824 |
+| demos/meeting-place/v1/sometype.woff2 | 0ed42fde12979bfb1edd25a5df44566ee61a68473a64c1699b3d058bd1d3d14c | 15436 |
+| demos/meeting-place/v1/v/FONTS-LICENSE.txt | eb557d6a636fb3770aa16375892c68559c78cde7aecddb3cf61cc25d5f3ae218 | 8806 |
+| demos/meeting-place/v1/v/three-LICENSE.txt | 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc | 1081 |
+| demos/meeting-place/v1/v/three.core.js | d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7 | 1500994 |
+| demos/meeting-place/v1/v/three.module.js | 39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d | 675006 |
+
+## over-time (Demo 107, v119)
+Own page, scenes and recordings. Page, scenes and recordings: this project. x3d.threejs contains three.js (MIT). Font Archivo (SIL Open Font License).
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/over-time.jpg | b66452c98e337cb58093e1fe163af1b65e2c9d74723748f154abdfa9b4e9d1b5 | 167080 |
+| demos/over-time/v1/FONT-LICENSE.txt | 108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b | 4388 |
+| demos/over-time/v1/README.md | 2eb33d0a2a6e6beaf25ffa879e673b609686d8d0f4fd6d1b065641c42c0c6dd6 | 1474 |
+| demos/over-time/v1/app.js | 45b3412a66a1373328f7002f357253be7044b6ddcf463f09dca7ceaadd18a950 | 22760 |
+| demos/over-time/v1/archivo.woff2 | 39e5ac09cbca157a9ae3551dcb5423fdc78967238dd0caff002ea7a32f32ad82 | 102884 |
+| demos/over-time/v1/index.html | 70066aa43c6b3b412ce5d46da58c3ed7cc4f623883362fcc629d46f1029c3f6f | 12555 |
+| demos/over-time/v1/laws.json | 9c39972eed18b2a893641b22a56a30dddee4d953717fd887242a10536b78d836 | 240675 |
+| demos/over-time/v1/tapes.json | 5df5c3b4124990f162a4c7f840552f9aa62376e4df770801869d064da8c6ba47 | 532709 |
+| demos/over-time/v1/x3d-three.js | 3e78e93596ee1bad258c9544e6c98be5f94f98c8edac2c37f5d1bad5cfb56af6 | 3642821 |
+
+## gobbler-gyroscope-webgpu v8 (Demo 23, v120)
+Own page and data, as v7.5. `v8/vendor/` is v7's. `v8/works/` holds models converted by `source/build_works.py`: the project's own, and three robots: Franka Panda (Franka Robotics, Apache-2.0), ROBOTIS K1 (Apache-2.0) and Unitree G1 (BSD-3-Clause), licences in `v8/works/licences/`. `works/splats.bin` is made from the project's own Loomhall by `source/build_splats.py`; it holds no World Labs output. `twin.html` loads the X_ITE copy in `blenderizer-live/v1/vendor/x_ite/` (MIT).
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/gobbler-gyroscope-next.jpg | ca922f34054d6fc28e31f5ec11fdd42bef2c8dd13f165f03c4060aed53072d8e | 124144 |
+
+## third-witness (Demo 108, v121)
+Own films, pages, scenes and measurements, made from Semantic Twins v4 and Ontology Lab v2. The pages load X_ITE from `semantic-twins/v1/vendor`.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/third-witness.jpg | 066539f8e677a7dfefdd7791476e79ef132f7df25e1258fbfa67b8a4d8021c6c | 34813 |
+| demos/third-witness/v1/facts.json | 8a6e4ccd7c69abf0acf0e917eb7c3078e7c636877320509851aeac9430592c12 | 12993 |
+| demos/third-witness/v1/index.html | c39e86fe705deee9fae75654d507fafd9f98189bf7e5412f0050a868748f77f1 | 7449 |
+| demos/third-witness/v1/rdf/building-fault.ttl | c900dc5f1f7042375b11a665203eed54390808faa3245fb8c17cfd3a7d9dedf5 | 6230 |
+| demos/third-witness/v1/rdf/building.ttl | 848c2fb0c70864c1dbec1ec7ae3121a8c26beecfb5eae8605173974058fb5f36 | 6435 |
+| demos/third-witness/v1/rdf/city-fault.ttl | 6215e61121099cbd66777317937834ae048693844066a0d97f70a8a7121b9d48 | 3556 |
+| demos/third-witness/v1/rdf/city.ttl | 20740d1b4ac8fe0af665c0e1ab3d4d5c1e8b52f80e074ff711272f01f31bd6ea | 3403 |
+| demos/third-witness/v1/rdf/concert-fault.ttl | b769979fc2b2b67c413eb95b49087b198cfe266696232a92298e019d5f30b633 | 388 |
+| demos/third-witness/v1/rdf/concert.ttl | 09b987148896dd4b53b70ec4b4ff039af1a3eb80c4e081042f59e2460f26dcd2 | 382 |
+| demos/third-witness/v1/rdf/factory-fault.ttl | 82c36c1f637b372e2cbdef73917611596a5e033b557e3b7fc4cb170cd3d6fff2 | 2662 |
+| demos/third-witness/v1/rdf/factory.ttl | 596587b38bdbe928b63536b30c161f1ef0a60ae23ff9806cf8426d4e0130e7d6 | 2554 |
+| demos/third-witness/v1/rdf/farm-fault.ttl | 453c7387abd805f80977dd046914c21db304058d0382eadacb718d7f637233bf | 385 |
+| demos/third-witness/v1/rdf/farm.ttl | c7a1d4f471bc6d80ca2494e3ce681c10654996b575e03e1f691c80f10bf6bae2 | 379 |
+| demos/third-witness/v1/rdf/firecode-fault.ttl | b2ae7755b8c76efe438eb1e27f8d80f761fba9c1cd5008800d7872149784377e | 13283 |
+| demos/third-witness/v1/rdf/firecode.ttl | 58dd76e92da5a22cd1a90897ae9f895355d30c13dd7fa11afe9a43024b99d977 | 12701 |
+| demos/third-witness/v1/rdf/grounding.ttl | 8b63e825e596905d4852877dcb345352ab9055fec465bc5a35535baf892c8afd | 2688 |
+| demos/third-witness/v1/rdf/heritage-fault.ttl | 0b4a522ea9b69fb51710890e9030a1f10f3e200a7d35e77dcc01078f5b089391 | 1191 |
+| demos/third-witness/v1/rdf/heritage.ttl | 879fad90b9db832b1a5d1bec08fce1c209d7fbbf06a2d75c153483e2dfe68bed | 1161 |
+| demos/third-witness/v1/rdf/hospital-fault.ttl | 020f1af8e8f4146f7b26fec8ee579012edb505e5c0d9fc0bd2b1f2a62bd6e878 | 4822 |
+| demos/third-witness/v1/rdf/hospital.ttl | 0a7a67ec9720a35423f7ecca9487497e1449e7be30168b009db24d87a8c8e95d | 5119 |
+| demos/third-witness/v1/rdf/seen.shacl.ttl | 6785ea0c585d9415eafac49012b9c20e8f57994dbd956f72fded86740b6c9ab7 | 680 |
+| demos/third-witness/v1/rdf/warehouse-fault.ttl | c1a2f3d1e6314d1efe8a883a63214427deaf7075cf3967ffecd9e470e5adb853 | 5207 |
+| demos/third-witness/v1/rdf/warehouse.ttl | 5fd4ce2a7b553b2e76ed9136a29549ecf66e216bdfe2dcb7391ddfd234b582bd | 4972 |
+| demos/third-witness/v1/the-third-witness.mp4 | 9ab505e20af69e08a9f5ad58e57875f312a61beec5dda523eff5315c5ab5e561 | 22522128 |
+| demos/third-witness/v1/third-witness.x3d | fa9ccba4c2f4e5301c6fb86a60ba4f67757b979e8140fece7ef507bc4cea5458 | 720330 |
+| demos/third-witness/v2/bench.json | e7d46055518b74d8ed98724933e980b929dc479d9f1a727199895c32be100d20 | 1171 |
+| demos/third-witness/v2/city.x3d | 39028aaa9857371cfc24bd0ac5b02e758749b1648cee0cacba56535e9749cd48 | 5513 |
+| demos/third-witness/v2/index.html | d957b4151544a842fa3b1d13634d01e60ca42bae517da23008be6761af29f24f | 6807 |
+| demos/third-witness/v3/captions.vtt | 7c68234f98bc84600c041f3d25d7fbcff81a59a8114ac42acff1cbaa473b0594 | 10248 |
+| demos/third-witness/v3/chapters.json | 1b53bad237b82cc7a7881a17060fcb6ad2fc15610cd5a434a3f7b0cb73668cf3 | 21443 |
+| demos/third-witness/v3/drafted-worlds.x3d | 247c6d6b31c80a1236a92cec4564e236a11cf907f229daeb94b48eade9d42365 | 337939 |
+| demos/third-witness/v3/index.html | c520b29239a3e92229076b0bd724cab5286190918082d0c10506043d8bd5facd | 8854 |
+| demos/third-witness/v3/links.json | d17624b269950bd57dd2ca5625e5a5d5108d8b5d33df7f11cbe3f187a137e251 | 39956 |
+| demos/third-witness/v3/poster.jpg | f6a18e8493d2c0ca52fb0f8214315509e5b93a917034be495bb4aa6235dbc17b | 75770 |
+| demos/third-witness/v3/the-third-witness-long.mp4 | 064b9dcff2cd892c0601dc1bf718e797771772e894f66ea46b72420af6238f24 | 90745024 |

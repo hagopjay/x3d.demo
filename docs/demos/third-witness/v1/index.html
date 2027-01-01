@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Third Witness</title>
+<style>
+:root{--bg:#07090d;--pan:#0f131a;--line:#222a36;--ink:#f1ece0;--dim:#a3abb8;--gold:#ffc05a;--red:#ff6a5c;--teal:#5fe0cc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+header{padding:20px 24px 14px;max-width:1500px;margin:auto}h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.01em}header p{margin:4px 0 0;color:var(--dim);max-width:72ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;padding:0 24px 24px;max-width:1500px;margin:auto}
+#stage{position:relative;height:min(72vh,760px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#05070a}x3d-canvas{width:100%;height:100%;display:block}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}button{font:inherit;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}button:hover{border-color:#46536a}button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+aside{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;height:min(72vh,760px);overflow:auto}h2{font-size:18px;margin:0 0 4px}aside p{margin:0 0 12px;color:var(--dim)}
+.f{display:flex;width:100%;gap:10px;align-items:baseline;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 2px}.f i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--gold)}.f.no i{background:var(--red)}.f.no b{color:var(--red)}.f span{flex:1}.f em{font-style:normal;color:var(--dim);font-size:13px;white-space:nowrap}.f.on{background:#1a212c}
+#extra{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:10px}#extra:empty{display:none}input[type=range]{width:100%;accent-color:var(--gold)}.row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}.g{color:var(--gold)}.t{color:var(--teal)}
+section{max-width:1500px;margin:auto;padding:0 24px 40px}video{width:100%;max-width:960px;border-radius:12px;border:1px solid var(--line);display:block}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:0 14px 20px}#stage{height:56vh}aside{height:auto}header,section{padding-left:14px;padding-right:14px}}
+</style></head><body>
+<header><h1>The Third Witness</h1><p>A graph states facts. A reasoner infers more. Here Blender looks at the drawn bodies and says whether each stated fact is true of them. Gold threads were seen. Red ones were contradicted.</p></header>
+<main><div><nav id="tabs" aria-label="Twins"></nav><div id="stage"><x3d-canvas id="x3d" src="third-witness.x3d" contentScale="auto" splashScreen="false" notifications="false"></x3d-canvas></div></div>
+<aside><h2 id="t"></h2><p id="d"></p><div id="extra"></div><div id="facts"></div></aside></main>
+<section id="film" hidden><h2>The film</h2><video controls preload="none" src="the-third-witness.mp4"></video></section>
+<script src="../../semantic-twins/v1/vendor/x_ite/x_ite.min.js"></script>
+<script>
+(async()=>{
+const $=s=>document.querySelector(s),el=$('#x3d'),D=await (await fetch('facts.json')).json();
+const NOTE={all:'65 stated facts in seven of the nine twins have a plain physical reading. The other two hold only relations such as “monitor” or “waters”, which have none yet.',
+heritage:'The record says one shaft. As drawn, Shaft B starts 0.9 m to the side of the chamber above it, with rock between.',factory:'The record puts this temperature sensor on Station 2. It is drawn 0.76 m away, just above the robot’s base.',
+city:'The graph is asked about noon and names Tower 5. Drag the sun and see who shades the park later.',hospital:'Every device the record places in the room is drawn inside it.',building:'Every sensor is drawn inside the room it reports on.',warehouse:'Every pallet is drawn inside the bin the record gives it.',firecode:'Every door meets the spaces it joins.',
+concert:'No fact here has a plain physical reading yet.',farm:'No fact here has a plain physical reading yet.'};
+let sc=null,cur='all',sel=null;const say=f=>`${f.s} ${f.rel} ${f.o}`,node=n=>{try{return sc.getNamedNode(n)}catch(e){return null}};
+const colour=(f,c)=>{const m=node(f.id+'_M');if(m)m.emissiveColor=new X3D.SFColor(...c)};
+const base=f=>f.seen?[1,.72,.28]:[1,.16,.12];
+function pick(f){if(sel)colour(sel,base(sel));sel=sel===f?null:f;if(sel)colour(f,[1,1,1]);document.querySelectorAll('.f').forEach(b=>b.classList.toggle('on',sel&&b.dataset.id===sel.id))}
+const at=h=>{const S=D.sun;let i=S.findIndex(r=>r[0]>=h);if(i<1)i=1;const a=S[i-1],b=S[i],u=Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0])));return[1,2].map(k=>a[k]+(b[k]-a[k])*u)};
+function hour(h){const p=node('ParkByHour');if(p)p.whichChoice=Math.round((h-8)*4);const[a,b]=at(h),m=Math.round(h*60);$('#hh').textContent=`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;$('#pa').textContent=a.toFixed(0)+'%';$('#pb').textContent=b.toFixed(0)+'%'}
+function show(c){cur=c;sel&&pick(sel);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
+ const F=D.facts.filter(f=>c==='all'?!f.seen:f.case===c),n=D.facts.filter(f=>c==='all'||f.case===c),s=n.filter(f=>f.seen).length;
+ $('#t').textContent=n.length?`${s} of ${n.length} facts seen`:D.names[c];$('#d').textContent=NOTE[c];
+ $('#facts').innerHTML='';F.sort((a,b)=>a.seen-b.seen).forEach(f=>{const b=document.createElement('button');b.className='f'+(f.seen?'':' no');b.dataset.id=f.id;b.innerHTML=`<i></i><span><b></b></span><em>${f.seen?'seen':f.m+' m apart'}</em>`;b.querySelector('b').textContent=say(f);b.onclick=()=>{if(cur==='all'){show(f.case);pick(f);document.querySelector(`[data-id=${f.id}]`)?.classList.add('on')}else pick(f)};$('#facts').append(b)});
+ const x=$('#extra');x.innerHTML='';
+ if(c==='city'){x.innerHTML='<div class="row"><label for="sun">21 December, solar time</label><b id="hh"></b></div><input id="sun" type="range" min="8" max="16.5" step="0.25" value="12"><div class="row"><span class="g">Tower 5, 36 m</span><b id="pa"></b></div><div class="row"><span class="t">Building 1, 12 m</span><b id="pb"></b></div><div style="color:var(--dim);font-size:13px">Share of the park each one shades</div>';$('#sun').oninput=e=>hour(+e.target.value);hour(12)}
+ if(c==='heritage'){const b=document.createElement('button');b.textContent='Cut the missing 0.9 m';let on=false;b.onclick=()=>{on=!on;node('Passage').whichChoice=on?0:-1;b.textContent=on?'Put the rock back':'Cut the missing 0.9 m'};x.append(b)}else if(sc&&node('Passage'))node('Passage').whichChoice=-1;
+ const v=node('View_'+(c==='all'?'All':c));if(v)v.set_bind=true}
+[['all','All nine'],...D.order.map(c=>[c,D.names[c]])].forEach(([c,n])=>{const b=document.createElement('button');b.dataset.c=c;b.textContent=n;b.onclick=()=>show(c);$('#tabs').append(b)});
+show('all');
+const ready=()=>{sc=el.browser.currentScene;const d=node('Day');if(!d)return false;d.enabled=false;show(cur);document.body.dataset.ready=1;return true};
+const iv=setInterval(()=>{try{ready()&&clearInterval(iv)}catch(e){}},250);
+fetch('the-third-witness.mp4',{method:'HEAD'}).then(r=>{if(r.ok)$('#film').hidden=false}).catch(()=>{});
+})();
+</script></body></html>

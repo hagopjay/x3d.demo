@@ -1,0 +1,134 @@
+{
+ "hub": {
+  "name": "World Labs Atlas",
+  "line": "The unit of Atlas is a posed frame: a camera, a picture and a depth map. X3D already has a node for each of those, so every world it makes can be asked questions. The ten cameras here are ten questions.",
+  "now": [
+   "Real calls were made in November: 36 of 36 cameras came back unchanged, and splats sat a median 37.8 mm from the nearest X3D solid",
+   "The API today: generate, chisel, text to image, photos to posed depth, posed images to splats, splats to mesh",
+   "World Labs says it will release Atlas's code and weights in early 2027, with no licence named yet",
+   "Its older Marble service and World API are to be switched off on 8 January 2027"
+  ],
+  "rights": "Pictures made on free credits belong to World Labs and are for personal, non-commercial use. The world on show here is our own Loomhall, cut into splats by a script of ours. Nothing in it was captured or trained.",
+  "source": "x3d.docs:docs/atlas-bridge.md",
+  "links": [
+   [
+    "Atlas in our Loom",
+    "https://github.com/hagopjay/x3d.docs/blob/HEAD/docs/atlas-bridge.md"
+   ],
+   [
+    "Atlas endpoints",
+    "https://vr.org/articles/world-labs-atlas-six-api-endpoints-splats-to-mesh-open-access-2026"
+   ],
+   [
+    "Weights in 2027",
+    "https://radiancefields.com/world-labs-plans-to-release-atlas-code-and-weights-in-2027"
+   ],
+   [
+    "World API docs",
+    "https://docs.worldlabs.ai/llms.txt"
+   ]
+  ]
+ },
+ "cameras": [
+  {
+   "k": "valid",
+   "name": "Validation",
+   "wheel": "kernel",
+   "idea": "Give a made-up world an exam",
+   "now": "Atlas kept 84.1% of the outlines in our room, and nobody had to like the picture to know it.",
+   "first": "Send nine scenes with known answers through Atlas and mark what comes back.",
+   "wrong": "the marks do not tell a good world from one with a planted fault.",
+   "source": "x3d.docs:docs/atlas-bridge.md"
+  },
+  {
+   "k": "usd",
+   "name": "More OpenUSD",
+   "wheel": "usd",
+   "idea": "One splat cloud and one exam in every format",
+   "now": "One cloud went through PLY, X3D, USD and glTF and came back within 1 of 255 in every pixel. Physics exams do not cross into USD yet.",
+   "first": "Write the exam as USD attributes and let Newton and PhysX sit it.",
+   "wrong": "the coming USD physics standard brings its own expected answers. Then we use those.",
+   "source": "x3d.nVidia:ATLAS.md"
+  },
+  {
+   "k": "phys",
+   "name": "Physics",
+   "wheel": "physics",
+   "idea": "Splats that fall, knock and break",
+   "now": "Balls dropped on Atlas's own collision boxes: 61 of 323 came to rest 100 mm or more too high.",
+   "first": "Keep X3D's solids for contact and bind the splats to them as skin.",
+   "wrong": "the seam between skin and solid shows at play speed.",
+   "source": "x3d.docs:docs/atlas-bridge.md"
+  },
+  {
+   "k": "blend",
+   "name": "Blenderizer",
+   "wheel": "blender",
+   "idea": "Bring home only the paint",
+   "now": "Atlas's pictures, baked onto our exact geometry, gave straight shelves and a flat floor, 22.9 dB from what Atlas painted.",
+   "first": "Make it one button: a room goes out, its paint comes back, a clean X3D file is saved.",
+   "wrong": "cleaning up by hand still takes longer than modelling the room.",
+   "source": "x3d.docs:docs/atlas-bridge.md"
+  },
+  {
+   "k": "xgpu",
+   "name": "xgpu",
+   "wheel": "gpu",
+   "idea": "Walk through a captured world",
+   "now": "x3d.wgpu already draws splat clouds within 0.017 grey levels of X_ITE on average.",
+   "first": "Two million splats with collision boxes, on one named graphics card, at 60 pictures a second.",
+   "wrong": "sorting takes more than a third of the frame.",
+   "source": "x3d.wgpu:docs/SPLATS-3DGS.md"
+  },
+  {
+   "k": "jepa",
+   "name": "JEPA",
+   "wheel": "ml",
+   "idea": "A model that is surprised by the impossible",
+   "now": "Trained on an X3D scene, ours needed about 90 labels where direct training needed 900. It has never seen a splat.",
+   "first": "Train on Atlas views of the same corridor and test it on vanishing and time-reversed walkers.",
+   "wrong": "surprise is no better than on plain renders, a score of 0.80.",
+   "source": "x3d.jepa:README.md"
+  },
+  {
+   "k": "lean",
+   "name": "Lean",
+   "wheel": "proof",
+   "idea": "Prove the mathematics of a splat",
+   "now": "72 theorems about X3D are checked, quaternions and transforms among them. None is about splats.",
+   "first": "Prove that a splat's covariance survives a turn, a scale and a change of file format.",
+   "wrong": "one theorem takes more than a week without a larger library.",
+   "source": "x3d.lean:README.md"
+  },
+  {
+   "k": "dspy",
+   "name": "DSPy",
+   "wheel": "loom",
+   "idea": "Let the score write the prompt",
+   "now": "A learned prompt lifted scenes that are valid at the first try from 33.6% to 73.0%.",
+   "first": "Tune Atlas prompts against measured depth and outlines, never against taste.",
+   "wrong": "the gain vanishes on rooms the optimiser has not seen.",
+   "source": "x3d.onto:dspy/README.md"
+  },
+  {
+   "k": "onto",
+   "name": "Ontology",
+   "wheel": "proof",
+   "idea": "Every splat knows what it is part of",
+   "now": "From shapes and places alone, a program drafted 77 of 95 links that people had written by hand.",
+   "first": "Give each splat the name of the X3D node it covers, then ask the world questions.",
+   "wrong": "names bleed across edges more than one splat in twenty.",
+   "source": "files:ontology-witness/opus/README.md"
+  },
+  {
+   "k": "real",
+   "name": "Reality",
+   "wheel": "physics",
+   "idea": "Measure one real thing",
+   "now": "Every check so far compares sums with sums. The first step outside is a phone and a row of dominoes.",
+   "first": "Film real dominoes, rebuild them as splats and give them the same exam.",
+   "wrong": "hand-held film is more than 10% off after a day of work.",
+   "source": "files:physics/flight-path/FLIGHT-PATH.md"
+  }
+ ]
+}

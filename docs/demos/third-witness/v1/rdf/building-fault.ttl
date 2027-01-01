@@ -1,0 +1,170 @@
+@prefix brick: <https://brickschema.org/schema/Brick#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix w: <https://example.org/scen/witness#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+w:building-fault_look1 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact1 .
+
+w:building-fault_look10 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact10 .
+
+w:building-fault_look11 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact11 .
+
+w:building-fault_look2 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact2 .
+
+w:building-fault_look3 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact3 .
+
+w:building-fault_look4 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact4 .
+
+w:building-fault_look5 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact5 .
+
+w:building-fault_look6 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 1.61e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:contradicts w:building-fault_fact6 .
+
+w:building-fault_look7 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact7 .
+
+w:building-fault_look8 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact8 .
+
+w:building-fault_look9 a sosa:Observation,
+        w:Look ;
+    prov:used w:building-fault_scene ;
+    sosa:hasResult [ qudt:numericValue 0e+00 ;
+            qudt:unit unit:M ] ;
+    sosa:madeBySensor w:Blender ;
+    sosa:usedProcedure w:holds ;
+    w:confirms w:building-fault_fact9 .
+
+w:building-fault_fact1 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room301> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#OS301> .
+
+w:building-fault_fact10 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room301> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#TS301> .
+
+w:building-fault_fact11 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room305> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#OS305> .
+
+w:building-fault_fact2 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room304> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#OS304> .
+
+w:building-fault_fact3 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room303> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#OS303> .
+
+w:building-fault_fact4 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room302> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#OS302> .
+
+w:building-fault_fact5 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room302> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#TS302> .
+
+w:building-fault_fact6 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room303> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#TS303> .
+
+w:building-fault_fact7 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room306> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#OS306> .
+
+w:building-fault_fact8 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room304> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#TS304> .
+
+w:building-fault_fact9 a rdf:Statement ;
+    rdf:object <https://example.org/scen/building/record#Room305> ;
+    rdf:predicate brick:hasLocation ;
+    rdf:subject <https://example.org/scen/building/record#TS305> .
+
+w:Blender a prov:SoftwareAgent ;
+    rdfs:label "Blender 5.3, bodies built from the X3D and tested with its BVH" .
+
+w:building-fault_scene a prov:Entity ;
+    w:sha256 "4032d24442d4ff86c8f2f418b2e3dbe0a745406c1dca0394204493cddc1ff3df" .
+

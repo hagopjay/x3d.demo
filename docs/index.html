@@ -71,9 +71,94 @@ code{font-family:var(--mono);font-size:.88em}
 <div class="check" id="gpu"><b>WebGPU on this browser</b><span id="gpu-out">Checking.</span></div>
 
 <section class="demo">
+  <img src="assets/over-time.jpg" alt="Six traces on pink chart paper, one for each engine. One of them leaves the blue curve" width="1200" height="630">
+  <div>
+    <div class="no">NEW · DEMO 107</div>
+    <h2>Six X3D engines play 58 laws of time, and every slip is on paper</h2>
+    <p>Pictures of still scenes cannot show a clock that never starts or an event heard twice. Here every scene is played on a clock that the test holds, and a coloured square writes down where it is. All 522 recordings can be played in the page, with the cause of each broken law. The two scenes of a law can also run live in the repaired x3d.threejs.</p>
+    <div class="chips">
+      <a href="demos/over-time/v1/index.html">Open the page</a>
+      <a href="https://github.com/hagopjay/x3d.demo/blob/main/docs/demos/over-time/v1/README.md">README</a>
+    </div>
+    <p class="facts">No engine kept all 58 laws. x3d.threejs, x3d.babylonjs and x3d.wgpu broke 8, 9 and 3 of them, and after the repairs they keep every one that could be recorded. 31 theorems in Lean 4 prove the rules for events and clocks. Nine laws could not be recorded in x3d.wgpu and nine in view3dscene, most of them for want of a pointer.</p>
+  </div>
+</section>
+
+<section class="demo">
+  <img src="assets/third-witness.jpg" alt="A title picture from the film The Third Witness" width="1200" height="675">
+  <div>
+    <div class="no">DEMO 108</div>
+    <h2>The Third Witness: Blender checks what nine semantic twins claim</h2>
+    <p>A graph states facts and a reasoner infers more. Here Blender looks at the drawn bodies and says whether each stated fact is true of them. Of 65 facts with a physical reading, 63 were seen and 2 contradicted. The long film asks the other question: how many links can be drafted from the shapes alone? 77 of the 95 the authors had stated.</p>
+    <div class="chips">
+      <a href="demos/third-witness/v3/index.html">The long film (13 min)</a>
+      <a href="demos/third-witness/v2/index.html">The Bench</a>
+      <a href="demos/third-witness/v1/index.html">The first film (78 s)</a>
+    </div>
+    <p class="facts">30 of the 95 drawn relations have no physical reading yet. The drafter was tuned on the same nine worlds, so this is a demonstration and not a benchmark. The films are 23 and 91 MB.</p>
+  </div>
+</section>
+
+<section class="demo">
+  <img src="assets/meeting-place.jpg" alt="At dusk a robot arm on a white truck holds a street lantern in front of a house" width="1200" height="630">
+  <div>
+    <div class="no">DEMO 106</div>
+    <h2>Four formats meet in one X3D scene, and each gets its own file back</h2>
+    <p>One X3D scene carries a USD car kit, a glTF lantern, a ROS robot and an IFC building, 68 files together. The robot stands on the USD truck and holds the glTF lantern in front of the IFC house. All 68 files come back byte for byte. Change a car, a joint, a colour or the chimney, and the change is written into the right line of the right file. Your own .usda, .glb, .urdf or .ifc file can make the same trip in the page.</p>
+    <div class="chips">
+      <a href="demos/meeting-place/v1/index.html">Open the page</a>
+      <a href="https://github.com/hagopjay/x3d.demo/blob/main/docs/demos/meeting-place/v1/README.md">README</a>
+    </div>
+    <p class="facts">2,655 public files came back unchanged in tests, and 14 theorems in Lean 4 say why. Parts that are added or deleted in the scene are not written back, and the pose of the robot stays in X3D.</p>
+  </div>
+</section>
+
+<section class="demo">
+  <img src="assets/same-stack.jpg" alt="Four pictures of one desk with a lamp and a clock, some lamps green and some red" width="1200" height="630">
+  <div>
+    <div class="no">DEMO 103</div>
+    <h2>Stack it another way, and the lamp changes colour</h2>
+    <p>A USD scene is a stack of files, and the same desk can be stacked in 48 ways that must look the same. Three libraries read it: Pixar OpenUSD, a Rust library and LightUSD. The desk is drawn from what each one says, so a wrong reading shows as a lamp of another colour or a clock with another time. 48 laws, 40 of them resting on a theorem in Lean 4, 1,897 pairs for each library, and a repair that brings the Rust library from 4 broken laws to none.</p>
+    <div class="chips">
+      <a href="demos/same-stack/v1/index.html">Open the page</a>
+      <a href="https://github.com/hagopjay/x3d.demo/blob/main/docs/demos/same-stack/v1/README.md">README</a>
+    </div>
+    <p class="facts">The answers were computed before and are part of the page. No USD library runs in the browser. Only what layers say is compared, not materials or physics.</p>
+  </div>
+</section>
+
+<section class="demo">
+  <img src="assets/one-robot.jpg" alt="A white, an orange and a blue robot arm on one post, fallen to different places" width="1200" height="630">
+  <div>
+    <div class="no">DEMO 104</div>
+    <h2>One robot file. Let go of it, and it falls three ways</h2>
+    <p>A robot is described once, in ROS's URDF format, and every simulator reads that file. One arm is read by twelve routes, among them Gazebo, MuJoCo, Drake, PyBullet and Newton, and then let go. Nine readings fall alike, and three do not. 29 laws, 6,960 pairs, 71 real robots, and a check for your own URDF file that runs in the page.</p>
+    <div class="chips">
+      <a href="demos/one-robot/v1/index.html">Open the page</a>
+      <a href="https://github.com/hagopjay/x3d.demo/blob/main/docs/demos/one-robot/v1/README.md">README</a>
+    </div>
+    <p class="facts">All arms are moved by one common integrator, so only the reading differs. Contacts, meshes and motors are not compared. The repair of urdf2mjcf was tested in a copy, and its library's own tests were not run.</p>
+  </div>
+</section>
+
+<section class="demo">
+  <img src="assets/six-houses.jpg" alt="Six models of one house on a pink ground, five of them with parts in blue that are wrong" width="1200" height="630">
+  <div>
+    <div class="no">DEMO 105</div>
+    <h2>One house, six readers, and up to 34 m³ between them</h2>
+    <p>An IFC file says what a building is made of, and software takes its quantities from it. Six geometry engines read the same small house and get between 26.7 and 60.7 m³. Every house is drawn from the triangles of its engine, with wrong parts in blue. 63 laws, 7,560 pairs, 34 sample files on which they agree, and a tool in the page that rewrites your own IFC file so that engines read it alike.</p>
+    <div class="chips">
+      <a href="demos/six-houses/v1/index.html">Open the page</a>
+      <a href="https://github.com/hagopjay/x3d.demo/blob/main/docs/demos/six-houses/v1/README.md">README</a>
+    </div>
+    <p class="facts">The engines ran before, and their triangles are part of the page. The tool knows five causes and no others. None of the 34 sample files uses a way of writing on which the engines part.</p>
+  </div>
+</section>
+
+<section class="demo">
   <img src="assets/proved-equal-v2.jpg" alt="The same fox drawn by six 3D engines, and pairs of pictures with a red pencil circle where they differ" width="1200" height="630">
   <div>
-    <div class="no">NEW · DEMO 102 · V2</div>
+    <div class="no">DEMO 102 · V2</div>
     <h2>Proved equal, drawn differently: now for glTF, with a model of your own</h2>
     <p>A test for 3D engines that needs no reference picture. A law of the standard rewrites a file without changing its meaning, and one engine draws both. If the pictures differ, the engine is wrong. 237 laws of glTF and X3D found 45 causes in ten engines. Drop your own .glb, and six engines draw it as each law rewrites it.</p>
     <div class="chips">
@@ -88,7 +173,7 @@ code{font-family:var(--mono);font-size:.88em}
 <section class="demo">
   <img src="assets/three-witnesses.jpg" alt="A red power drill split by a red line: on the left as photographs show it, with a white collar and a white LITHIUM label, on the right as the 3D scan shows it, with an orange collar; beside it a verdict for each part, two of them marked fail" width="1200" height="630">
   <div>
-    <div class="no">NEW · DEMO 101</div>
+    <div class="no">DEMO 101</div>
     <h2>Three witnesses: same name, same number, another drill</h2>
     <p>One check for a whole X3D scene. It hears the words (the scene's record), the numbers (grammar, structure, behaviour, geometry) and light: 300 photographs of the real object, turned into a Gaussian splat with an error bar on every pixel. A rule proved in Lean 4 gives the verdict, and it is allowed to say &ldquo;unknown&rdquo;. A public robotics set files these photographs and this scan under one number. Words and numbers pass the scan. Light shows that it is another edition of the drill.</p>
     <div class="chips">
@@ -466,16 +551,17 @@ code{font-family:var(--mono);font-size:.88em}
 </section>
 
 <section class="demo">
-  <img src="assets/gobbler-gyroscope-tree.jpg" alt="A Christmas tree made of green sparks on thirteen metal rings, hung with coloured glass balls under a golden star, with six-pointed snowflakes falling and its reflection in dark ice" width="960" height="540" loading="lazy">
+  <img src="assets/gobbler-gyroscope-next.jpg" alt="A turkey-shaped pavilion with a rainbow fan of feathers, drawn as Gaussian splats, stands on a disc of coloured dots above glowing rings. Ten wireframe cameras hang round it, each with the picture it sees" width="960" height="540" loading="lazy">
   <div>
     <div class="no">DEMO 23</div>
-    <h2>Gobbler Gyroscope (v7.5: the flywheels and the 25th)</h2>
-    <p><strong>Version 7.5 (22 Dec) pushes the real record further.</strong> The 44,886 sparks, one for every file changed by 1,827 commits, now have momentum of their own on the GPU, and the thirteen wheels obey a gyroscope&rsquo;s equations: a merge strikes its wheel and the axle nods. New beside 3D, 4D and 8D: all 196,560 shortest vectors of the Leech lattice from 24 dimensions, and a Christmas tree whose glass balls are the Loom&rsquo;s 44 laws, whose candles are 72 theorems checked by Lean and whose snowflakes are 636 failure modes. Hear the record as bells, watch it as a 93-second film, or point at any plume to read its commit.</p>
+    <h2>Gobbler Gyroscope (v8: the flames, the works and what comes next)</h2>
+    <p><strong>Version 8 (28 Dec) adds three pictures to the real record.</strong> <em>Flames:</em> progress in 32 repositories as a ring-shaped flame graph, every block a folder, as wide as its commits and as hot as it is fresh. <em>Works:</em> twelve real models from Christmas week, among them an exact-CAD gearbox, an IFC building, a robot arm in USD Physics, a climbing printer, a car and a drone, each with its checks and its limits. <em>Next:</em> the building as 300,934 Gaussian splats, ringed by ten cameras, each one a direction still to explore. The flywheels, 4D, 8D, 24D, the tree, the sound and the film are still here, with 1,849 commits and 45,596 file changes.</p>
     <div class="chips">
-      <a href="demos/gobbler-gyroscope-webgpu/v7.5/index.html">Open the Gobbler Gyroscope (v7.5)</a>
-      <a href="demos/gobbler-gyroscope-webgpu/v7.5/twin.html">The wheels as an X3D file</a>
-      <a href="demos/gobbler-gyroscope-webgpu/v7.5/README.md">What is counted, and how</a>
+      <a href="demos/gobbler-gyroscope-webgpu/v8/index.html">Open the Gobbler Gyroscope (v8)</a>
+      <a href="demos/gobbler-gyroscope-webgpu/v8/twin.html">The wheels as an X3D file</a>
+      <a href="demos/gobbler-gyroscope-webgpu/v8/README.md">What is counted, and how</a>
       <a href="demos/gobbler-gyroscope-webgpu/v6/solo.html">v6 on its own</a>
+      <a href="demos/gobbler-gyroscope-webgpu/v7.5/index.html">v7.5</a>
       <a href="demos/gobbler-gyroscope-webgpu/v7/index.html">v7</a>
       <a href="demos/gobbler-gyroscope-webgpu/v6/index.html">v6</a>
       <a href="demos/gobbler-gyroscope-webgpu/v5/index.html">v5</a>
@@ -486,7 +572,7 @@ code{font-family:var(--mono);font-size:.88em}
       <a href="demos/gobbler-gyroscope-webgpu/v1/gobbler3.x3d">Scene (.x3d)</a>
       <a href="demos/gobbler3-webgpu/v1/index.html">Gobbler 3 on WebGPU (Demo 18)</a>
     </div>
-    <p class="facts"><strong>Checked (Confirmed).</strong> Counts come from git by <code>source/build_data.py</code>, which stops if an evidence file or a quoted result is gone. The X3D file passes x3d_mcp with 0 errors and 0 warnings. The page ran headless on WebGL2 with no page errors, and its WebGPU frames, read back from a texture, show the same picture. <strong>Not tested:</strong> a real GPU (no frame rate is quoted), WebGPU presenting to the screen, Safari and Firefox. Lane grades are judgements. Commits in the four shared repositories are sorted onto wheels by their words, so some sit on a neighbouring wheel.</p>
+    <p class="facts"><strong>Checked (Confirmed).</strong> Counts come from git by <code>source/build_data.py</code>, which stops if an evidence file or a quoted result is gone. The X3D file passes x3d_mcp with 0 errors and 0 warnings. The page ran headless on WebGL2 with no page errors, and its WebGPU frames, read back from a texture, show the same picture. Most of the week&rsquo;s models come from project files that are not on GitHub yet; the page marks them and the wheels do not count them. <strong>Not tested:</strong> a real GPU (no frame rate is quoted), WebGPU presenting to the screen, Safari and Firefox. Lane grades are judgements. Commits in the four shared repositories are sorted onto wheels by their words, so some sit on a neighbouring wheel.</p>
   </div>
 </section>
 <section class="demo">
@@ -1725,7 +1811,7 @@ code{font-family:var(--mono);font-size:.88em}
 </section>
 
 <footer>
-  <p><b>Versions of this page.</b> <a href="versions/v1/index.html">v1</a>, <a href="versions/v2/index.html">v2</a>, <a href="versions/v3/index.html">v3</a>, <a href="versions/v4/index.html">v4</a>, <a href="versions/v5/index.html">v5</a>, <a href="versions/v6/index.html">v6</a>, <a href="versions/v7/index.html">v7</a>, <a href="versions/v8/index.html">v8</a>, <a href="versions/v9/index.html">v9</a>, <a href="versions/v10/index.html">v10</a>, <a href="versions/v11/index.html">v11</a>, <a href="versions/v12/index.html">v12</a>, <a href="versions/v13/index.html">v13</a>, <a href="versions/v14/index.html">v14</a>, <a href="versions/v15/index.html">v15</a>, <a href="versions/v16/index.html">v16</a>, <a href="versions/v17/index.html">v17</a>, <a href="versions/v18/index.html">v18</a>, <a href="versions/v19/index.html">v19</a>, <a href="versions/v21/index.html">v21</a>, <a href="versions/v22/index.html">v22</a>, <a href="versions/v23/index.html">v23</a>, <a href="versions/v24/index.html">v24</a>, <a href="versions/v25/index.html">v25</a>, <a href="versions/v26/index.html">v26</a>, <a href="versions/v27/index.html">v27</a>, <a href="versions/v28/index.html">v28</a>, <a href="versions/v29/index.html">v29</a>, <a href="versions/v30/index.html">v30</a>, <a href="versions/v31/index.html">v31</a>, <a href="versions/v32/index.html">v32</a>, <a href="versions/v33/index.html">v33</a>, <a href="versions/v34/index.html">v34</a>, <a href="versions/v35/index.html">v35</a>, <a href="versions/v36/index.html">v36</a>, <a href="versions/v37/index.html">v37</a>, <a href="versions/v38/index.html">v38</a>, <a href="versions/v39/index.html">v39</a>, <a href="versions/v40/index.html">v40</a>, <a href="versions/v41/index.html">v41</a>, <a href="versions/v42/index.html">v42</a>, <a href="versions/v43/index.html">v43</a>, <a href="versions/v44/index.html">v44</a>, <a href="versions/v45/index.html">v45</a>, <a href="versions/v46/index.html">v46</a>, <a href="versions/v47/index.html">v47</a>, <a href="versions/v48/index.html">v48</a>, <a href="versions/v49/index.html">v49</a>, <a href="versions/v50/index.html">v50</a>, <a href="versions/v51/index.html">v51</a>, <a href="versions/v52/index.html">v52</a>, <a href="versions/v53/index.html">v53</a>, <a href="versions/v54/index.html">v54</a>, <a href="versions/v55/index.html">v55</a>, <a href="versions/v56/index.html">v56</a>, <a href="versions/v57/index.html">v57</a>, <a href="versions/v58/index.html">v58</a>, <a href="versions/v59/index.html">v59</a>, <a href="versions/v60/index.html">v60</a>, <a href="versions/v61/index.html">v61</a>, <a href="versions/v62/index.html">v62</a>, <a href="versions/v63/index.html">v63</a>, <a href="versions/v64/index.html">v64</a>, <a href="versions/v65/index.html">v65</a>, <a href="versions/v66/index.html">v66</a>, <a href="versions/v67/index.html">v67</a>, <a href="versions/v68/index.html">v68</a>, <a href="versions/v69/index.html">v69</a>, <a href="versions/v70/index.html">v70</a>, <a href="versions/v71/index.html">v71</a>, <a href="versions/v72/index.html">v72</a>, <a href="versions/v73/index.html">v73</a>, <a href="versions/v74/index.html">v74</a>, <a href="versions/v75/index.html">v75</a>, <a href="versions/v76/index.html">v76</a>, <a href="versions/v77/index.html">v77</a>, <a href="versions/v78/index.html">v78</a>, <a href="versions/v79/index.html">v79</a>, <a href="versions/v80/index.html">v80</a>, <a href="versions/v81/index.html">v81</a>, <a href="versions/v82/index.html">v82</a>, <a href="versions/v83/index.html">v83</a>, <a href="versions/v84/index.html">v84</a>, <a href="versions/v85/index.html">v85</a>, <a href="versions/v86/index.html">v86</a>, <a href="versions/v87/index.html">v87</a>, <a href="versions/v88/index.html">v88</a>, <a href="versions/v89/index.html">v89</a>, <a href="versions/v90/index.html">v90</a>, <a href="versions/v91/index.html">v91</a>, <a href="versions/v92/index.html">v92</a>, <a href="versions/v93/index.html">v93</a>, <a href="versions/v94/index.html">v94</a>, <a href="versions/v95/index.html">v95</a>, <a href="versions/v96/index.html">v96</a>, <a href="versions/v97/index.html">v97</a>, <a href="versions/v98/index.html">v98</a>, <a href="versions/v99/index.html">v99</a>, <a href="versions/v100/index.html">v100</a>, <a href="versions/v101/index.html">v101</a>, <a href="versions/v102/index.html">v102</a>, <a href="versions/v103/index.html">v103</a>, <a href="versions/v104/index.html">v104</a>, <a href="versions/v105/index.html">v105</a>, <a href="versions/v106/index.html">v106</a>, <a href="versions/v107/index.html">v107</a>, <a href="versions/v108/index.html">v108</a>, <a href="versions/v109/index.html">v109</a>, <a href="versions/v110/index.html">v110</a>, <a href="versions/v111/index.html">v111</a>, <a href="versions/v112/index.html">v112</a>, <a href="versions/v113/index.html">v113</a>, <a href="versions/v114/index.html">v114</a>, <a href="versions/v115/index.html">v115</a>, <a href="versions/v116/index.html">v116</a> (this one). Every version stays in the repository and none is overwritten; the newest copy is also the front page. See <a href="https://github.com/hagopjay/x3d.demo/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
+  <p><b>Versions of this page.</b> <a href="versions/v1/index.html">v1</a>, <a href="versions/v2/index.html">v2</a>, <a href="versions/v3/index.html">v3</a>, <a href="versions/v4/index.html">v4</a>, <a href="versions/v5/index.html">v5</a>, <a href="versions/v6/index.html">v6</a>, <a href="versions/v7/index.html">v7</a>, <a href="versions/v8/index.html">v8</a>, <a href="versions/v9/index.html">v9</a>, <a href="versions/v10/index.html">v10</a>, <a href="versions/v11/index.html">v11</a>, <a href="versions/v12/index.html">v12</a>, <a href="versions/v13/index.html">v13</a>, <a href="versions/v14/index.html">v14</a>, <a href="versions/v15/index.html">v15</a>, <a href="versions/v16/index.html">v16</a>, <a href="versions/v17/index.html">v17</a>, <a href="versions/v18/index.html">v18</a>, <a href="versions/v19/index.html">v19</a>, <a href="versions/v21/index.html">v21</a>, <a href="versions/v22/index.html">v22</a>, <a href="versions/v23/index.html">v23</a>, <a href="versions/v24/index.html">v24</a>, <a href="versions/v25/index.html">v25</a>, <a href="versions/v26/index.html">v26</a>, <a href="versions/v27/index.html">v27</a>, <a href="versions/v28/index.html">v28</a>, <a href="versions/v29/index.html">v29</a>, <a href="versions/v30/index.html">v30</a>, <a href="versions/v31/index.html">v31</a>, <a href="versions/v32/index.html">v32</a>, <a href="versions/v33/index.html">v33</a>, <a href="versions/v34/index.html">v34</a>, <a href="versions/v35/index.html">v35</a>, <a href="versions/v36/index.html">v36</a>, <a href="versions/v37/index.html">v37</a>, <a href="versions/v38/index.html">v38</a>, <a href="versions/v39/index.html">v39</a>, <a href="versions/v40/index.html">v40</a>, <a href="versions/v41/index.html">v41</a>, <a href="versions/v42/index.html">v42</a>, <a href="versions/v43/index.html">v43</a>, <a href="versions/v44/index.html">v44</a>, <a href="versions/v45/index.html">v45</a>, <a href="versions/v46/index.html">v46</a>, <a href="versions/v47/index.html">v47</a>, <a href="versions/v48/index.html">v48</a>, <a href="versions/v49/index.html">v49</a>, <a href="versions/v50/index.html">v50</a>, <a href="versions/v51/index.html">v51</a>, <a href="versions/v52/index.html">v52</a>, <a href="versions/v53/index.html">v53</a>, <a href="versions/v54/index.html">v54</a>, <a href="versions/v55/index.html">v55</a>, <a href="versions/v56/index.html">v56</a>, <a href="versions/v57/index.html">v57</a>, <a href="versions/v58/index.html">v58</a>, <a href="versions/v59/index.html">v59</a>, <a href="versions/v60/index.html">v60</a>, <a href="versions/v61/index.html">v61</a>, <a href="versions/v62/index.html">v62</a>, <a href="versions/v63/index.html">v63</a>, <a href="versions/v64/index.html">v64</a>, <a href="versions/v65/index.html">v65</a>, <a href="versions/v66/index.html">v66</a>, <a href="versions/v67/index.html">v67</a>, <a href="versions/v68/index.html">v68</a>, <a href="versions/v69/index.html">v69</a>, <a href="versions/v70/index.html">v70</a>, <a href="versions/v71/index.html">v71</a>, <a href="versions/v72/index.html">v72</a>, <a href="versions/v73/index.html">v73</a>, <a href="versions/v74/index.html">v74</a>, <a href="versions/v75/index.html">v75</a>, <a href="versions/v76/index.html">v76</a>, <a href="versions/v77/index.html">v77</a>, <a href="versions/v78/index.html">v78</a>, <a href="versions/v79/index.html">v79</a>, <a href="versions/v80/index.html">v80</a>, <a href="versions/v81/index.html">v81</a>, <a href="versions/v82/index.html">v82</a>, <a href="versions/v83/index.html">v83</a>, <a href="versions/v84/index.html">v84</a>, <a href="versions/v85/index.html">v85</a>, <a href="versions/v86/index.html">v86</a>, <a href="versions/v87/index.html">v87</a>, <a href="versions/v88/index.html">v88</a>, <a href="versions/v89/index.html">v89</a>, <a href="versions/v90/index.html">v90</a>, <a href="versions/v91/index.html">v91</a>, <a href="versions/v92/index.html">v92</a>, <a href="versions/v93/index.html">v93</a>, <a href="versions/v94/index.html">v94</a>, <a href="versions/v95/index.html">v95</a>, <a href="versions/v96/index.html">v96</a>, <a href="versions/v97/index.html">v97</a>, <a href="versions/v98/index.html">v98</a>, <a href="versions/v99/index.html">v99</a>, <a href="versions/v100/index.html">v100</a>, <a href="versions/v101/index.html">v101</a>, <a href="versions/v102/index.html">v102</a>, <a href="versions/v103/index.html">v103</a>, <a href="versions/v104/index.html">v104</a>, <a href="versions/v105/index.html">v105</a>, <a href="versions/v106/index.html">v106</a>, <a href="versions/v107/index.html">v107</a>, <a href="versions/v108/index.html">v108</a>, <a href="versions/v109/index.html">v109</a>, <a href="versions/v110/index.html">v110</a>, <a href="versions/v111/index.html">v111</a>, <a href="versions/v112/index.html">v112</a>, <a href="versions/v113/index.html">v113</a>, <a href="versions/v114/index.html">v114</a>, <a href="versions/v115/index.html">v115</a>, <a href="versions/v116/index.html">v116</a>, <a href="versions/v117/index.html">v117</a>, <a href="versions/v118/index.html">v118</a>, <a href="versions/v119/index.html">v119</a>, <a href="versions/v120/index.html">v120</a>, <a href="versions/v121/index.html">v121</a> (this one). Every version stays in the repository and none is overwritten; the newest copy is also the front page. See <a href="https://github.com/hagopjay/x3d.demo/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
   <p>No frame rates or timings are published here. Preview frames were drawn on a software GPU and show correctness only.</p>
 </footer>
 </main>
