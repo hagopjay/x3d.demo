@@ -2,6 +2,12 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v116 (2026-12-31)
+- The Demo 102 card now opens version 2 of Proved equal, drawn differently (`docs/demos/proved-equal/v2/`; v1 is unchanged and linked). New: 131 laws of glTF, 60 of them resting on a theorem in Lean 4, and 524 pairs in eight engines. 25 causes, 6 of them in x3d.wgpu and fixed in a branch; for 13 of the others a repair was tried inside the engine, and it works. Drop your own .glb and six engines draw it as each law rewrites it, or as 30 laws in a row do. 120 faults were planted in the glTF loader of three.js, and 69 of the 72 that change a picture were noticed.
+
+## v115 (2026-12-29)
+- New card for Demo 102, Proved equal, drawn differently (`docs/demos/proved-equal/v1/`): a test for X3D engines that needs no reference picture. 106 laws of ISO/IEC 19775-1 rewrite a scene without changing its meaning, 69 of them rest on a theorem in Lean 4, and one engine draws both files. 636 pairs in five engines gave 20 causes; the 12 in x3d.babylonjs, x3d.threejs and x3d.wgpu are fixed in branches. The page also runs the check live, in the browser of the visitor.
+
 ## v114 (2026-12-29)
 - New card for Demo 101, Three witnesses (`docs/demos/three-witnesses/v1/`): one check for a whole X3D scene, by its record, its numbers and photographs. The photographs of two YCB objects (600 each, CC BY 4.0) are Gaussian splats with an error bar on every pixel, drawn by the page's own WebGL 2 viewer beside the X3D scene. The verdicts come from x3dsure 0.3 with a rule proved in Lean 4. Scanned drill: words and numbers pass, light fails (collar and both labels). Drill with its print taken from the photographs: 9 of 11 parts pass, both labels stay unknown. Mustard bottle: unknown. Also on the page: 16 planted faults (15 caught), five X3D engines on 40 views each, and words and numbers for 1,012 scenes of these demos. I checked it headless on SwiftShader only; the card says real GPUs and phones are not measured. Image `assets/three-witnesses.jpg` is a 1280 x 800 screenshot of the page, cropped and scaled to 1200 x 630.
 

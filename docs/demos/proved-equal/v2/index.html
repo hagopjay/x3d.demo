@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proved equal, drawn differently</title>
+<meta name="claude:search" content="An interactive proof of concept that tests 3D engines without a reference picture, for glTF 2.0 and X3D. Two files that must mean the same scene, by laws proved in Lean, are drawn by one engine and compared like a spot-the-difference puzzle. Drop in your own glb model and watch six engines draw its rewritten twins, step through bugs as found, shrunk and fixed, browse 237 laws in thirteen engines, see planted faults being caught, and run the check live on your graphics card. Bright yellow puzzle-book look with red pencil circles.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Gabarito;src:url(gabarito.woff2) format('woff2');font-weight:400 900;font-display:swap}
+:root{color-scheme:light dark;--sun:#ffd21f;--on:#17130a;--red:#e0002a;--bg:light-dark(#ffffff,#141310);--ink:light-dark(#17130a,#f5f1e4);--soft:light-dark(#5b5546,#b8b19d);--line:light-dark(#dcd7c8,#3a372e);--pane:light-dark(#f6f3e9,#1f1d18);--mark:light-dark(#ffe98f,#5a4a00);--bad:light-dark(#e0002a,#ff5a6e);--ok:light-dark(#17130a,#ffd21f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Gabarito,"Trebuchet MS",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance}h1{font-size:clamp(34px,5vw,54px);font-weight:850;letter-spacing:-.02em}h2{font-size:clamp(28px,3.6vw,42px);font-weight:800;letter-spacing:-.015em}h3{font-size:19px;font-weight:750;line-height:1.2}
+p{margin:.6em 0;max-width:66ch}a{color:inherit;text-underline-offset:3px;text-decoration-thickness:2px;text-decoration-color:var(--red)}small{font-size:14px;color:var(--soft)}
+code,pre{font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.band{padding:clamp(36px,5vw,72px) max(4vw,16px)}.in{max-width:1240px;margin:0 auto}.sun{background:var(--sun);color:var(--on);--soft:#4e4310;--line:#b79200;--ink:#17130a;--bad:#c40025}
+button,select{font:inherit;font-weight:600;color:inherit;background:none;border:2px solid currentColor;border-radius:999px;min-height:44px;padding:6px 18px;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.sun button[aria-pressed=true]{background:var(--on);color:var(--sun)}button:disabled{opacity:.38;cursor:default}:focus-visible{outline:3px solid var(--red);outline-offset:2px}select{background:var(--bg);color:var(--ink);max-width:100%}
+.sun select{background:#fff;color:#17130a}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* the puzzle */
+#top{padding-top:clamp(22px,3vw,40px)}#head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px 40px;align-items:end;margin-bottom:clamp(16px,2vw,26px)}#head p{margin:0;font-size:18px}
+#puzzle{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(0,1fr);gap:clamp(18px,2.4vw,34px)}
+#two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}figure{margin:0}.pic{position:relative;aspect-ratio:1;background:#000;border-radius:6px;overflow:hidden}.pic img{width:100%;height:100%;display:block;object-fit:cover}.pic svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}figcaption{padding-top:8px;line-height:1.3;font-weight:650}figcaption span{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+#say h2{font-size:clamp(25px,2.6vw,33px)}#say .law{font-size:19px;line-height:1.35;border-top:2px solid var(--on);margin-top:14px;padding-top:12px}#say p{margin:.55em 0}
+#strip{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;padding:22px 3px 8px;scrollbar-color:var(--on) transparent}#strip button{flex:none;width:128px;border:0;border-radius:6px;padding:0;min-height:0;text-align:left;font-size:14px;line-height:1.2;font-weight:600}#strip button[aria-pressed=true]{background:none;color:var(--on)}#strip i{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:5px;overflow:hidden;border:3px solid transparent;margin-bottom:5px;background:#000}#strip [aria-pressed=true] i{border-color:var(--red)}#strip u{overflow:hidden;aspect-ratio:1;display:block}#strip img{width:100%;aspect-ratio:1;display:block}#strip .z img{transform:scale(1.9)}#strip span{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+/* files */
+.files{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.files pre{margin:8px 0 0;background:light-dark(#fff,#fff);color:#17130a;border-radius:6px;padding:12px 0;overflow-x:auto;max-height:520px}.files pre div{white-space:pre;padding:0 14px;min-width:max-content;color:#5b5546}.files pre .d{background:#ffe98f;color:#17130a}
+/* score */
+#score{display:grid;gap:14px;margin-top:22px}.eng{display:grid;grid-template-columns:150px minmax(0,1fr) 170px;gap:14px;align-items:center}.eng b{font-weight:750}.eng em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}.dots{display:grid;grid-template-columns:repeat(var(--n,53),minmax(0,1fr));gap:2px}.dots i{aspect-ratio:1;background:light-dark(#d8d2bf,#4a4639);border-radius:50%}.sun .dots i{background:#dcb514}.sun .dots .x{background:#c40025}.sun .dots .f{background:none}.dots .x{background:var(--bad)}.dots .f{background:none;border:2px solid var(--bad)}.dots .r{background:none;border:2px solid var(--ink)}.dots .n{background:none;border:1px solid currentColor;opacity:.45}#score h3{margin-top:16px}#score h3:first-child{margin-top:0}
+/* your own model */
+#own{transition:none}#own.over{outline:6px dashed var(--red);outline-offset:-14px}#ohead{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px 40px;align-items:end}#ohead p{margin:0}#ofile{display:none}.big1{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:750}#samples button{min-height:44px}
+#oline{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin:20px 0 10px;min-height:28px}#oname{font-size:22px}#tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px}.can{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#000}.can iframe{position:absolute;left:0;top:0;width:320px;height:320px;border:0;opacity:.01;pointer-events:none}.can canvas{position:relative;width:100%;height:100%;display:block}.th{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:6px}.th label{font-size:14px;color:var(--soft);display:flex;gap:6px;align-items:center;min-height:32px;white-space:nowrap}.th input{width:18px;height:18px;accent-color:var(--red)}.ts{margin:0 0 6px;font-size:15px;min-height:23px;font-variant-numeric:tabular-nums}.ts strong{font-size:19px}.ts u{text-decoration:none;color:var(--bad);font-weight:750}.tile .dots{--n:30}.tile .dots .w{background:none;border:1px solid var(--line)}
+#ofinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin-top:22px}#ofinds:empty{display:none}.two{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:6px;overflow:hidden}.two canvas{width:100%;display:block;background:#000}.rep{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;margin-top:10px}
+/* planted faults */
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:4px;margin:16px 0 10px}#grid button{border:0;border-radius:4px;min-height:0;padding:0;aspect-ratio:1;background:var(--ink)}#grid .m{background:var(--bad)}#grid .s{background:none;border:2px solid var(--ink)}#grid .z{background:none;border:1px solid var(--line)}#grid [aria-pressed=true]{outline:3px solid var(--red);outline-offset:1px}.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;padding:0;margin:0;list-style:none;max-width:none}.key li{margin:0;display:flex;gap:8px;align-items:center}.key i{width:14px;height:14px;border-radius:3px;background:var(--ink)}.key .m{background:var(--bad)}.key .s{background:none;border:2px solid var(--ink)}.key .z{background:none;border:1px solid var(--soft)}
+/* wall */
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-top:16px;align-items:start}#wall h3{grid-column:1/-1;margin-top:14px}#wall button{overflow-wrap:anywhere;border:0;border-radius:5px;padding:0;min-height:0;text-align:left;font-size:13px;line-height:1.2;font-weight:500}#wall button[aria-pressed=true]{background:none;color:var(--ink)}#wall i{display:block;aspect-ratio:2;border-radius:5px;background-color:#000;border:3px solid transparent;background-origin:border-box;margin-bottom:4px}#wall .x i{border-color:var(--bad)}#wall .x{font-weight:750}#wall [aria-pressed=true] i{outline:3px solid var(--ink)}
+#tell{position:sticky;bottom:0;background:var(--sun);color:var(--on);border-radius:8px 8px 0 0;padding:12px 18px;margin-top:16px;--soft:#4e4310}#tell p{margin:0;max-width:none}
+/* live */
+#live{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;margin-top:18px}#cans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#cans canvas{width:100%;aspect-ratio:1;background:#000;border-radius:6px;display:block}#eng{position:absolute;width:240px;height:240px;border:0;opacity:.01;pointer-events:none;left:0;top:0;z-index:-1}.big{font-size:clamp(40px,6vw,72px);font-weight:850;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#hits{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:12px;max-height:300px;overflow:auto}#hits canvas{width:100%;display:block;border-radius:4px}#hits div{font-size:13px;line-height:1.2}
+progress{width:100%;height:10px;accent-color:var(--red)}
+/* proof */
+.half{display:grid;grid-template-columns:1fr 1fr;gap:clamp(22px,4vw,56px);align-items:start}.lean{background:var(--on);color:#fff6d0;border-radius:8px;padding:18px;overflow-x:auto;margin:14px 0 0}.lean b{color:var(--sun);font-weight:600}
+.bars{display:grid;gap:10px;margin:16px 0}.bars div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center}.bars strong{font-size:26px;line-height:1;text-align:right;font-variant-numeric:tabular-nums}.bars i{display:block;height:14px;background:var(--on);border-radius:0 4px 4px 0}.bars span{grid-column:2;font-size:15px;line-height:1.3}
+ol,ul{padding-left:1.2em;margin:.6em 0;max-width:66ch}li{margin:.35em 0}pre.cmd{background:var(--pane);border-radius:8px;padding:14px;overflow-x:auto;margin:10px 0}
+@media(max-width:900px){#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#ohead{grid-template-columns:minmax(0,1fr)}#head,#puzzle,.half,#live{grid-template-columns:minmax(0,1fr)}.eng{grid-template-columns:1fr auto}.dots{grid-column:1/-1;grid-row:2}}
+@media(max-width:640px){.files{grid-template-columns:minmax(0,1fr)}#two{gap:6px}.eng .dots{grid-template-columns:repeat(27,minmax(0,1fr))}#ofinds{grid-template-columns:minmax(0,1fr)}#tiles{gap:14px 8px}.th label span{display:none}.tile .dots{--n:20}#wall{grid-template-columns:repeat(3,minmax(0,1fr))}#head p{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){#two path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .7s .15s ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}}
+#repair pre{padding:12px 0}#repair pre div{white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}</style>
+</head>
+<body>
+<section class="band sun" id="top"><div class="in">
+ <div id="head"><h1>Spot the difference. There should be none.</h1><p>These two files must mean the same scene, by a law of glTF or X3D. One engine drew both. If the pictures differ, the engine is wrong, and no reference picture is needed to say so.</p></div>
+ <div id="puzzle"><div>
+  <div id="two"><figure><div class="pic"><img id="pa" alt=""><svg id="ca" viewBox="0 0 1 1" aria-hidden="true"></svg></div><figcaption>The file<span id="fa"></span></figcaption></figure><figure><div class="pic"><img id="pb" alt=""><svg id="cb" viewBox="0 0 1 1" aria-hidden="true"></svg></div><figcaption>The same scene, rewritten<span id="fb"></span></figcaption></figure></div>
+ </div><div id="say" aria-live="polite">
+  <div class="row" id="steps"><button data-k="found">As found</button><button data-k="min">Shrunk</button><button data-k="fix">Fixed</button></div>
+  <h2 id="t" style="margin-top:18px"></h2><p id="w"></p><p class="law" id="l"></p><p><small id="m"></small></p>
+ </div></div>
+ <div id="strip" role="group" aria-label="Bugs found"></div>
+</div></section>
+
+<section class="band" id="own"><div class="in">
+ <div id="ohead"><div><h2>Now with a model of your own</h2><p style="margin-top:10px">Drop a .glb file here, or a .gltf with its files. The page rewrites it by every law that fits, and each engine draws both files. Some laws first add a part, a colour or a picture to both of them. A right engine draws the two the same, every time.</p></div>
+ <div><div class="row"><button id="opick" class="big1">Choose a model</button><input type="file" id="ofile" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp" aria-label="Model files"><label for="omode">Rewrite</label><select id="omode"><option value="each">by one law at a time</option><option value="row">by 30 laws in a row</option></select><button id="ostop">Stop</button></div>
+ <div class="row" id="samples" style="margin-top:10px"><button data-m="fox">Fox</button><button data-m="lantern">Lantern</button><button data-m="boombox">Boom box</button><button data-m="barramundifish">Fish</button><button data-m="antiquecamera">Camera</button></div></div></div>
+ <div id="oline"><strong id="oname"></strong><span id="ofit"></span><span id="ostat" role="status"></span></div><p id="ohint" style="margin-top:-8px"><small>Take one of the five models if none is at hand. The first run loads the engines you leave ticked. Your file stays on this machine.</small></p>
+ <div id="tiles"></div><div id="ofinds"></div><p id="orep" hidden><button id="orepb">Copy the report</button> <small>It names the engines, their versions, the broken laws and your graphics card.</small></p>
+</div></section>
+
+<section class="band sun"><div class="in">
+ <h2>What the two files say</h2><p id="filenote"></p>
+ <div class="files"><div><h3>The file</h3><pre id="xa" tabindex="0"></pre></div><div><h3>Rewritten</h3><pre id="xb" tabindex="0"></pre></div></div>
+ <div id="repair" hidden><h2 style="margin-top:28px">The repair that was tried</h2><p>This is the engine as everybody gets it, with these lines changed. The laws hold afterwards.</p><div id="repairc"></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2 id="scoreh"></h2><p id="scorep"></p><div id="score"></div>
+ <p><small>One dot is one law. Red: the engine drew at least one pair differently. Red ring: broken as found, kept after the fix. Plain ring: the engine refuses the file and says so, as the standard asks when it does not know a required extension. Thin ring: not asked.</small></p>
+</div></section>
+
+<section class="band sun"><div class="in">
+ <h2>Every law, in the engine you choose</h2>
+ <div class="row" style="margin-top:14px" id="wset"></div><div class="row" style="margin-top:8px" id="wtabs"></div>
+ <div id="wall"></div><div id="tell" style="background:var(--on);color:#fff6d0"><p id="tellp"></p></div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2 id="plh"></h2><p id="plp"></p><div id="grid" role="group" aria-label="Planted faults"></div>
+ <ul class="key"><li><i></i>Caught by a law</li><li><i class="s"></i>The engine stops, so nobody can miss it</li><li><i class="m"></i>Seen in a picture, missed by the laws</li><li><i class="z"></i>No picture changed at all</li></ul><p id="pls" aria-live="polite" style="min-height:78px"></p>
+</div></section>
+
+<section class="band sun"><div class="in" style="position:relative">
+ <h2>Run the check on this machine</h2><p>The engine draws random pairs here, on your graphics card, and this page compares them. The verdicts are made now, not played back.</p>
+ <div class="row"><span class="row"><label for="le">Engine</label><select id="le"></select></span><span class="row"><label for="lw">Laws</label><select id="lw"><option value="all">All, in random order</option><option value="bad">Only those it broke in the campaign</option></select></span><button id="go">Start</button><span id="st" role="status"></span></div>
+ <div id="live"><div><div id="cans"><figure><canvas id="c0" width="240" height="240"></canvas><figcaption>The file</figcaption></figure><figure><canvas id="c1" width="240" height="240"></canvas><figcaption>Rewritten</figcaption></figure><figure><canvas id="c2" width="240" height="240"></canvas><figcaption>Difference</figcaption></figure></div><p id="lsay"></p><progress id="pr" max="1" value="0" aria-label="Pairs drawn"></progress></div>
+ <div><div class="big" id="cnt">3</div><p id="cntp" style="margin-top:4px">random pairs for each law, in random order. The glTF pairs are made on the spot and are new every time. Every broken law is collected here.</p><div id="hits"></div><button id="rep" hidden style="margin-top:12px">Copy the report</button></div></div>
+</div></section>
+
+<section class="band"><div class="in half">
+ <div><h2>Why the two files must agree</h2>
+ <p>The meaning of a scene is written as a function in Lean 4: from the tree of nodes to the coloured faces in the world, one clause of the X3D or glTF standard at a time. A law says that a rewrite leaves this function unchanged. Lean checks the proof for every scene there is, not for the ones that were tried.</p>
+ <p>The same function also runs as a program. It gives an exact picture for plain scenes, and that picture tells which of the two files was drawn wrong.</p>
+ <pre class="lean"><b>theorem</b> straight_spline (t d a b m : α)
+    (h : d * m = b - a) :
+  spline t d a m b m = a + t * (b - a)
+
+<b>theorem</b> scale_axes (m : Aff α) (sr : Turn α) (s : V α) (ks) :
+  mean m (.transform zero zero none' sr s ks)
+  = mean m (turned sr [sized s [turned sr.undo ks]])
+
+<b>theorem</b> fan (v : Nat → P) (n : Nat) (hn : 3 ≤ n)
+    (hv : Convex v n) (q : P) :
+  covers v n q ↔ ∃ i, 1 ≤ i ∧ i + 1 &lt; n ∧
+    inTriangle (v 0) (v i) (v (i + 1)) q</pre>
+ <p><small>The first says that a smooth curve whose tangents follow the line is the line. That law found the spline in Filament. The second found the lost tilt in x3d.babylonjs. The third says that a convex face with any number of corners covers exactly its fan of triangles.</small></p></div>
+ <div><h2>How far the proof reaches</h2><div class="bars" id="bars"></div>
+ <p>Two files must agree only if this reading of the standard is right. A strong sign that it is: in each format an engine that shares no code with this model keeps every law. X_ITE does for X3D, all 106 on 636 pairs. Babylon.js does for glTF, all 131 on 524 pairs.</p></div>
+</div></section>
+
+<section class="band sun"><div class="in half">
+ <div><h2>From a red circle to a fix</h2>
+ <ol><li>Take a random scene and one law. Rewrite the scene by the law.</li><li>Let one engine draw both files, 240 by 240 pixels.</li><li>A pixel counts when the other picture has nothing like it within one pixel. Twelve such pixels are a find in X3D, sixteen in glTF.</li><li>Shrink: make the scene smaller, apply the law again, and keep the smallest pair that still differs. Both files of every step still mean the same.</li><li>Fix the engine, keep the small pair as a test, and run everything again.</li></ol></div>
+ <div><h2>Test another engine</h2><p>The harness needs one thing from an engine: a picture for a file. Anything with a command line or a web page fits. The glTF part takes a model of yours as well.</p>
+ <pre class="cmd" style="background:var(--on);color:#fff6d0">python x3dlaws write  run 6
+bash   engines/yours.sh run/in run/yours
+python x3dlaws judge  run yours
+python x3dlaws shrink run yours "scale axes"
+
+node gltf/run.mjs   three out 4
+node gltf/check.mjs model.glb</pre>
+ <p>It ends with an error when a law is broken, so it can guard a pull request.</p></div>
+</div></section>
+
+<section class="band"><div class="in half">
+ <div><h2>What it cannot say</h2><ul><li>A bug that hits both files in the same way stays hidden. The exact picture catches some of those, for plain scenes only.</li><li>237 laws are a choice. In X3D, text, sound, physics, humanoids and geospatial nodes have none yet. In glTF, compressed meshes and textures have none.</li><li>A few red dots are shortcuts that engines take on purpose, such as normals on a bone that is scaled unevenly. They break the law, and they are not listed as bugs.</li><li>The campaign ran on a software renderer. A graphics card can add bugs of its own, which is what the live check is for.</li><li>Lean proves the laws for the model. That the model says what the standard says is checked by people, and by the engines that agree.</li></ul></div>
+ <div><h2>Versions and earlier work</h2><ul id="vers"><li>glTF: three.js 188, Babylon.js 9.40.0, PlayCanvas 2.25.0, CesiumJS 1.148.1, Khronos Sample Renderer 1.2.0, X_ITE 16.9.3. Filament is 1.53.4, the newest on npm but from 2024. Its finds were looked up again in the source of today, and those named here are still in it. The copy in this page makes no code from text, so that it runs under strict rules. It is otherwise unchanged.</li><li>X3D: X_ITE 16.9.3. X3DOM 1.8.4-dev, built from its source of 6 December 2026. x3d.threejs, x3d.babylonjs and x3d.wgpu as of 29 December 2026.</li><li>The idea is metamorphic testing. <a href="https://multicore.doc.ic.ac.uk/publications/oopsla-17.html">GraphicsFuzz</a> used it to find bugs in the shader compilers of graphics drivers. A search found nobody who does it for 3D scenes, or with laws that are proved.</li><li>Khronos has a <a href="https://github.khronos.org/glTF-Asset-Generator/">set of test files</a> and a <a href="https://github.khronos.org/glTF-Render-Fidelity">gallery of renders</a>, both to be compared by eye.</li><li>The X3D community has <a href="https://www.nist.gov/itl/ai/applied-ai-research-group/interactive-conformance-testing-vrml">conformance scenes</a> with pictures to compare by eye. This check needs no eye, and the two complete each other.</li></ul><p><small id="nums"></small></p><p><small>Models: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets">Khronos glTF Sample Assets</a>. Fox by PixelMannen (CC0), rigged by tomkranis (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), converted by @AsoboStudio and @scurest (CC BY 4.0). Lantern, boom box and fish by Microsoft, camera by UX3D (CC0). Pictures were made smaller for this page.</small></p></div>
+</div></section>
+<iframe id="eng" title="The engine at work" hidden></iframe>
+<script src="app.js"></script>
+</body></html>
