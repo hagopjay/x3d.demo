@@ -1587,3 +1587,10 @@ Own films, pages, scenes and measurements, made from Semantic Twins v4 and Ontol
 | demos/third-witness/v3/links.json | d17624b269950bd57dd2ca5625e5a5d5108d8b5d33df7f11cbe3f187a137e251 | 39956 |
 | demos/third-witness/v3/poster.jpg | f6a18e8493d2c0ca52fb0f8214315509e5b93a917034be495bb4aa6235dbc17b | 75770 |
 | demos/third-witness/v3/the-third-witness-long.mp4 | 064b9dcff2cd892c0601dc1bf718e797771772e894f66ea46b72420af6238f24 | 90745024 |
+
+## gobbler-gyroscope-webgpu v8.5 (Demo 23, v122)
+Own page and data, as v8. `v8.5/vendor/` is v8's. `v8.5/works/` holds models converted by `source/build_works.py`. Other people's work in them is credited in `v8.5/works/licences/CREDITS.md`: Glassvoice (MIT), MakeHuman (CC0), CMU motion capture, the YCB Object and Model Set (CC BY 4.0), the fsaverage and MNI152NLin2009cAsym brain templates, Franka Panda and ROBOTIS K1 (Apache-2.0), Unitree G1 (BSD-3-Clause). `works/world.webp` is made from this page's own card pictures, so their notes above apply to it, World Labs' among them. `works/splats.bin` holds no World Labs output. `twin.html` loads the X_ITE copy in `blenderizer-live/v1/vendor/x_ite/` (MIT).
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/gobbler-gyroscope-dream.jpg | e67096d89d720ee45aee77dea55c8169beeb60fdcfb4a8130702afcac6ac151f | 96807 |

@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v122 (2027-01-02)
+- The Demo 23 card now opens Gobbler Gyroscope v8.5 (`docs/demos/gobbler-gyroscope-webgpu/v8.5/`; v1 to v8 are unchanged and linked). Record refreshed to 1,903 commits, 47,796 file changes and 1,026 merges in 35 repositories. New: 27 models in a showcase with explode, X-ray, cut, part names, real size and save as X3D; a wall of 105 demos from this page; 14 lessons followed from commit to commit, six of them used by a second project; a new film.
+
 ## v121 (2027-01-01)
 - New card for Demo 108, The Third Witness (`docs/demos/third-witness/`): v1, a 78 s film in which Blender checks the facts of nine semantic twins; v2, the Bench; v3, a 13-minute film on ontologies across nine industries. Made on 25 December 2026.
 
