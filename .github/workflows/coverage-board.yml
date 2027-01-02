@@ -1,0 +1,28 @@
+name: coverage-board
+on:
+  pull_request:
+    paths: ['docs/demos/x3d-coverage/**', '.github/workflows/coverage-board.yml']
+  push:
+    branches: [main]
+    paths: ['docs/demos/x3d-coverage/**']
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The page is what its data gives
+        run: python3 docs/demos/x3d-coverage/v2/tools/atlas.py build --check
+      - name: The checks of the script
+        run: python3 docs/demos/x3d-coverage/v2/tools/test_atlas.py
+  fresh:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The measurements have not moved since the board was made
+        run: python3 docs/demos/x3d-coverage/v2/tools/atlas.py fresh

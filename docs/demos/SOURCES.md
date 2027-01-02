@@ -1594,3 +1594,11 @@ Own page and data, as v8. `v8.5/vendor/` is v8's. `v8.5/works/` holds models con
 | file | sha256 | bytes |
 |---|---|---|
 | assets/gobbler-gyroscope-dream.jpg | e67096d89d720ee45aee77dea55c8169beeb60fdcfb4a8130702afcac6ac151f | 96807 |
+
+## x3d-coverage v2 (Demo 57, v123)
+
+`x3d-coverage-v2` is a screenshot of `docs/demos/x3d-coverage/v2/index.html` at 1120 x 630 without its top line, scaled to 960 x 540. `docs/demos/x3d-coverage/v2/img/sheet.jpg` holds the pictures of the run in x3d.loom `x3d.render-oracle/results/2027-01-02-scenes260/`, 96 x 96 each, drawn by X_ITE 16.6.0, the three.js and Babylon bridges and x3d.wgpu from our own scenes. No third-party imagery. The page loads the fonts Red Hat Display and Red Hat Text (SIL Open Font License) from Google Fonts.
+
+| file | sha256 | bytes |
+|---|---|---|
+| assets/x3d-coverage-v2.jpg | 89f21e2deef7f85799fa46562ad3b189d2110fe4c4800aefdf8ee16b5741a197 | 100454 |

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X3D node coverage board</title>
+<meta name="description" content="Demo 57, version 2. All 260 nodes of X3D 4.0: which engines draw what X_ITE draws, node by node, with the pictures.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--band:light-dark(#10223a,#08111d);--on:#fff;--soft:#a9bdd6;--ink:light-dark(#10223a,#eaf1fa);--dim:light-dark(#51627a,#9db0c8);--line:light-dark(#dbe3ee,#22344c);--link:light-dark(#0b65a8,#7cc4f5);--match:#2f8fd0;--close:#f2b92c;--differs:#d8402b;--empty:#8796a9;--none:#8796a9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800;margin:0 0 14px;max-width:19em}h2{font-size:28px;font-weight:800;margin:56px 0 8px}h3{font-size:18px;margin:0}
+p{max-width:68ch;margin:0 0 12px}a{color:var(--link)}:focus-visible{outline:3px solid var(--close);outline-offset:2px}
+.w{max-width:1240px;margin:0 auto;padding-inline:20px}
+header{background:var(--band);color:var(--on);padding:22px 0 34px}header p{color:var(--soft);font-size:17px}header a{color:#9fd4f8}
+.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:34px;font-weight:500}
+.eng{display:grid;grid-template-columns:200px minmax(0,1fr);gap:2px 20px;align-items:center;margin-top:16px}.eng h3{align-self:end}.eng p{grid-row:2;margin:0;font-size:14px;align-self:start}.eng b{color:#fff;font-size:17px}
+.cells{grid-row:1/3;grid-column:2;display:grid;grid-template-columns:repeat(61,minmax(0,1fr));gap:2px}.cells a{aspect-ratio:1/1.35;border-radius:2px}.cells a:hover{outline:2px solid #fff}
+.match{--c:var(--match)}.close{--c:var(--close)}.differs{--c:var(--differs)}.empty,.none{--c:var(--empty)}
+.cells a{background:var(--c)}.cells .none,.cells .empty{background:repeating-linear-gradient(135deg,var(--c) 0 2px,transparent 2px 5px)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;padding:0;list-style:none;color:var(--soft);font-size:15px}.key i,td i{display:inline-block;width:11px;height:11px;border-radius:2px;background:var(--c);margin-right:7px}
+.key .none i,td.none i,td.empty i{background:repeating-linear-gradient(135deg,var(--c) 0 2px,transparent 2px 4px)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:8px 48px}.two h3{margin:16px 0 4px}.two ol{columns:2;column-gap:28px;padding-left:1.6em;margin:8px 0}.two li{break-inside:avoid;padding:2px 0}.two span{color:var(--dim);font-size:14px;display:block;line-height:1.3}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.bar input,.bar select{font:16px "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--dim);border-radius:8px;background:var(--bg);color:var(--ink)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:5px 12px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}thead th{font-weight:700;color:var(--dim)}tbody th{font-weight:500}
+.comp th{font:800 18px "Red Hat Display",system-ui,sans-serif;padding-top:22px}.comp span{color:var(--dim);font-weight:600}td small{color:var(--dim);font-size:13px}.q{color:var(--dim)}
+th button{font:inherit;color:var(--link);background:none;border:0;padding:4px 0;min-height:30px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+tr:target>th{box-shadow:inset 4px 0 var(--close);padding-left:12px}.hide{display:none}
+.pics td{padding:12px 0 18px;white-space:normal}.pics div{display:grid;grid-template-columns:repeat(4,minmax(0,192px));gap:10px}.pics figure{margin:0}.pics figcaption{font-size:14px;color:var(--dim)}.pics span{display:block;aspect-ratio:1;background:url(img/sheet.jpg);border-radius:4px;image-rendering:auto}
+ul.src{padding-left:1.2em}footer{margin:48px 0 40px}footer li{overflow-wrap:anywhere}
+@media(max-width:700px){.eng{grid-template-columns:minmax(0,1fr)}.eng p,.cells{grid-row:auto;grid-column:1}.cells{grid-template-columns:repeat(31,minmax(0,1fr));margin-top:6px}.two ol{columns:1}table{font-size:13px}th,td{padding-right:10px}.pics div{grid-template-columns:repeat(2,minmax(0,1fr));width:calc(100vw - 40px);position:sticky;left:0}.scroll th[scope=row]{position:sticky;left:0;background:var(--bg);max-width:38vw;overflow:hidden;text-overflow:ellipsis}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<div class="top"><span>X3D node coverage board, version 2</span><a href="../../../index.html">x3d.demo</a></div>
+<h1>%%NAME%% draws %%BEST%% of %%SEE%% X3D nodes as X_ITE does</h1>
+<p>X3D 4.0 has %%ALL%% nodes. %%SEE%% of them can be seen in a picture, so each has a small scene that every engine draws. A square is one node, compared with the picture of X_ITE. Measured on %%DATE%%; x3d-cpp on 22 December 2026.</p>
+%%WALL%%
+<ul class="key"><li class="match"><i></i>match: at most 2 of 255 apart on average</li><li class="close"><i></i>close: at most 8</li><li class="differs"><i></i>differs: more than 8</li><li class="none"><i></i>no picture, or an empty one from both</li></ul>
+</div></header>
+<main class="w">
+<h2>Where to work next</h2>
+<p>Sorted by how many of our engines miss the node, then by how many of 1,451 X3D files in our own repositories use it.</p>
+<div class="two">
+<section><h3>Likely ours to fix: %%NOURS%%</h3><p>Another engine draws it as X_ITE does, or close to it, so the scene can be read.</p><ol>%%OURS%%</ol></section>
+<section><h3>Read the standard first: %%NOPEN%%</h3><p>No engine agrees with X_ITE here. X_ITE may be the one that is wrong, or the scene asks for a file that it does not have.</p><ol>%%OPEN%%</ol></section>
+</div>
+<h2 id="nodes">All %%ALL%% nodes</h2>
+<p>Choose a node to see its pictures. The %%REST%% nodes without a picture, such as timers and scripts, show what each engine's own tests say. three.js has a test for %%THREEOK%% of the %%ALL%% nodes, and the Blender add-on writes %%WRITES%%.</p>
+<div class="bar"><input id="q" type="search" placeholder="Find a node" aria-label="Find a node"><select id="f" aria-label="Show"><option value="">All nodes</option><option value="three-differs">three.js differs</option><option value="babylon-differs">Babylon.js differs</option><option value="wgpu-differs">x3d.wgpu differs</option><option value="x3dcpp-differs">x3d-cpp differs</option></select></div>
+<div class="scroll"><table><thead><tr><th scope="col">Node</th><th scope="col">three.js</th><th scope="col">Babylon.js</th><th scope="col">x3d.wgpu</th><th scope="col">x3d-cpp</th><th scope="col">Blender add-on</th></tr></thead>%%ROWS%%</table></div>
+<h2>What this does not say</h2>
+<ul>
+<li>X_ITE is the yardstick, not the truth. A node that X_ITE draws wrongly would match here.</li>
+<li>One small scene for each node covers its main use, not every field.</li>
+<li>The pictures are 128 by 128 pixels and were made without a graphics card, so they say nothing about speed.</li>
+<li>The scene set does not move. What happens over time is tested by the <a href="https://github.com/hagopjay/x3dlaws/blob/main/SCOREBOARD.md">x3dlaws scoreboard</a>.</li>
+%%NOTES%%
+<li>Castle Game Engine was counted in <a href="../v1/index.html">version 1</a> and has not been measured node by node.</li>
+</ul>
+<footer><h2>How it was made</h2>
+<p>%%RIG%%</p><ul class="src">%%VERS%%</ul>
+<p>One script, <a href="tools/atlas.py">tools/atlas.py</a>, reads these files, writes <a href="data.json">data.json</a> and then this page. Each week it checks whether the files have changed.</p><ul class="src">%%SRC%%</ul></footer>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s),rows=[...document.querySelectorAll('tr[data-n]')],q=$('#q'),f=$('#f'),names=['X_ITE','three.js','Babylon.js','x3d.wgpu'],W=32,H=Math.ceil(rows.filter(r=>r.dataset.i).length/%%COLS%%);
+const show=()=>{const s=q.value.trim().toLowerCase();for(const r of rows)r.classList.toggle('hide',!r.dataset.n.includes(s)||!!f.value&&!(' '+r.dataset.f+' ').includes(' '+f.value+' '));for(const b of document.querySelectorAll('tbody'))b.classList.toggle('hide',!b.querySelector('tr[data-n]:not(.hide)'))};
+q.addEventListener('input',show);f.addEventListener('change',show);
+const open=(r,on)=>{const n=r.nextElementSibling;if(n?.className==='pics'){if(!on)n.remove();return}const i=+r.dataset.i,t=document.createElement('tr');t.className='pics';t.innerHTML='<td colspan="6"><div>'+names.map((m,j)=>`<figure><span role="img" aria-label="${m}" style="background-size:${W*100}% ${H*100}%;background-position:${(i%%%COLS%%*4+j)/(W-1)*100}% ${Math.floor(i/%%COLS%%)/(H-1)*100}%"></span><figcaption>${m}</figcaption></figure>`).join('')+'</div></td>';r.after(t)};
+document.addEventListener('click',e=>{const b=e.target.closest('th button');if(b)open(b.closest('tr'))});
+const go=()=>{const r=location.hash.startsWith('#n-')&&document.getElementById(location.hash.slice(1));if(r){if(r.classList.contains('hide')){q.value='';f.value='';show()}if(r.dataset.i)open(r,1);r.scrollIntoView({block:'center'})}};
+addEventListener('hashchange',go);go();
+}
+</script>
+</body></html>
