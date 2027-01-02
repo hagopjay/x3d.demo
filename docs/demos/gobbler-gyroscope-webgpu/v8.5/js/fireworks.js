@@ -1,0 +1,15 @@
+/* Midnight of 1 January. Thirteen shells, one for each wheel in its colour, and every streak is one commit of the record. They burst one after the other, the busiest last. */
+export function makeFireworks({ THREE, scene, rec, S }) {
+  const { TSL } = THREE, { attribute, uniform, vec3, float, exp, sin, smoothstep, step, mix, max, fract, varying, pow } = TSL, n = rec.commits.length, uT = uniform(-1), uY = uniform(0), LIFE = 3.4, GAP = 0.62;
+  const ord = [...Array(rec.D).keys()].sort((a, b) => rec.byDomain[a].commits - rec.byDomain[b].commits), rank = ord.reduce((o, d, i) => ((o[d] = i), o), []), dir = new Float32Array(n * 8), at = new Float32Array(n * 8), col = new Float32Array(n * 6), seen = new Array(rec.D).fill(0), pos = new Float32Array(n * 6);
+  const mid = ord.map((d, i) => { const a = i * 2.4 + 0.4; return [Math.sin(a) * (6 + (i % 3) * 1.5), 1.6 + (i * 0.618 % 1) * 4.2, Math.cos(a) * (6 + (i % 3) * 1.5)]; });
+  rec.commits.forEach((c, i) => { const d = c[1], k = rank[d], m = rec.byDomain[d].commits, j = seen[d]++, y = 1 - 2 * (j + 0.5) / m, r = Math.sqrt(1 - y * y), a = j * 2.39996323, big = 1.1 + 0.05 * Math.sqrt(m) + (j % 7) * 0.05, h = new THREE.Color(rec.meta.domains[d].color);
+    for (let e = 0; e < 2; e++) { const o = i * 2 + e; dir.set([Math.cos(a) * r, y, Math.sin(a) * r, big * 1.15], o * 4); at.set([...mid[k], k * GAP + e * 1000], o * 4); col.set([h.r, h.g, h.b], o * 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDir', new THREE.BufferAttribute(dir, 4)); g.setAttribute('aAt', new THREE.BufferAttribute(at, 4)); g.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+  const D = attribute('aDir', 'vec4'), A = attribute('aAt', 'vec4'), tail = step(500, A.w), t0 = uT.sub(A.w.mod(1000)), t = max(t0.sub(tail.mul(0.24)), 0), ease = exp(t.mul(-1.7)).oneMinus(), m = new THREE.LineBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  m.positionNode = A.xyz.add(vec3(0, uY, 0)).add(D.xyz.mul(D.w).mul(ease).mul(1.5)).add(vec3(0, t.mul(t).mul(-0.17), 0));
+  const live = step(0, t0).mul(smoothstep(LIFE, LIFE * 0.35, t0)), flick = sin(D.x.mul(91).add(D.z.mul(57)).add(t0.mul(31))).mul(0.5).add(0.5);
+  m.colorNode = varying(mix(attribute('aCol', 'vec3'), vec3(1, 0.9, 0.7), exp(t0.max(0).mul(-3))).mul(live).mul(tail.oneMinus().mul(0.9).add(0.12)).mul(mix(float(1), flick.mul(1.5), smoothstep(1, 2.4, t0))).mul(exp(t0.max(0).mul(-3)).mul(9).add(4))); m.opacityNode = float(1);
+  const line = new THREE.LineSegments(g, m); line.frustumCulled = false; line.visible = false; scene.add(line); const st = { t: -1, loop: false }, total = rec.D * GAP + LIFE;
+  return { st, total, fire(y = 0) { st.t = 0; uY.value = y; }, update(dt) { if (st.t >= 0) { st.t += dt; if (st.t > total) st.t = st.loop ? 0 : -1; } line.visible = st.t >= 0; uT.value = st.t; if (st.t >= 0) { const k = Math.floor((st.t - dt) / GAP), q = Math.floor(st.t / GAP); return q > k && q < rec.D ? q : -1; } return -1; } };
+}
