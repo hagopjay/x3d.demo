@@ -2,6 +2,9 @@
 
 The demo doc is the page served at the site root. Every version is kept: `docs/versions/vN/index.html` is a frozen snapshot, and `docs/index.html` is a copy of the newest one. Demos are versioned the same way (`docs/demos/<name>/vN/`). Nothing is overwritten; a change makes a new version.
 
+## v123 (2027-01-02)
+- The Demo 57 card now opens version 2 of the X3D node coverage board (`docs/demos/x3d-coverage/v2/`; v1 is unchanged and linked). Every engine is measured now: the 122 visible nodes drawn by X_ITE, three.js, Babylon.js and x3d.wgpu on 2 January 2027, and by x3d-cpp on 22 December 2026, with the pictures of each node and a list of what to work on next. One script makes the page from the measurements in x3d.loom, `.github/workflows/coverage-board.yml` checks the page on every change and looks for newer measurements once a week, and `docs/demos/x3d-coverage/` always opens the newest version.
+
 ## v122 (2027-01-02)
 - The Demo 23 card now opens Gobbler Gyroscope v8.5 (`docs/demos/gobbler-gyroscope-webgpu/v8.5/`; v1 to v8 are unchanged and linked). Record refreshed to 1,903 commits, 47,796 file changes and 1,026 merges in 35 repositories. New: 27 models in a showcase with explode, X-ray, cut, part names, real size and save as X3D; a wall of 105 demos from this page; 14 lessons followed from commit to commit, six of them used by a second project; a new film.
 
